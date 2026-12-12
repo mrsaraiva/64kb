@@ -1,6 +1,7 @@
 # 64kb · Demo plans
 
-All seven entries in the [collection](README.md) are implemented.
+The [collection](README.md) includes the first seven demos and AQUARELA.
+The [pixel art series](#pixel-art-series) keeps its planned numbering across three console generations.
 Each Linux x86-64 executable has its own 65,536-byte ceiling.
 The six plans below follow PERIHELION and retain their original design targets.
 
@@ -260,3 +261,110 @@ rail joints, paper folds and the printing press in later demos.
    and last frames, loop continuity and offline export. Aim for 720p live
    playback and native 4K60 capture. Measure frame time separately from
    file size. Every distributed player must fit in 65,536 bytes.
+
+## Pixel art series
+
+Each executable draws at a period-inspired resolution. The two 4K60
+presentations are Pixel Perfect (integer scaling) and CRT Edition
+(scanlines, phosphor mask, persistence, bloom and curvature). Keep the
+artwork, type and instruments inside the same 65,536 bytes. Plan the
+first production tests around the lighthouse beam, the kite and the
+two versions of the living room.
+
+| ID | Demo | Era | Length | Status |
+| --- | --- | --- | ---: | --- |
+| 08 | The Last Lighthouse | NES | 64 s | Planned |
+| 09 | Pocket Universe | Master System | 48 s | Planned |
+| 10 | [Aquarela](Aquarela/) | SNES | 96 s | Built |
+| 11 | After Hours | Neo Geo | 80 s | Planned |
+| 12 | Redline | Mega Drive | 72 s | Planned |
+| 13 | Memory Card | PlayStation | 90 s | Planned |
+| 14 | The Floating Kingdom | PlayStation / Saturn | 96 s | Planned |
+| 15 | Nocturne | Saturn | 84 s | Planned |
+
+### 08 · THE LAST LIGHTHOUSE
+
+A keeper crosses the rocks and climbs 127 steps during a storm.
+Lightning reveals a huge ship drifting offshore. When the lamp finally
+turns, its first sweep reveals dozens of small boats around the ship.
+
+Build a 256 × 240 study of the beam moving through rain, with deep blue
+and violet tile palettes, a few poses for the keeper, animated breakers
+and a dither pattern that discloses the boats progressively. Two pulse
+voices, a triangle bass and a noise channel carry both score and storm.
+
+### 09 · POCKET UNIVERSE
+
+A child looks into a raindrop. An ocean, microorganisms, cities, planets
+and galaxies pass through the frame. Deep inside the last galaxy a child
+looks into the same drop. The last frame leads directly into the first.
+
+Start with the loop seam. Match the eye, the drop and the planet in screen
+space. Cycle saturated tile palettes and use plasma tunnels to bridge
+scales. Add a voice to the same short melody at each descent.
+
+### 10 · AQUARELA
+
+**Built** · [Player, film notes and source](Aquarela/) · 46,824 bytes.
+
+A pencil sketch fills with colour. A kite drifts from a rooftop in Rio
+across Minas Gerais, the Cerrado, the Pantanal, the Amazon and Lençóis
+Maranhenses. A second child finds it on a northeastern beach at sunrise.
+Draw at 320 × 224, with scrolling planes, tiled clouds, rotating fields
+and scanline reflections. Pass a Brazilian instrumental melody between
+guitar, electric piano and flute over bass and percussion.
+
+### 11 · AFTER HOURS
+
+The arcade owner locks up. At midnight, the characters leave the cabinets.
+A car races under the machines, a dragon joins a game of table tennis
+and a robot plays drums. At six they scramble back. One token remains.
+
+Prototype the token spinning on the reflective floor between two working
+miniature games. Use the cabinet screens to light large animated sprites
+and smoke. Give the robot a drum part in a jazz fusion arrangement with
+slap bass and FM keys.
+
+### 12 · REDLINE
+
+A red sports car races from the city through a tunnel and mountain road,
+past an airfield and down to the sea as the sun touches the horizon.
+Begin with the tunnel exit and the first glimpse of water in the distance.
+
+Use per-scanline road offsets, scaled roadside sprites and palette bands
+for the sky. The reflections crossing the bodywork must follow the same
+lights that cross the road. Write a synthwave score around an FM lead.
+
+### 13 · MEMORY CARD
+
+In 1998, two children play in a living room. Sunset filters through
+blinds across a patterned sofa, fan, soda and console. Dive into the
+memory card for a series of low-poly adventures. Return thirty years
+later to a room under dust covers. An adult hand powers up the CRT.
+The screen asks “Continue?”
+
+Block both versions of the room from one locked camera at 320 × 240.
+Generate background plates, 32 × 32 and 64 × 64 textures, affine mapping,
+vertex jitter, Gouraud lighting and dithered gradients. Age the same
+piano and string motif across the cut.
+
+### 14 · THE FLOATING KINGDOM
+
+A small airship passes giant roots supporting cities, aqueducts, mills
+and ruined towers. Sky creatures disappear into an eclipse. The ship
+descends beneath the clouds to reveal what holds the islands aloft.
+
+Prototype the descent with one near island against distant silhouettes.
+Mix shaded polygons with sprites in depth, distance fog and animated
+waterfalls. Harp, oboe, timpani and a synthesized choir follow the ship.
+
+### 15 · NOCTURNE
+
+A black cat crosses snowy rooftops, passing lit windows, a railway,
+a library, a cathedral and an opera house. In dreams, furniture floats,
+books become birds and staircases fold back on themselves. At dawn the
+cat curls up beside an elderly woman.
+
+Start with a single leap from a snowy roof into a warm window. Give the
+cat a fluid silhouette, separate snow planes and palette changes under
+each lamp. Turn a music-box tune into a waltz for piano, cello and clarinet.

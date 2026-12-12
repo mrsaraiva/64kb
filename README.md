@@ -87,6 +87,18 @@ to the same low waterline.
 
 [Build and run](Sertao/#build-and-play) · [Explore the source](Sertao/src/)
 
+## 10 · [AQUARELA](Aquarela/)
+
+[![A kite over the rooftops of Rio](Aquarela/docs/rio.png)](Aquarela/)
+
+**46,824 bytes** · 96 seconds · x86-64 assembly and GLSL · Linux
+
+A kite breaks free above Rio and crosses Brazil in seven pixel art
+landscapes. Watch the sun set over the Pantanal and a shooting star
+cross the dunes of Lençóis Maranhenses. Press C to switch to CRT.
+
+[Build and run](Aquarela/#build-and-play) · [Explore the source](Aquarela/src/)
+
 The [roadmap](ROADMAP.md) records the original plans and size targets.
 
 ## What counts toward 64 KiB?
