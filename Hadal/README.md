@@ -5,7 +5,7 @@ crosses the light, rolls overhead and leaves two spirals in its wake.
 
 ![A whale crosses the glowing colony](docs/passage.jpg)
 
-**26,408 bytes** · 56 seconds · x86-64 assembly and GLSL · Linux
+**34,608 bytes** · 56 seconds · x86-64 assembly and GLSL · Linux
 
 The Fedora build includes the shaders, instruments, score and ELF headers.
 The player generates all 3,360 frames and 2,688,000 stereo sample pairs.
@@ -14,9 +14,11 @@ The JPEGs here are captures for documentation. No external assets are loaded.
 ## The passage
 
 Over the first 16 seconds a single bell pulses and drifts into a field of
-380 jellyfish. Their tentacles and ribs are drawn analytically on rotating
-planes. Distance controls their size and the depth buffer determines which
-ones pass in front of the whale.
+203 jellyfish. Each rotating plane carries an analytic bell with radial
+canals and trailing filaments. Four schools of fish pass behind the
+colony. The opaque pass records their depth and the whale’s silhouette.
+The luminous pass tests that depth and adds the light from overlapping
+bells, so one jellyfish can shine through another.
 
 ![A colony of luminous bells](docs/colony.jpg)
 
@@ -27,8 +29,9 @@ the camera closes in.
 
 ![The camera travels along the flank](docs/flank.jpg)
 
-Three populations of points draw marine snow, the pressure wave and the
-counter-rotating wake. Their motion is a function of the frame number.
+A moving caustic pattern reveals the eye, mottled skin and throat pleats.
+Five populations of points draw marine snow, the pressure wave, defocused
+particles and two layers of the counter-rotating wake. Their motion is a function of the frame number.
 The final pass gathers light from a mip pyramid to suggest scattering.
 
 ![Twin luminous spirals behind the tail](docs/wake.jpg)

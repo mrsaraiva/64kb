@@ -53,7 +53,7 @@ returns behind the organ pipes. Keep the strike timing exact.
 
 ## 03 · HADAL
 
-**Built** · [Player and source](Hadal/) · 26,408 bytes on the reference toolchain.
+**Built** · [Player and source](Hadal/) · 34,608 bytes on the reference toolchain.
 
 *An encounter in the deep ocean, lit entirely by living things.*
 
@@ -88,7 +88,7 @@ the saved bytes into the motion of the flukes.
 
 ## 04 · LAST TRAIN
 
-**Built** · [Player and source](LastTrain/) · 34,608 bytes on the reference toolchain.
+**Built** · [Player and source](LastTrain/) · 42,800 bytes on the reference toolchain.
 
 *A rainy midnight journey through two versions of the same city.*
 
@@ -124,7 +124,7 @@ into a cylindrical panorama at startup and keep the nearest blocks in 3D.
 
 ## 05 · PAPER TIGER
 
-**Built** · [Player and source](PaperTiger/) · 34,608 bytes on the reference toolchain.
+**Built** · [Player and source](PaperTiger/) · 38,704 bytes on the reference toolchain.
 
 *An origami performance in ivory, vermilion and black ink.*
 

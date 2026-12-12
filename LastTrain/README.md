@@ -6,7 +6,7 @@ with it.
 
 ![Rain on a carriage window at midnight](docs/midnight.jpg)
 
-**34,608 bytes** · 60 seconds · x86-64 assembly and GLSL · Linux
+**42,800 bytes** · 60 seconds · x86-64 assembly and GLSL · Linux
 
 The Fedora build includes the shaders, instruments, score and ELF headers.
 The player generates all 3,600 frames and 2,880,000 stereo sample pairs.
@@ -16,7 +16,8 @@ The JPEGs here are captures for documentation. No external assets are loaded.
 
 The window looks across five layers of a procedural city. The same
 building seeds, tracks and overhead wires appear in daylight and at
-night. Daylight adds foliage and removes the lit signs.
+night. A clock tower passes through the same district in both views.
+Daylight adds branching tree canopies and removes the lit signs.
 
 ![A second train arrives](docs/passing.jpg)
 
@@ -29,7 +30,9 @@ the exchange at 44 seconds.
 
 Three scales of moving drops distort the rendered view. Their motion
 pauses during alignment. The ticket continues to tremble on the seat.
-The last drop holds a trace of the neon.
+The focus shifts to the glass as the lights outside soften into disks.
+The last drop holds a trace of the neon. The moving grips, route strip,
+stitching and stamped ticket stay in the foreground.
 
 ![Trees outside the carriage](docs/morning.jpg)
 

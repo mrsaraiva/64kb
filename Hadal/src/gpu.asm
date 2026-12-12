@@ -213,6 +213,13 @@ draw:
  cmp eax,80
  jae .next
 .visible:
+ ; Keep the opaque depth buffer and accumulate radiance in the water.
+ cmp eax,6
+ jne .mesh
+ g glEnable,0xbe2
+ g glBlendFunc,1,1
+ g glDepthMask,0
+.mesh:
  g glUniform3i,2,[r13],[r13+4],[r13+8]
  mov edx,[r13+4]
  imul edx,[r13+8]
@@ -221,6 +228,8 @@ draw:
  add r13,16
  jmp .batch
 .next:
+ g glDepthMask,1
+ g glDisable,0xbe2
  inc r14d
  cmp r14d,2
  jb .pass

@@ -29,11 +29,11 @@ void main(){
   if(k==2){
    float sweep=.36*pow(u,1.7);
    float w=(.185+.065*sin(PI*u))*sqrt(1.-u);
-   p=vec3(-3.01-sweep+w*cos(a),.046*sin(a)*(1.-u)+.071*u*u,side*u*.77);
+   p=vec3(-3.01-sweep+w*cos(a),.046*sin(a)*(1.-u)+.071*u*u+.14*u*sin(T*1.33+u),side*u*.77);
   }
   if(k==3){
    float w=.135*sqrt(1.-u)*(.86+.25*sin(PI*u));
-   p=vec3(-.91-.59*u+w*cos(a),-.084-u*(.41+.13*sin(T*.67))+.113*sin(PI*u)+w*.3*sin(a),side*(.19+u*.66));
+   p=vec3(-.91-.78*u+w*cos(a),-.084-u*(.48+.17*sin(T*.67))+.113*sin(PI*u)+w*.3*sin(a),side*(.19+u*.66));
    p.x+=.012*sin(u*66.)*max(0.,cos(a));
   }
   if(k==4)p=vec3(-1.91-.19*u+.16*(1.-u)*cos(a),.146+.233*u,.062*(1.-u)*sin(a));
@@ -43,22 +43,31 @@ void main(){
   vec3 r=vec3(hash(i+.21),hash(i+32.13),hash(i+5.47));
   vec2 q=(r.xy-.5)*vec2(4.8,2.9);
   float z=r.z*1.68-.78;
-  float t=T*(1.-S(49.,56.,T));
+  float t=T;
   q+=vec2(.09*sin(1.2+t*.39+i)-.009*t,.135*sin(t*.33+i*8.));
   float w=.0011+.0027*sq(hash(i+.18));
   fire=(.062+.62*sq(hash(i+.68)))*(.22+.78*pulse);
-  if(k==6){
+  if(k==12){
+   float group=float(i/155);
+   float t=T+group*5.;
+   q=vec2(-3.01+.165*t,.42*sin(t*.31)+.28*sin(group*31.));
+   q+=vec2(.93,.21)*(r.xy-.5);
+   q.y+=.11*sin(5.*q.x+T)+.012*sin(T*8.+i);
+   z=.67+.16*r.z;
+   uv=(uv-.5)*2.;
+   q+=rot(.21*sin(i+T*5.)+.32*cos(q.x*5.+T))*uv*(.011+.024*r.z);
+  }else if(k==6){
    w=.024+.15*pow(r.z,6.);
    q.y+=.18*sin(t*.18+i);
    z=.68-.93*pow(r.z,8.);
    fire=.12+.91*exp(-sq((length(q)-.18*(T-3.))/.38))+.29*pulse;
    if(i==0){
-    q=vec2(.117*sin(t*.46),.117*cos(t*.61)-.13);
-    w=.51-.35*S(3.,12.,T)+.35*S(48.,56.,T);
+    q=vec2(.107*sin(t*TAU/14.),.092*cos(t*TAU/8.)-.08);
+    w=.67-.56*S(3.,12.,T)+.56*S(48.,56.,T);
     z=mix(-.86,.53,S(11.,17.,T)-S(47.,51.,T));fire=1.;
     q.x-=1.13*(S(9.,19.,T)-S(44.,54.,T));
    }
-   if(i!=0)fire*=.11+.89*pulse;
+   if(i!=0)fire*=(.03+.61*pulse)*(.25+.63*r.z);
    uv=(uv-.5)*2.;
    q+=rot(.34*sin(T*.45+i))*uv*w;
   }else{
@@ -68,7 +77,10 @@ void main(){
     float spin=S(39.,51.,T);
     vec2 d=vec2(.046+.85*r.x,(.12+.43*r.x*r.x)*(r.y-.5));
     d=rot(h*(1.51*(1.-spin)+.09+spin*(21.*r.x+3.)+r.z*.64))*d;
-    q=mix(q,vec2(h*.681,.08)+d*vec2(1.,.73),S(38.,45.,T));
+    float strength=S(38.,45.,T);
+    d.y+=.035*sin(d.x*8.+T+3.*r.z)+.021*sin(11.*d.y-T);
+    d.x+=.037*sin(9.*d.y-T*.71);
+    q=mix(q,vec2(h*.681,.08)+d*vec2(1.,.73),strength);
     fire*=.02+12.*S(39.,45.,T)*(1.-S(49.,54.,T));
    }
    if(k==9){
@@ -78,6 +90,21 @@ void main(){
     fire*=4.*S(19.,26.,T)*(1.-rise);
     z=.12;
    }
+   if(k==10){
+    w=.006+.052*pow(r.z,8.);
+    z=-.89;
+    fire*=.143*(.5+.5*sin(i+T*1.31));
+    q.y+=.29*sin(T*.4+i);
+   }
+   if(k==11){
+    float h=i%2==0?1.:-1.;
+    float f=.88*r.x;
+    vec2 d=vec2(f,.19*(r.y-.5));
+    d=rot(h*(8.+f*12.+T*1.7))*d;
+    q=vec2(h*.68,.079)+d*vec2(1.,.72);
+    fire*=1.29*S(41.,46.,T)*(1.-S(48.,53.,T));
+   }
+   if(k==8)fire*=.72;
    float d=distance(q,vec2(nose,0));
    q+=normalize(q-vec2(nose,0))*exp(-d*3.)*.22;
    fire*=1.+5.*exp(-sq((d-.44)*4.));

@@ -33,3 +33,15 @@ vec2 camera(vec2 p){
  return (p-.5)*vec2(3.55556,2.)*zoom+vec2(.093*sin(T*.22),.012*sin(T*2.3)+.004*sin(T*14.));
 }
 float pane(vec2 p){return box(p-vec2(0,.096),vec2(1.34,.591),.115);}
+float segment(vec2 p,vec2 a,vec2 b){
+ vec2 l=b-a;
+ return length(p-a-l*sat(dot(p-a,l)/dot(l,l)));
+}
+// Steel bar with flexible straps and rounded triangular grips.
+float grip(vec2 p){
+ vec2 q=vec2(mod(p.x+.312,.624)-.312,p.y-.756);
+ float i=floor((p.x+.312)/.624);
+ q=rot(.118*sin(3.21*T+.65*i)+.024*sin(T*11.+i))*q;
+ float ring=min(segment(q,vec2(-.068,-.237),vec2(.068,-.237)),segment(vec2(abs(q.x),q.y),vec2(.068,-.237),vec2(.013,-.136)));
+ return min(ring-.014,box(q+vec2(0,.059),vec2(.019,.086),.012));
+}

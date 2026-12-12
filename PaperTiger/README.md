@@ -5,7 +5,7 @@ creases, leaps toward the camera and settles back into a print.
 
 ![An articulated tiger running over folded paper](docs/stride.jpg)
 
-**34,608 bytes** · 40 seconds · x86-64 assembly and GLSL · Linux
+**38,704 bytes** · 40 seconds · x86-64 assembly and GLSL · Linux
 
 The Fedora build includes the shaders, instruments, score and ELF headers.
 The player generates all 2,400 frames and 1,920,000 stereo sample pairs.
@@ -26,6 +26,8 @@ pieces travel as one group and the legs follow four offset phases.
 
 The ground scrolls one ridge per stride. A directional depth map casts
 the shadows of the legs, tail and airborne scraps across the paper.
+Cut bamboo, folded hills and five moving layers of ink wash frame the
+run. The paws follow the ridges and gold flecks rise at each stride.
 The camera turns toward the face as the tiger leaps. In the last ten
 seconds the layers flatten and leave a striped ink impression.
 

@@ -33,7 +33,7 @@ of glass. One executable handles live playback and native 4K60 export.
 
 [![A whale crosses the glowing colony](Hadal/docs/passage.jpg)](Hadal/)
 
-**26,408 bytes** · 56 seconds · x86-64 assembly and GLSL · Linux
+**34,608 bytes** · 56 seconds · x86-64 assembly and GLSL · Linux
 
 A pulse of light travels through a colony of drifting animals. A whale
 crosses the light, rolls overhead and leaves two spirals in its wake.
@@ -44,7 +44,7 @@ crosses the light, rolls overhead and leaves two spirals in its wake.
 
 [![Rain on a carriage window at midnight](LastTrain/docs/midnight.jpg)](LastTrain/)
 
-**34,608 bytes** · 60 seconds · x86-64 assembly and GLSL · Linux
+**42,800 bytes** · 60 seconds · x86-64 assembly and GLSL · Linux
 
 An empty carriage crosses a city in the rain. The train alongside carries
 a different morning in its windows. When the tracks part, the night goes
@@ -56,7 +56,7 @@ with it.
 
 [![An articulated tiger running over folded paper](PaperTiger/docs/stride.jpg)](PaperTiger/)
 
-**34,608 bytes** · 40 seconds · x86-64 assembly and GLSL · Linux
+**38,704 bytes** · 40 seconds · x86-64 assembly and GLSL · Linux
 
 Three strokes of ink rise from a square sheet. A tiger runs across the
 creases, leaps toward the camera and settles back into a print.
