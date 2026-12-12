@@ -1,122 +1,106 @@
-# 07 · SERTÃO
+# SERTÃO
 
 *Há beleza mesmo onde a água é pouca.*
 
-A photorealistic short about a single night in the Brazilian Northeast.
-The camera spends a whole night waiting for one flower. Morning finds
-the same stones, the same low waterline and a little pollen on a wing.
+The sun goes down over a nearly dry açude. A light comes on in the house.
+Outside, a mandacaru is about to flower.
 
-**Plan only** · 80 seconds · 4,800 frames at 60 fps · stereo at 48 kHz
-· one Linux x86-64 executable of at most 65,536 bytes
+![A sunset reflected between the exposed banks of the reservoir](docs/sunset.jpg)
 
-## One place
+80 seconds · 4,800 frames · 60 fps · 48 kHz stereo · Linux x86-64
 
-Set the film on an imagined smallholding outside Quixadá in Ceará's
-Sertão Central. Use the [state environmental department's description of
-the monoliths](https://www.ce.gov.br/sema/gestao-de-ucs/unidades-de-conservacao-de-protecao-integral/monumentos-naturais/monumento-natural-os-monolitos-de-quixada/)
-to guide the skyline. Give one isolated rock dome a deep cleft, visible
-again in silhouette at night. This is a portrait of one corner of the
-Sertão. The farm and the precise arrangement of the land are invented.
+**46,864 bytes** on Fedora and **50,960 bytes** on Ubuntu 24.04. The
+stripped ELF includes the player, GLSL shaders, score, synthesizer and
+hand-drawn lettering. Everything in the film comes from code. The JPEGs
+here are stills from the 4K renderer and the player never reads them.
 
-Lay out a shallow açude west of the camera, a fence running east toward
-a clay-tiled house, and a mature mandacaru beside the nearest post. A
-faded mineral band runs high around the exposed bank. Below it, a narrow
-crescent of water remains. One handful of pale stones, a bent wire and
-the split dome let us recognize the place across changes of scale.
+## Build and play
 
-The [Brazilian Forest Service's mandacaru profile, p. 195](https://www.gov.br/florestal/pt-br/centrais-de-conteudo/publicacoes/publicacoes-diversas/Restauraoecolgicacomsistemasagroflorestais.pdf#page=194)
-describes green stems through drought and white flowers opening at night.
-A [field study of Cereus jamacaru](https://pubmed.ncbi.nlm.nih.gov/37646712/)
-recorded a hawkmoth pollinator. Use that encounter for this particular
-night. The film makes no prediction about rain or a fixed flowering date.
+On Ubuntu 24.04, start at the collection root.
 
-## Sunset to dawn
+```sh
+cd Sertao
+sudo apt-get update
+sudo apt-get install make nasm binutils libc6-dev libsdl2-2.0-0 libegl1 libgl1 libgl1-mesa-dri python3
+make check
+make run
+```
 
-| Film time | Lens | Image and sound |
-| --- | --- | --- |
-| 00–09 s | 32 mm | Face west just above the bank. The setting sun doubles in the remaining water. Move sideways until the reflection slips behind a stone. Wind and a distant, irregular livestock bell establish the space. |
-| 09–19 s | 85 mm | Follow a long shadow up the fence post. The wire catches the last direct light. Rack focus past it to a closed bud. A few plucked notes answer the bell. |
-| 19–31 s | 50 mm | At blue hour the sunlit ridge turns violet. One warm square appears under the eaves. The last note hangs as the insect chorus takes over. |
-| 31–45 s | 24 mm | A locked southern view compresses hours. The stars turn behind bare branches. The white tip of the bud slowly spreads on the lower right. End the time-lapse before cutting closer. |
-| 45–57 s | 100 mm macro | The outside petals peel back in staggered groups. A faint light passes through their overlapping edges. Follow the stamens into focus. A soft wing sound enters from the left. |
-| 57–65 s | 100 mm macro | In real time, a hawkmoth brakes into a hover. Its shadow crosses the flower, the proboscis reaches in and the stamens yield. A few grains cling to it as it leaves. Give the encounter eight seconds without music. |
-| 65–74 s | 40 mm | Follow the moth out toward the eastern sky. A first bird answers another across the valley. A rim of light catches the tips of the cactus spines. The house light goes out. |
-| 74–80 s | 32 mm | Return to the exact opening position facing west. The cleft in the rock is now front-lit. The same waterline reflects pale sky. Place **SERTÃO** in the sky, including the tilde. Let the last bird call finish before black. |
+The [player](src/main.asm) loops in a 1280 × 720 SDL2 window. Press any
+key to leave. For silent playback use `SDL_AUDIODRIVER=dummy make run`.
+The player skips frames to follow the clock on slower machines.
 
-Keep the closing shot dry. No rain, sudden green-up or added water.
-The opening and closing shots should tell the story even with the sound off.
+The [renderer](src/gpu.asm) needs OpenGL 4.5 core on the first device
+returned by EGL. Frame and movie export work without a desktop. Software
+Mesa is useful for tests. Use a GPU for playback and 4K capture.
 
-## Photographic treatment
+## A night near Quixadá
 
-* **Light.** Compute daylight, twilight and moonlight in linear HDR. Choose
-  a single reference night before production. Compute solar and lunar
-  directions offline for the latitude and date, then embed a few direction
-  keys. Keep the moon low enough in brightness for the chosen star exposure.
-  Use the same light directions for rocks, petals, shadows and reflections.
-* **Sky.** Rotate a seeded star sphere around the local celestial axis
-  following [diurnal motion](https://science.nasa.gov/wp-content/uploads/2023/09/Astrophotography_Guide.pdf#page=28).
-  Use an analytic Milky Way band with dark dust lanes. The star field is an
-  artistic reconstruction. Avoid naming constellations unless their positions
-  are verified. Integrate short arcs over the time-lapse shutter.
-* **Land.** Compose the distant domes from warped distance fields, bake
-  them to a mesh at startup and add erosion streaks along drainage paths.
-  Use thin broken slabs, gravel, hoof marks and hard soil near the water.
-  Restrict fine cracking to exposed mud. Place dry thorn scrub in uneven
-  stands with occasional surviving leaves. Anchor every noise field in
-  world space to prevent texture crawl.
-* **The flower.** Sweep ribbed stems and generate spine clusters along the
-  ridges. Shape individual petals with curved surfaces and a thickness map.
-  Vary curl, translucency and opening delay by whorl. Preserve texture in
-  the white petals. Their brightness must respond to shadow.
-* **The moth.** Animate body pitch, wing roots, flexing tips and a coiling
-  proboscis on separate curves. Sample the wing sweep across the shutter
-  to avoid reversed or frozen motion at 60 fps. Reserve full geometry for
-  the close-up. Keep the tiny moving shadow on the petals.
-* **Camera.** Favor a still tripod and short, deliberate moves. Use depth
-  of field sparingly. Render the close-up with multiple lens samples,
-  contact shadows and transmitted light. Keep a single exposure curve
-  per shot and preserve dark, quiet areas of the frame.
-* **Sound.** Synthesize wind through branches with filtered noise, the
-  bell with inharmonic resonances, and a viola-like doubled string with
-  two detuned delay lines. Derive the wing noise and stereo position from
-  the moth animation. Compose an original phrase that returns at dawn.
+The farm is invented. The rock domes, thorn scrub and mandacaru draw on
+the Sertão Central of Ceará, Brazil. The [production plan](PLAN.md)
+records the landscape and botanical references, shot list and byte budget.
 
-## Fit and verification
+| Time | Shot |
+| --- | --- |
+| 00–09 s | The last reflection between the banks. |
+| 09–19 s | From the wire fence to the closed bud. |
+| 19–31 s | A lamp beneath the clay tiles. |
+| 31–45 s | Stars wheel behind the thorn trees. |
+| 45–57 s | Three whorls of white petals open. |
+| 57–65 s | A hawkmoth hovers at the stamens. |
+| 65–74 s | The moth leaves and the house falls dark. |
+| 74–80 s | First light on the same stones. |
 
-Reuse the collection's NASM player and EGL capture approach. Embed all
-GLSL, score data and lettering. Generate meshes and lookup tables in
-memory. Reference material informs the design only. No photographs,
-textures, recorded audio, fonts or star catalogs ship with the demo.
+![The house at blue hour](docs/farm.jpg)
 
-| Allocation | KiB |
-| --- | ---: |
-| ELF, imports, SDL2, EGL, timing and export | 9 |
-| Music and environmental sound | 6 |
-| Land, architecture, vegetation and animation | 15 |
-| Daylight, sky, water, materials and shadows | 17 |
-| Macro flower, moth and finishing | 10 |
-| Camera, timing and lettering | 3 |
-| **Target** | **60** |
-| **Reserve** | **4** |
-| **Maximum** | **64** |
+[Geometry](src/geometry.vert) starts from a single elevation function
+for the bed, banks and surrounding hills. Instanced grids form the domes,
+roof tiles, branching scrub, bent wire, ribbed cactus arms and spine
+clusters. The opening camera move reverses at dawn. The water stays at
+the same elevation throughout.
 
-These are estimates. Measure the stripped ELF on both reference toolchains
-after every pass. Prior demos showed a full page of linker variation.
+![The Milky Way over the fence](docs/stars.jpg)
 
-1. **Prove the close-up first.** Make a six-second loop of one moonlit
-   flower and a hovering moth. At 4K inspect the silhouette, wing blur,
-   petal overlap and shadow. At 720p the approach and contact must still
-   read. Simplify the distant sky before cutting the contact shadow.
-2. **Prove the landscape.** Render sunset and dawn from the same transform.
-   Overlay the frames to verify identical shorelines. Check the sun is
-   visible only in the west-facing sunset view. Ask whether the location
-   reads as the Caatinga without the title.
-3. **Prove the night.** Inspect the time-lapse at playback speed for
-   flicker, frozen stars and trees sliding against the sky. If volumetric
-   haze strains the budget, use a height-dependent extinction integral.
-4. **Finish the film.** Check random access against sequential frames,
-   all 3,840,000 stereo sample pairs and the final decoded frame. Target
-   live 720p and offline native 4K60. Run the collection tests and rebuild
-   from the release archive before publishing.
+The sun and moon follow interpolated direction keys calculated for
+October 4–5, 2026 near 4.97° S, 39.02° W. The sky is an artistic time-lapse.
+The [fragment shader](src/shade.frag) rotates seeded stars and a band of
+dust around the celestial axis. The reservoir samples that sky through
+a rippled surface, with an approximate horizon for the reflected hills.
 
-[Collection](../README.md) · [Roadmap](../ROADMAP.md)
+![A hawkmoth feeding at the open mandacaru flower](docs/flower.jpg)
+
+The close-up switches to local coordinates for 54 petals and 183 stamens.
+The same depth pass casts shadows from the moth, wings and antennae.
+The [finishing pass](src/finish.frag) filters the HDR image for defocus,
+bloom and grain, then adds the [title](src/lettering.glsl). UHD capture
+averages three samples per frame at different times and pixel offsets.
+
+The [score](src/score.asm) pairs slightly detuned delay lines for each
+plucked note. Bell partials, filtered wind, crickets, wing beats and bird
+calls share a four-delay stereo mix. Listen for the opening phrase returning
+just after the moth leaves.
+
+![The waterline at dawn](docs/dawn.jpg)
+
+## Export
+
+Install FFmpeg with libx264 for video and zip for packaging.
+
+```sh
+make movie       # dist/SERTAO-720p60.mp4
+make uhd         # dist/SERTAO-4K60.mp4 and dist/SERTAO-1080p60.mp4
+make package     # dist/sertao-linux-x86_64.zip
+```
+
+Set `OUT` to change the movie directory. The 1080p film is downsampled
+from the 4K render. For direct access, the executable writes raw bytes to
+standard output. Pixel order is BGRA, top row first.
+
+```sh
+build/sertao 3633 4k | ffmpeg -v error -f rawvideo -pix_fmt bgra -s 3840x2160 -i - -frames:v 1 moth.png
+build/sertao 165 > sunset.bgra       # one 1280 × 720 frame, index 0–4799
+build/sertao video | ffplay -f rawvideo -pixel_format bgra -video_size 1280x720 -framerate 60 -
+build/sertao audio > score.f32le     # interleaved stereo
+```
+
+[Collection](../README.md) · [Roadmap](../ROADMAP.md) · [MIT license](../LICENSE)

@@ -1,7 +1,7 @@
 # 64kb · Demo plans
 
 Six independent Linux x86-64 intros, each with its own 65,536-byte ceiling.
-[PERIHELION](Perihelion/), [CARILLON](Carillon/) and [PALIMPSEST](Palimpsest/) are implemented.
+[PERIHELION](Perihelion/), [CARILLON](Carillon/), [PALIMPSEST](Palimpsest/) and [SERTÃO](Sertao/) are implemented.
 The proposals and byte allocations below record the design targets.
 
 | Order | Working title | Running time | The shot to build first |
@@ -195,6 +195,8 @@ elevation field and a moving absorption front.
 
 ## 07 · SERTÃO
 
+**Built** · [Player and source](Sertao/) · 46,864 bytes on the reference toolchain.
+
 *Há beleza mesmo onde a água é pouca.*
 
 A photorealistic passage from sunset to dawn in the Sertão Central of
@@ -204,7 +206,7 @@ hawkmoth settles into a hover. At dawn the camera returns to the same
 stones and the same waterline, now lit from the east.
 
 **First test.** Render six seconds of petal transmission, wing blur and
-the moving shadow of the moth. [Full shot plan and technical tests](Sertao/).
+the moving shadow of the moth. [Full shot plan and technical tests](Sertao/PLAN.md).
 
 ## Byte targets
 

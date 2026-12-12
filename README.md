@@ -41,11 +41,22 @@ millennium of building, flooding and rebuilding.
 
 [Build and run](Palimpsest/#build-and-play) · [Explore the source](Palimpsest/src/)
 
+## 07 · [SERTÃO](Sertao/)
+
+[![A hawkmoth at a mandacaru flower in the moonlight](Sertao/docs/flower.jpg)](Sertao/)
+
+**46,864 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
+
+A night on a small farm in Ceará. The last sunlight leaves the reservoir,
+the stars turn, and a hawkmoth finds a mandacaru flower. Dawn returns
+to the same low waterline.
+
+[Build and run](Sertao/#build-and-play) · [Explore the source](Sertao/src/)
+
 ## Coming next
 
 The [roadmap](ROADMAP.md) keeps the original numbering. Entries 03–05 explore
-a deep-sea encounter, a train between two cities and a folding paper tiger. [07 · SERTÃO](Sertao/) follows a
-night in the Caatinga from sunset to dawn.
+a deep-sea encounter, a train between two cities and a folding paper tiger.
 
 ## What counts toward 64 KiB?
 
