@@ -1,8 +1,8 @@
 # 64kb · Demo plans
 
-Six independent Linux x86-64 intros, each with its own 65,536-byte ceiling.
-[PERIHELION](Perihelion/), [CARILLON](Carillon/), [PALIMPSEST](Palimpsest/) and [SERTÃO](Sertao/) are implemented.
-The proposals and byte allocations below record the design targets.
+All seven entries in the [collection](README.md) are implemented.
+Each Linux x86-64 executable has its own 65,536-byte ceiling.
+The six plans below follow PERIHELION and retain their original design targets.
 
 | Order | Working title | Running time | The shot to build first |
 | --- | --- | ---: | --- |
@@ -53,6 +53,8 @@ returns behind the organ pipes. Keep the strike timing exact.
 
 ## 03 · HADAL
 
+**Built** · [Player and source](Hadal/) · 26,408 bytes on the reference toolchain.
+
 *An encounter in the deep ocean, lit entirely by living things.*
 
 **0–16 s.** A luminous particle drifts through a field of what look like
@@ -85,6 +87,8 @@ washes out the profile, replace the volume with depth-aware glow and put
 the saved bytes into the motion of the flukes.
 
 ## 04 · LAST TRAIN
+
+**Built** · [Player and source](LastTrain/) · 34,608 bytes on the reference toolchain.
 
 *A rainy midnight journey through two versions of the same city.*
 
@@ -119,6 +123,8 @@ simulation state. If dual rendering is too slow, draw the distant city
 into a cylindrical panorama at startup and keep the nearest blocks in 3D.
 
 ## 05 · PAPER TIGER
+
+**Built** · [Player and source](PaperTiger/) · 34,608 bytes on the reference toolchain.
 
 *An origami performance in ivory, vermilion and black ink.*
 

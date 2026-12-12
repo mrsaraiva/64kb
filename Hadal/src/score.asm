@@ -1,0 +1,525 @@
+; HADAL / synthesis engine adapted from SERTÃO
+section .rodata
+%include "part.inc"
+align 4
+bell:
+ dd 26,11560
+ dd 1.,0.068,0.99931
+ dd 1.042,0.015,0.999951
+ dd 1.583,0.012,0.99994
+ dd 2.731,0.012,0.999923
+ dd 4.29,0.011,0.999819
+ dd 0
+wing:
+ dd 1150,4850
+ dd 1.,0.088,0.99956
+ dd 2.002,0.031,0.99953
+ dd 0
+insect:
+ dd 578,2260
+ dd 1.,0.028,0.99981
+ dd 1.019,0.016,0.99979
+ dd 0
+bird:
+ dd 20114,147000
+ dd 1.,0.072,0.999994
+ dd 2.,0.013,0.999985
+ dd 0
+frequency dd 0.0010701989
+ratio dd 1.059463094
+unit dd 1.
+release dd 0.00005208333
+fadeRate dd 0.00001041667
+gain dd 4.42
+feedback dd 0.83,0.81,0.78,0.73
+wet dd 0.209
+left dd 1.0,0.44,0.81,0.64
+right dd 0.49,1.,0.82,0.94
+; Samples, attack length, filter coefficient, level, fall per sample.
+wind dd 449999,143000,0.004,0.00000000030,0.999995
+grass dd 191240,71530,0.135,0.000000000020,0.99999
+flutter dd 2070,745,0.18,0.00000000035,0.99972
+detune dd 1.0018,0.9982
+sweep dd 0.999995
+tau dd 6.283185
+half dd 0.5
+mainvol dd 0.029
+second dd 0.014
+third dd 0.006
+five dd 5.
+damp dd 0.494
+; Each partial has its own tuning, level and loss per sample.
+bass:
+ dd 435,96000
+ dd 1.,0.056,0.999978
+ dd 2.001,0.023,0.999955
+ dd 3.006,0.011,0.99991
+ dd 5.,0.007,0.99972
+ dd 0
+strings:
+ dd 14400,176000
+ dd 1.,0.013,0.999998
+ dd 0.994,0.010,0.999998
+ dd 1.005,0.011,0.999998
+ dd 1.997,0.008,0.999997
+ dd 2.008,0.007,0.999997
+ dd 2.991,0.005,0.999996
+ dd 3.013,0.005,0.999996
+ dd 4.002,0.003,0.999997
+ dd 5.013,0.0027,0.999996
+ dd 5.976,0.0024,0.999995
+ dd 7.024,0.0016,0.999995
+ dd 8.008,0.001,0.999994
+ dd 0
+flute:
+ dd 3490,145000
+ dd 1.,0.047,0.999992
+ dd 2.001,0.008,0.999987
+ dd 3.002,0.003,0.999984
+ dd 4.,0.0016,0.999966
+ dd 0
+skin:
+ dd 62,8400
+ dd 1.,0.068,0.99951
+ dd 1.33,0.042,0.99922
+ dd 2.5,0.029,0.9988
+ dd 0
+rim:
+ dd 18,3400
+ dd 1.,0.029,0.9989
+ dd 1.71,0.024,0.99863
+ dd 2.36,0.016,0.99826
+ dd 4.12,0.012,0.99722
+ dd 0
+shaker dd 4200,430,0.91,0.000000000005,0.99919
+breath dd 6420,730,0.21,0.000000000007,0.99968
+voices dd 0,bass,strings,flute,skin,rim
+velocityScale dd 0.01
+phaseScale dd 683565275.576
+vibratoDepth dd 0.0045
+fastOut dd 0.00091
+outsideLevel dd 0.66
+slowOut dd 0.0000400
+section .data
+dynamic dd 1.
+gate dd N
+tailGain dd 0.00005208333
+section .bss
+sines resd 4096
+line resd 1024
+alignb 16
+echoes resd N*4
+section .text
+; edx = MIDI pitch, edi = first sample, esi = spectrum, ebx = pan index.
+note:
+ test edx,edx
+ jz .done
+ movss xmm10,[frequency]
+.hz:
+ mulss xmm10,[ratio]
+ dec edx
+ jnz .hz
+ mov eax,[rsi+4]
+ cmp eax,[gate]
+ cmova eax,[gate]
+ add eax,edi
+ cmp eax,N
+ mov ecx,N
+ cmova eax,ecx
+ mov r9d,eax
+ movss xmm9,[unit]
+ cvtsi2ss xmm8,dword [rsi]
+ divss xmm9,xmm8
+ movss xmm6,[left+rbx*4]
+ movss xmm7,[right+rbx*4]
+ mov r11d,esi
+ add esi,8
+.partial:
+ movaps xmm0,xmm10
+ mulss xmm0,[rsi]
+ ; Frequency modulation for the breath and bow. The depth grows
+ ; through the attack. Independent starting phases spread the section.
+ movaps xmm11,xmm0
+ mulss xmm11,[phaseScale]
+ cvtss2si r8d,xmm11
+ mov r10d,esi
+ sub r10d,r11d
+ imul r10d,8439191
+ xor ecx,ecx
+ movss [rsp-8],xmm0
+ fld dword [rsp-8]
+ fsincos
+ fstp dword [rsp-8]
+ fstp dword [rsp-4]
+ movss xmm2,[rsp-8]
+ movss xmm3,[rsp-4]
+ mulss xmm2,[rsi+8]
+ mulss xmm3,[rsi+8]
+ xorps xmm0,xmm0
+ movss xmm1,[rsi+4]
+ mulss xmm1,[dynamic]
+ mov eax,edi
+.osc:
+ mov edx,eax
+ sub edx,edi
+ cvtsi2ss xmm4,edx
+ mulss xmm4,xmm9
+ mov edx,r9d
+ sub edx,eax
+ cvtsi2ss xmm5,edx
+ mulss xmm5,[tailGain]
+ minss xmm4,xmm5
+ minss xmm4,[unit]
+ cmp r11d,strings
+ je .vibrato
+ cmp r11d,flute
+ jne .level
+.vibrato:
+ mov edx,r10d
+ shr edx,20
+ movss xmm12,[sines+rdx*4]
+ mulss xmm12,[vibratoDepth]
+ mulss xmm12,xmm4
+ mulss xmm12,xmm11
+ cvtss2si edx,xmm12
+ add ecx,r8d
+ add ecx,edx
+ add r10d,478293
+ mov edx,ecx
+ shr edx,20
+ movss xmm0,[sines+rdx*4]
+ mulss xmm0,xmm1
+.level:
+ mulss xmm4,xmm0
+ movaps xmm5,xmm4
+ mulss xmm4,xmm6
+ mulss xmm5,xmm7
+ addss xmm4,[music+rax*8]
+ addss xmm5,[music+rax*8+4]
+ movss [music+rax*8],xmm4
+ movss [music+rax*8+4],xmm5
+ cmp r11d,strings
+ je .bow
+ cmp r11d,flute
+ jne .ring
+.bow:
+ mulss xmm1,[rsi+8]
+ jmp .same
+.ring:
+ movaps xmm4,xmm0
+ movaps xmm5,xmm1
+ mulss xmm0,xmm2
+ mulss xmm1,xmm2
+ mulss xmm4,xmm3
+ mulss xmm5,xmm3
+ addss xmm0,xmm5
+ subss xmm1,xmm4
+ cmp r11d,bird
+ jne .same
+ ; Sweep the frequency during the call.
+ mulss xmm3,[sweep]
+ movss xmm5,[unit]
+ movaps xmm4,xmm3
+ mulss xmm4,xmm4
+ subss xmm5,xmm4
+ sqrtss xmm2,xmm5
+ mulss xmm2,[rsi+8]
+.same:
+ inc eax
+ cmp eax,r9d
+ jb .osc
+ add esi,12
+ cmp dword [rsi],0
+ jne .partial
+.done:
+ ret
+
+; Explicitly band-limit the wind and wings, with separate noise per side.
+noise:
+ mov eax,edi
+ add eax,[rsi]
+ mov ecx,eax
+ mov edx,edi
+ lea r10d,[music]
+ xorps xmm0,xmm0
+ xorps xmm1,xmm1
+ movss xmm2,[rsi+12]
+ mulss xmm2,[dynamic]
+ movss xmm3,[unit]
+ cvtsi2ss xmm4,dword [rsi+4]
+ divss xmm3,xmm4
+ mov eax,edi
+.next:
+ imul edx,1664525
+ add edx,1013904223
+ cvtsi2ss xmm4,edx
+ mulss xmm4,xmm2
+ subss xmm4,xmm0
+ mulss xmm4,[rsi+8]
+ addss xmm0,xmm4
+ addss xmm1,xmm3
+ minss xmm1,[unit]
+ mov r8d,ecx
+ sub r8d,eax
+ cvtsi2ss xmm5,r8d
+ mulss xmm5,[tailGain]
+ minss xmm5,xmm1
+ mulss xmm5,xmm0
+ addss xmm5,[r10+rax*8]
+ movss [r10+rax*8],xmm5
+ mulss xmm2,[rsi+16]
+ inc eax
+ cmp eax,ecx
+ jb .next
+ cmp r10d,music
+ jne .end
+ add r10d,4
+ mov eax,edi
+ xorps xmm0,xmm0
+ xorps xmm1,xmm1
+ movss xmm2,[rsi+12]
+ mulss xmm2,[dynamic]
+ jmp .next
+.end:
+ ret
+
+%macro fx 2
+ lea edi,[r12+%1]
+ mov esi,%2
+ call noise
+%endmacro
+%macro sound 4
+ lea edi,[r12+%1]
+ mov esi,%2
+ mov edx,%3
+ mov ebx,%4
+ call note
+%endmacro
+; A pair of fractional-delay strings. Seed each loop with a short
+; harmonic excitation, then damp the upper partials at every round trip.
+pluck:
+ movss xmm8,[tau]
+ divss xmm8,[frequency]
+.hz:
+ divss xmm8,[ratio]
+ dec edx
+ jnz .hz
+ mulss xmm8,[detune+rbx*4]
+ subss xmm8,[half]
+ cvttss2si ecx,xmm8
+ cvtsi2ss xmm9,ecx
+ subss xmm8,xmm9
+ movss xmm5,[unit]
+ subss xmm5,xmm8
+ movss xmm2,[tau]
+ divss xmm2,xmm9
+ movss xmm3,[left+rbx*4]
+ movss xmm4,[right+rbx*4]
+ mov r8d,edi
+ add r8d,[gate]
+ mov eax,N
+ cmp r8d,eax
+ cmova r8d,eax
+ xor edx,edx
+.seed:
+ cvtsi2ss xmm0,edx
+ mulss xmm0,xmm2
+ movss [rsp-8],xmm0
+ fld dword [rsp-8]
+ fsin
+ fmul dword [mainvol]
+ fld dword [rsp-8]
+ fadd st0,st0
+ fsin
+ fmul dword [second]
+ faddp
+ fld dword [rsp-8]
+ fmul dword [five]
+ fsin
+ fmul dword [third]
+ faddp
+ fstp dword [line+rdx*4]
+ inc edx
+ cmp edx,ecx
+ jb .seed
+ xor edx,edx
+ xorps xmm7,xmm7
+ xorps xmm6,xmm6
+.run:
+ movss xmm0,[line+rdx*4]
+ movaps xmm1,xmm0
+ mulss xmm1,xmm5
+ mulss xmm7,xmm8
+ addss xmm1,xmm7
+ movaps xmm7,xmm0
+ movaps xmm9,xmm1
+ addss xmm1,xmm6
+ movaps xmm6,xmm9
+ mulss xmm1,[damp]
+ movss [line+rdx*4],xmm1
+ mov eax,r8d
+ sub eax,edi
+ cvtsi2ss xmm1,eax
+ mulss xmm1,[release]
+ minss xmm1,[unit]
+ mulss xmm0,xmm1
+ mulss xmm0,[dynamic]
+ movaps xmm1,xmm0
+ mulss xmm0,xmm3
+ mulss xmm1,xmm4
+ addss xmm0,[music+rdi*8]
+ addss xmm1,[music+rdi*8+4]
+ movss [music+rdi*8],xmm0
+ movss [music+rdi*8+4],xmm1
+ inc edx
+ cmp edx,ecx
+ jb .more
+ xor edx,edx
+.more:
+ inc edi
+ cmp edi,r8d
+ jb .run
+ ret
+
+; Precompute one sine period for the wind and string oscillators.
+synth:
+ xor eax,eax
+.table:
+ cvtsi2ss xmm0,eax
+ mulss xmm0,[tau]
+ mov edx,4096
+ cvtsi2ss xmm1,edx
+ divss xmm0,xmm1
+ movss [rsp-8],xmm0
+ fld dword [rsp-8]
+ fsin
+ fstp dword [sines+rax*4]
+ inc eax
+ cmp eax,edx
+ jb .table
+
+ mov r13d,score
+.event:
+ movzx r12d,word [r13]
+ cmp r12d,65535
+ je .outside
+ imul r12d,6000
+ ; A small deterministic offset for each player's timing.
+ mov eax,r13d
+ sub eax,score
+ imul eax,719
+ and eax,511
+ add r12d,eax
+ movzx eax,byte [r13+4]
+ cvtsi2ss xmm0,eax
+ mulss xmm0,[velocityScale]
+ movss [dynamic],xmm0
+ movzx eax,byte [r13+3]
+ imul eax,6000
+ mov [gate],eax
+ movzx ebx,byte [r13+6]
+ movzx r14d,byte [r13+5]
+ mov edi,r12d
+ movss xmm0,[release]
+ cmp r14d,4
+ jb .sustain
+ movss xmm0,[fastOut]
+.sustain:
+ cmp r14d,2
+ jne .set
+ movss xmm0,[slowOut]
+.set:
+ movss [tailGain],xmm0
+ test r14d,r14d
+ jz .guitar
+ cmp r14d,6
+ je .brush
+ cmp r14d,3
+ jne .tone
+ fx 0,breath
+.tone:
+ mov edi,r12d
+ movzx edx,byte [r13+2]
+ mov esi,[voices+r14*4]
+ call note
+ jmp .advance
+.brush:
+ fx 0,shaker
+ jmp .advance
+.guitar:
+ movzx edx,byte [r13+2]
+ call pluck
+ lea edi,[r12+293]
+ movzx edx,byte [r13+2]
+ mov ebx,1
+ call pluck
+.advance:
+ add r13,7
+ jmp .event
+.outside:
+ cmp byte [musicOnly],0
+ jne .mix
+ mov dword [gate],N
+ movss xmm0,[outsideLevel]
+ movss [dynamic],xmm0
+ movss xmm0,[release]
+ movss [tailGain],xmm0
+%include "foley.inc"
+.mix:
+ xor eax,eax
+.room:
+ movss xmm0,[music+rax*8]
+ movss xmm1,[music+rax*8+4]
+ movaps xmm7,xmm0
+ addss xmm7,xmm1
+%assign lane 0
+%rep 4
+%if lane=0
+ %assign delay 3217
+%elif lane=1
+ %assign delay 4241
+%elif lane=2
+ %assign delay 5501
+%else
+ %assign delay 6917
+%endif
+ xorps xmm2,xmm2
+ cmp eax,delay
+ jb .skip%+lane
+ movss xmm2,[echoes+(lane*N-delay)*4+rax*4]
+.skip%+lane:
+ movaps xmm3,xmm2
+ mulss xmm3,[feedback+lane*4]
+ addss xmm3,xmm7
+ movss [echoes+lane*N*4+rax*4],xmm3
+ mulss xmm2,[wet]
+%if lane&1
+ addss xmm1,xmm2
+%else
+ addss xmm0,xmm2
+%endif
+%assign lane lane+1
+%endrep
+ unpcklps xmm0,xmm1
+ movq xmm2,[gain]
+ shufps xmm2,xmm2,0
+ mulps xmm0,xmm2
+ movaps xmm3,xmm0
+ mulps xmm3,xmm3
+ movss xmm2,[unit]
+ shufps xmm2,xmm2,0
+ addps xmm3,xmm2
+ sqrtps xmm3,xmm3
+ divps xmm0,xmm3
+ mov edx,N
+ sub edx,eax
+ cvtsi2ss xmm3,edx
+ mulss xmm3,[fadeRate]
+ minss xmm3,[unit]
+ shufps xmm3,xmm3,0
+ mulps xmm0,xmm3
+ movq [music+rax*8],xmm0
+ inc eax
+ cmp eax,N
+ jb .room
+ ret
