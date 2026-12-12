@@ -17,10 +17,22 @@ rays at a time and synthesizes the stereo score from scratch.
 [Build and run](Perihelion/#build-and-run) ·
 [Explore the source](Perihelion/src/)
 
+## 02 · [CARILLON](Carillon/)
+
+[![Three lanes of brass bells and gears in a clockwork cathedral](Carillon/docs/nave.jpg)](Carillon/)
+
+**42,776 bytes** · 48 seconds · 101 strikes · x86-64 assembly and GLSL · Linux
+
+Follow a brass bead through a cathedral that plays its own score. Every note
+sets the position of a bell, the timing of a bounce and the glow of a pane
+of glass. One executable handles live playback and native 4K60 export.
+
+[Build and run](Carillon/#build-and-play) · [Explore the source](Carillon/src/)
+
 ## Coming next
 
-[Five proposed demos](ROADMAP.md) explore a playable cathedral, a deep-sea encounter,
-a train between two cities, a folding paper tiger and a living woodcut.
+[Four proposed demos](ROADMAP.md) explore a deep-sea encounter, a train
+between two cities, a folding paper tiger and a living woodcut.
 
 ## What counts toward 64 KiB?
 

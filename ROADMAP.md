@@ -1,7 +1,8 @@
 # 64kb · Five more demos
 
 Five independent Linux x86-64 intros, each with its own 65,536-byte ceiling.
-The numbers below are design targets. Only [PERIHELION](Perihelion/) has shipped.
+[PERIHELION](Perihelion/) and [CARILLON](Carillon/) are implemented.
+The proposals and byte allocations below record the original design targets.
 
 | Order | Working title | Running time | The shot to build first |
 | --- | --- | ---: | --- |
@@ -12,6 +13,9 @@ The numbers below are design targets. Only [PERIHELION](Perihelion/) has shipped
 | 06 | [PALIMPSEST](#06--palimpsest) | 64 s | A thousand years of a city print themselves onto one sheet. |
 
 ## 02 · CARILLON
+
+**Built** · [Player and source](Carillon/) · 42,776 bytes on the reference toolchain.
+The finished version uses a NASM synthesizer and embedded GPU shaders.
 
 *One continuous descent through a musical instrument the size of a cathedral.*
 

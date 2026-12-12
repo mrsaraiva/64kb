@@ -16,7 +16,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y make nasm binutils libc6-dev libgomp1 libsdl2-2.0-0 zip unzip shellcheck
+          sudo apt-get install -y make nasm binutils libc6-dev libgomp1 libsdl2-2.0-0 libegl1 libgl1 libgl1-mesa-dri python3 zip unzip shellcheck
       - name: Check scripts and both players
         run: |
           shellcheck ./*/scripts/*.sh
