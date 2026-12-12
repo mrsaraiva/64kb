@@ -323,17 +323,42 @@ void main(){
  }else if(k<=19){
   vec3 o=vec3(16,.74,1.85);
   float z=float(i)-1.;
-  if(k==13)wall(o,vec3(2.74,3.12,4.),1.);
-  if(k==14){wall(o+Y*3.12,vec3(4.48,1.46,3.31),0.);p.xz=o.xz+(p-o).zx;}
-  if(k==15)rod(o+vec3(-3.18,0,z*3.67),o+vec3(-3.18,3.15,z*3.67),.079,.079);
-  if(k==16)wall(o+vec3(-2.76,i==1?.14:1.56,z*2.46),vec3(.035,i==1?2.26:.94,.49),1.);
-  if(k==17){
-   float side=i%2==0?-1.:1.;
-   vec3 q=o+vec3(0.,4.58,-4.48+.118*(i/2));
-   rod(q,q+vec3(3.34*side,-1.46,0),.066,.061);
+  if(k==13){
+   // Uneven daub over the wattle, four sides of the house
+   float g=PI*.5*i;
+   vec2 d=vec2(cos(g),sin(g));
+   vec2 q=(d+d.yx*(2.*u-1.))*vec2(2.74,4.);
+   vec2 m=vec2(u*8.,v*2.8);
+   float relief=.078*(ns(m*2.)-.5)+.047*(ns(m*9.)-.5);
+   relief+=.008*sin(m.y*35.+ns(m*3.)*6.)+.045*(ns(m*1.27)-.39);
+   p=o+vec3(q.x,2.8*v,q.y);
+   p.xz+=d*relief;
   }
-  if(k==18)wall(o+vec3(-2.81,1.51+.51*(i%3),i<3?-2.46:2.46),vec3(.01,.05,.54),1.);
-  if(k==19)wall(o+vec3(-2.77,1.56,i==0?-3.24:3.24),vec3(.05,.98,.282),1.);
+  if(k==14){wall(o+Y*2.8,vec3(4.39,1.3,3.22),0.);p.xz=o.xz+(p-o).zx;}
+  if(k==15){
+   vec3 q=o+vec3(-2.76,0,(2.*z+1.)*3.96);
+   rod(q,q+Y*2.83,.092,.073);
+   p.x+=.022*sin(9.*v+seed);
+  }
+  if(k==16)wall(o+vec3(-2.8,i==1?.21:1.33,z*2.46),vec3(.027,i==1?2.08:.89,.45),1.);
+  if(k==17){
+   // Overlapping curved tiles in alternating channels and caps
+   float side=i%2==0?-1.:1.;
+   float t=(float(i/2%10)+v*1.13+.08*r(3.))*.1;
+   float w=4.37-.196*float(i/20)+.008*sin(seed);
+   p=o+vec3(side*t*3.29,4.14-1.32*t,w);
+   p.z+=cos(a*.5)*.104;
+   p.y+=.082*sin(a*.5)+.036*v+.025*r(1.)+.021*sin(w*3.);
+  }
+  if(k==18&&i==12)oval(vec3(13.137,1.981,2.18),vec3(.042,.043,.046));
+  else if(k==18){
+   int j=i/4;
+   float h=j==1?2.08:.89;
+   vec3 q=o+vec3(-2.86,j==1?.21:1.33,(j-1)*2.46);
+   if(i%4<2)wall(q+Z*(i%2==0?-.477:.477),vec3(.047,h,.046),1.);
+   else wall(q+Y*(i%4==2?h:-.084),vec3(.06,.085,.569),1.);
+  }
+  if(k==19)wall(o+vec3(-2.812,1.33,-2.46+(i==0?-.73:.73)),vec3(.046,.89,.219),1.);
  }else if(k==21||k==22||k==34){
   vec3 d=normalize(vec3(.71,.32,-.73));
   float bloom=S(38.,56.,T);
@@ -367,10 +392,7 @@ void main(){
    n=vec3(0);
   }
  }else if(k==27){
-  // Rafters and lintels
-  vec3 o=vec3(16,.74,1.85);
-  if(i<2)wall(o+vec3(-.01,2.94,i==0?-4.1:4.1),vec3(3.47,.18,.067),1.);
-  else wall(o+vec3(-3.16,2.94,0),vec3(.07,.16,4.13),1.);
+  wall(vec3(13.07,3.424,1.85),vec3(.075,.116,4.31),1.);
  }else if(k==28){
   // A second layer of hills, well beyond the scrub
   float g=a+.37;
@@ -403,10 +425,7 @@ void main(){
   oval(o,vec3(d,d*.58,d*.68));
   p.y+=.26*d*sin(a*3.)*sin(b);n=vec3(0);
  }else if(k==32){
-  // Fine vertical slats and lintel
-  vec3 o=vec3(13.161,2.78,-.61);
-  if(i<2)wall(o+vec3(0,-.49,i==0?-.189:.189),vec3(.016,1.,.014),1.);
-  else wall(o+vec3(0,.51,0),vec3(.064,.1,.64),1.);
+  wall(vec3(13.12,2.07,-.61+.22*(i-1)),vec3(.02,.89,.017),1.);
  }else if(k==33){
   // Areoles and spine tufts along the main branches
   int j=i/5;
@@ -417,6 +436,23 @@ void main(){
   float h=1.52+.55*sin(float(t)*3.83);
   vec3 q=land(cactus.xz)+arm*(.31+.043*t)+Y*(.62+t*.223+.72*h*f)+polar(g)*.102;
   rod(q,q+normalize(polar(g)+rand3(seed)*1.51)*(.013+.036*r(.13)),.0013,.0001);
+ }else if(k==36||k==37){
+  // Slender rods emerge where the earthen coat thins.
+  vec3 q=vec3(13.279,.91,-2.14),e;
+  if(k==36){
+   q.y+=.174*i;
+   e=q+7.98*Z;
+  }else{
+   q.z+=.302*i;
+   e=q+2.59*Y;
+  }
+  rod(q,e,.021+r(.12)*.013,.023);
+  p.x+=.033*sin(10.*v+seed)+.019*sin(26.*v+seed);
+  p+=.038*sin(15.*v+seed)*(k==36?Y:Z);
+  p.x+=.074*S(1.48,3.25,p.y)+.047*(ns(p.zy*1.82)-.47);
+ }else if(k==38){
+  vec3 q=vec3(12.94,3.491,-2.39+.383*i);
+  rod(q,q+vec3(.73,.29,0),.049,.064);
  }else if(k==35){
   // Two twists of wire where the fence meets the post
   vec3 q=land(vec2(-2.72,2.54));

@@ -51,7 +51,16 @@ records the landscape and botanical references, shot list and byte budget.
 | 65–74 s | The moth leaves and the house falls dark. |
 | 74–80 s | First light on the same stones. |
 
-![The house at blue hour](docs/farm.jpg)
+![The lamp shining through the shutters of a casa de taipa](docs/farm.jpg)
+
+The farmhouse uses *taipa de mão*, a timber frame with a lattice of
+sticks packed with earth. A [photograph of a house in Acopiara by Rafael
+de Abreu e Souza, figure 2](https://periodicos.ufmg.br/index.php/vestigios/article/download/11817/8554#page=11)
+guided the low eaves, curved tiles and traces of whitewash.
+[Diário do Nordeste](https://diariodonordeste.verdesmares.com.br/regiao/casas-de-taipa-formam-arquitetura-do-sertao-1.207822)
+documents the technique in Quixadá. The shader builds the rods and
+the earthen surface separately so the lattice shows through in patches.
+The blue-green shutters and door are an artistic choice.
 
 [Geometry](src/geometry.vert) starts from a single elevation function
 for the bed, banks and surrounding hills. Instanced grids form the domes,

@@ -176,9 +176,26 @@ void main(){
    base=vec3(.33,.187,.093)*(.14+grain)*(.62+.51*ns(vec2(uv.x*163.,p.y*11.)));
   }
   if(mat==12||mat==35)base=vec3(.56,.443,.29);
-  if(mat==13)base=vec3(.98,.863,.68)*(.66+.35*fb(m*5.)+.24*ns(m*61.))*S(.43,1.86,p.y)*(1.-.52*S(2.61,3.6,p.y));
-  if(mat==14||mat==17)base=vec3(.53,.139,.061)*(.41+seed2*.5)*(.65+.36*ns(m*29.))*(1.-.5*S(.945,.986,fract(uv.y*11.)));
-  if(mat==16)base=vec3(.025)*(.58+.36*sin(p.z*37.));
+  if(mat==13||mat==14){
+   vec2 q=vec2(p.z+p.x,p.y);
+   float s=fb(q*2.1),grit=ns(q*61.);
+   float cal=S(.666,.715,s+.11*grit+.103*(p.y-2.));
+   base=mix(vec3(.84,.304,.139),vec3(1.04,.95,.79),cal);
+   base*=.49+.55*s+.42*grit;
+   float band=fract((p.y+.118*ns(q*3.))*5.74);
+   base*=.79+.21*S(.01,.21,abs(band-.5)+.23*grit);
+   base*=.65+.55*fb(q*16.+grit*.42)+.25*grit;
+   ao=(.39+.61*S(.92,1.33,p.y))*(1.-.63*S(3.05,3.59,p.y));
+  }
+  if(mat==14&&abs(n.y)>.3)base=vec3(.29,.093,.039);
+  if(mat==17)base=vec3(.93,.273,.099)*(.45+seed2*.63)*(.66+.36*ns(m*29.))*(.5+.65*sin(PI*uv.x))*(.44+.56*S(.12,.42,uv.y));
+  if(mat==16||mat==19){
+   float wood=ns(p.zy*vec2(65.,4.));
+   base=mix(vec3(.054,.359,.311),vec3(.286,.112,.04),S(.53,.72,wood*.56+.44*fb(p.zy*4.)));
+   base*=(.52+wood)*(.16+.84*S(.01,.12,fract(p.z*6.)));
+   if(mat==16&&seed==0.)base=vec3(.012);
+  }
+  if(mat==18||mat==15||mat==36||mat==37||mat==38)base=vec3(.176,.068,.026)*(.57+ns(m*23.));
   if(mat==23||mat==24)base=vec3(.132,.09,.019)*(.67+seed2);
   if(mat==29)base=vec3(.52,.33,.144);
   if(mat==28)base=vec3(.034,.022,.019);
@@ -201,7 +218,7 @@ void main(){
   if(mat==16&&seed==0.)c+=vec3(2.31,.646,.081)*(.64+.32*ns(p.yz*2.)+.12*sin(p.z*18.))*S(22.,22.31,T)*(1.-S(70.,70.23,T));
   if(mat==26)c=vec3(.82,.52,.146)*(.25+occ)*day;
   float lamp=S(22.,22.31,T)*(1.-S(70.,70.23,T));
-  c+=vec3(.51,.105,.019)*lamp*exp(-1.69*distance(p,vec3(13.33,2.72,-.61)));
+  c+=vec3(.51,.105,.019)*lamp*exp(-1.69*distance(p,vec3(13.22,2.51,-.61)));
   float fog=1.-exp(-dist*(.0031+.0046*night)*exp(-max(0.,p.y)*.024));
   if((mat==1||mat==28)&&T<19.)c*=.21;
   vec3 haze=mix(vec3(.652,.368,.29),vec3(.31,.167,.29),1.-day);
