@@ -9,7 +9,7 @@ Outside, a mandacaru is about to flower.
 
 80 seconds · 4,800 frames · 60 fps · 48 kHz stereo · Linux x86-64
 
-**46,864 bytes** on Fedora and **50,960 bytes** on Ubuntu 24.04. The
+**55,080 bytes** on Fedora and **59,176 bytes** on Ubuntu 24.04. The
 stripped ELF includes the player, GLSL shaders, score, synthesizer and
 hand-drawn lettering. Everything in the film comes from code. The JPEGs
 here are stills from the 4K renderer and the player never reads them.
@@ -75,10 +75,19 @@ The [finishing pass](src/finish.frag) filters the HDR image for defocus,
 bloom and grain, then adds the [title](src/lettering.glsl). UHD capture
 averages three samples per frame at different times and pixel offsets.
 
-The [score](src/score.asm) pairs slightly detuned delay lines for each
-plucked note. Bell partials, filtered wind, crickets, wing beats and bird
-calls share a four-delay stereo mix. Listen for the opening phrase returning
-just after the moth leaves.
+## Luz de Dentro
+
+The [original score](src/part.inc) runs for 30 bars in 4/4 at 90 BPM.
+The guitar starts on Dmaj9. Listen for the descending line under the
+first flute phrase, then the change from G major to G minor. The strings
+take the melody as the stars turn. The rhythm section drops away for the
+moth, then returns at dawn before a final D6/9.
+
+The [NASM synthesizer](src/score.asm) uses two fractional delay lines for
+each plucked note. Detuned partials with vibrato build the string section.
+The flute adds filtered air at each attack. Bass, drum, rim and shaker
+share a stereo mix with the bell, wind, crickets, wings and birds. The
+music-only export skips the environmental sounds.
 
 ![The waterline at dawn](docs/dawn.jpg)
 
@@ -100,7 +109,8 @@ standard output. Pixel order is BGRA, top row first.
 build/sertao 3633 4k | ffmpeg -v error -f rawvideo -pix_fmt bgra -s 3840x2160 -i - -frames:v 1 moth.png
 build/sertao 165 > sunset.bgra       # one 1280 × 720 frame, index 0–4799
 build/sertao video | ffplay -f rawvideo -pixel_format bgra -video_size 1280x720 -framerate 60 -
-build/sertao audio > score.f32le     # interleaved stereo
+build/sertao audio > score.f32le     # full mix, interleaved stereo
+build/sertao music | ffmpeg -f f32le -ar 48000 -ac 2 -i - -c:a pcm_s24le Luz-de-Dentro.wav
 ```
 
 [Collection](../README.md) · [Roadmap](../ROADMAP.md) · [MIT license](../LICENSE)

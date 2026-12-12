@@ -45,7 +45,7 @@ millennium of building, flooding and rebuilding.
 
 [![A hawkmoth at a mandacaru flower in the moonlight](Sertao/docs/flower.jpg)](Sertao/)
 
-**46,864 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
+**55,080 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
 
 A night on a small farm in Ceará. The last sunlight leaves the reservoir,
 the stars turn, and a hawkmoth finds a mandacaru flower. Dawn returns

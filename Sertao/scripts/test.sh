@@ -11,6 +11,7 @@ for invalid in -1 4800 12x; do
     fi
 done
 build/sertao audio > "$tmp/score"
+build/sertao music > "$tmp/instrumental"
 for frame in 120 915 1310 1510 2270 2910 3632 4260 4670 4799; do
     build/sertao "$frame" > "$tmp/$frame"
 done
@@ -28,6 +29,19 @@ assert all(-1 <= x <= 1 for x in a)
 assert max(a) > 0.4 and min(a) < -0.4
 assert a[::2] != a[1::2]
 assert max(map(abs, a[-960:])) < 0.01
+
+instrumental = array.array("f")
+instrumental.frombytes((root / "instrumental").read_bytes())
+assert len(instrumental) == len(a) and instrumental != a
+assert all(-1 <= x <= 1 for x in instrumental)
+assert max(map(abs, instrumental[-960:])) < 0.01
+
+def energy(start, end):
+    window = instrumental[start*96000:end*96000:20]
+    return sum(x*x for x in window)/len(window)
+
+assert energy(0, 4) > 0.0001
+assert min(energy(32, 44), energy(65, 74)) > 2 * energy(58, 63)
 
 def red(frame, w=1280):
     pixels = (root / str(frame)).read_bytes()

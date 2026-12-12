@@ -15,6 +15,8 @@ height dd 720
 frameHint db "SDL_FRAMEBUFFER_ACCELERATION",0
 zeroString db "0",0
 name1 db "SERTÃO  /  64kb",0
+musicOnly db 0
+musicArg db "music",0
 audioArg db "audio",0
 videoArg db "video",0
 uhdArg db "4k",0
@@ -48,6 +50,14 @@ _start:
  call strcmp
  test eax,eax
  jz audio
+ mov rdi,[rsp+16]
+ mov esi,musicArg
+ call strcmp
+ test eax,eax
+ jnz .frames
+ mov byte [musicOnly],1
+ jmp audio
+.frames:
  xor ebp,ebp
  mov r12d,FRAMES
  mov rdi,[rsp+16]
