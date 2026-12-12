@@ -17,6 +17,11 @@ rays at a time and synthesizes the stereo score from scratch.
 [Build and run](Perihelion/#build-and-run) ·
 [Explore the source](Perihelion/src/)
 
+## Coming next
+
+[Five proposed demos](ROADMAP.md) explore a playable cathedral, a deep-sea encounter,
+a train between two cities, a folding paper tiger and a living woodcut.
+
 ## What counts toward 64 KiB?
 
 The limit applies to each complete executable on disk, including its headers,
