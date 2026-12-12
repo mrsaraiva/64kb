@@ -1,0 +1,48 @@
+# 64kb
+
+A collection of executable demos by [Marcos Saraiva](https://x.com/msaraivaf).
+Each player has **65,536 bytes** to generate its pictures and sound.
+
+## 01 · [PERIHELION](Perihelion/)
+
+[![PERIHELION — a ringed planet above a glacial fjord. Watch the 4K capture on X.](Perihelion/docs/cover.jpg)](https://x.com/msaraivaf/status/2131577197903143358)
+
+**65,528 bytes** · 32 seconds · 8 shots · x86-64 assembly · Linux
+
+Fly through a debris field, follow a survey ship past a ringed planet and
+watch a mechanical sun rise over the ice. The CPU traces the scene sixteen
+rays at a time and synthesizes the stereo score from scratch.
+
+[Watch in 4K on X](https://x.com/msaraivaf/status/2131577197903143358) ·
+[Build and run](Perihelion/#build-and-run) ·
+[Explore the source](Perihelion/src/)
+
+## What counts toward 64 KiB?
+
+The limit applies to each complete executable on disk, including its headers,
+code, constants and embedded data. Demos generate their visuals and music at
+runtime. They load no external art, fonts, models or samples.
+
+Each entry lists its system libraries and hardware requirements. System
+libraries, working memory, screenshots and video captures sit outside the
+size budget.
+
+## Working with the collection
+
+Each demo lives in its own directory. Start with its README for dependencies,
+playback controls and export options. To build one entry from the repository
+root, run `make -C Perihelion`.
+
+| Root command | Scope |
+| --- | --- |
+| `make` | Build each demo's default player. |
+| `make check` | Check executable sizes and run smoke tests on compatible CPUs. |
+| `make package` | Create release archives in each demo's `dist/` directory. |
+| `make clean` | Remove compiled players and objects. Keep exported media and archives. |
+
+The root Makefile discovers immediate subdirectories with a Makefile. Each
+entry controls its own toolchain and implements the four targets above.
+
+## License
+
+[MIT](LICENSE) © 2026 Marcos Saraiva

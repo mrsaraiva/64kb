@@ -1,0 +1,52 @@
+; Broken bands of ammonia clouds catch a cool secondary light at night.
+ get zmm0,15
+ get zmm1,14
+ mul zmm0,zmm0,8.6
+ mul zmm1,zmm1,113.0
+ get zmm2,16
+ mul zmm2,zmm2,4.6
+ addf zmm1,zmm1,zmm2
+ addf zmm0,zmm0,zmm2
+ call cloud
+ addf zmm10,zmm10,0.83
+ mul zmm10,zmm10,zmm10
+ get zmm3,12
+ mul zmm4,zmm3,zmm3
+ glow zmm5,zmm4,5.5
+ mul zmm6,zmm12,0.68
+ mul zmm7,zmm13,-0.47
+ addf zmm6,zmm6,zmm7
+ addf zmm6,zmm6,0.21
+ sat zmm6
+ mul zmm6,zmm6,zmm6
+ mul zmm7,zmm6,zmm5
+ mul zmm8,zmm10,zmm7
+ vmovaps zmm8{k3}{z},zmm8
+ color zmm8,0.012,0.056,0.098
+ glow zmm9,zmm4,210.0
+ mul zmm9,zmm9,zmm6
+ vmovaps zmm9{k3}{z},zmm9
+ color zmm9,0.075,0.34,0.57
+ ; small storm cells flash independently
+ get zmm0,15
+ mul zmm0,zmm0,4.0
+ get zmm1,14
+ mul zmm1,zmm1,23.0
+ call sample
+ mul zmm2,zmm2,13.0
+ subf zmm2,zmm2,4.57
+ vmaxps zmm2,zmm2,zmm31
+ mul zmm4,zmm0,0.17
+ mul zmm5,zmm1,0.021
+ addf zmm4,zmm4,zmm5
+ mul zmm5,zmm24,0.75
+ addf zmm4,zmm4,zmm5
+ wave zmm4,zmm4
+ vmaxps zmm4,zmm4,zmm31
+%rep 5
+ mul zmm4,zmm4,zmm4
+%endrep
+ mul zmm4,zmm4,zmm2
+ mul zmm4,zmm4,zmm10
+ vmovaps zmm4{k3}{z},zmm4
+ color zmm4,0.029,0.086,0.16

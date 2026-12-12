@@ -1,0 +1,27 @@
+name: Build and check
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make nasm binutils libc6-dev libgomp1 libsdl2-2.0-0 zip unzip shellcheck
+      - name: Check scripts and both players
+        run: |
+          shellcheck ./*/scripts/*.sh
+          make -j2 check
+      - name: Verify release archive
+        run: |
+          make package
+          for archive in ./*/dist/*.zip; do unzip -tq "$archive"; done
