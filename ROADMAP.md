@@ -1,8 +1,8 @@
-# 64kb · Five more demos
+# 64kb · Demo plans
 
-Five independent Linux x86-64 intros, each with its own 65,536-byte ceiling.
+Six independent Linux x86-64 intros, each with its own 65,536-byte ceiling.
 [PERIHELION](Perihelion/), [CARILLON](Carillon/) and [PALIMPSEST](Palimpsest/) are implemented.
-The proposals and byte allocations below record the original design targets.
+The proposals and byte allocations below record the design targets.
 
 | Order | Working title | Running time | The shot to build first |
 | --- | --- | ---: | --- |
@@ -11,6 +11,7 @@ The proposals and byte allocations below record the original design targets.
 | 04 | [LAST TRAIN](#04--last-train) | 60 s | Two trains pass and exchange cities in their windows. |
 | 05 | [PAPER TIGER](#05--paper-tiger) | 40 s | A running tiger unfolds into a single square of paper. |
 | 06 | [PALIMPSEST](#06--palimpsest) | 64 s | A thousand years of a city print themselves onto one sheet. |
+| 07 | [SERTÃO](Sertao/) | 80 s | A hawkmoth finds a night-blooming mandacaru in the dry Caatinga. |
 
 ## 02 · CARILLON
 
@@ -192,23 +193,36 @@ through a slow zoom. Reject any hatching that crawls over fixed masonry.
 If the ink simulation flickers, drive the flood with a precomputed
 elevation field and a moving absorption front.
 
+## 07 · SERTÃO
+
+*Há beleza mesmo onde a água é pouca.*
+
+A photorealistic passage from sunset to dawn in the Sertão Central of
+Ceará. The last sunlight catches a low reservoir beneath Quixadá's rock
+domes. Stars turn behind the thorns. A white mandacaru flower opens and a
+hawkmoth settles into a hover. At dawn the camera returns to the same
+stones and the same waterline, now lit from the east.
+
+**First test.** Render six seconds of petal transmission, wing blur and
+the moving shadow of the moth. [Full shot plan and technical tests](Sertao/).
+
 ## Byte targets
 
 Each column below is an independent stripped executable. Units are KiB
 (1,024 bytes). The reserve covers page alignment, integration and late
 changes. No row assumes an executable packer.
 
-| Allocation | Carillon | Hadal | Last Train | Paper Tiger | Palimpsest |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| ELF, imports, SDL2, clock, export and dispatch | 9 | 9 | 9 | 9 | 9 |
-| Synth, instruments and score | 6 | 5 | 6 | 5 | 6 |
-| Geometry, scene data and movement | 17 | 16 | 19 | 22 | 19 |
-| Visibility, materials and lighting | 15 | 17 | 15 | 12 | 13 |
-| Signature effect and finishing | 8 | 9 | 8 | 7 | 10 |
-| Camera, editing and titles | 3 | 2 | 3 | 3 | 2 |
-| **Planned payload** | **58** | **58** | **60** | **58** | **59** |
-| **Reserve** | **6** | **6** | **4** | **6** | **5** |
-| **Ceiling** | **64** | **64** | **64** | **64** | **64** |
+| Allocation | Carillon | Hadal | Last Train | Paper Tiger | Palimpsest | Sertão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ELF, imports, SDL2, clock, export and dispatch | 9 | 9 | 9 | 9 | 9 | 9 |
+| Synth, instruments and score | 6 | 5 | 6 | 5 | 6 | 6 |
+| Geometry, scene data and movement | 17 | 16 | 19 | 22 | 19 | 15 |
+| Visibility, materials and lighting | 15 | 17 | 15 | 12 | 13 | 17 |
+| Signature effect and finishing | 8 | 9 | 8 | 7 | 10 | 10 |
+| Camera, editing and titles | 3 | 2 | 3 | 3 | 2 | 3 |
+| **Planned payload** | **58** | **58** | **60** | **58** | **59** | **60** |
+| **Reserve** | **6** | **6** | **4** | **6** | **5** | **4** |
+| **Ceiling** | **64** | **64** | **64** | **64** | **64** | **64** |
 
 A local size probe kept PERIHELION's ELF layout, startup, SDL2 playback,
 frame and audio export, parallel dispatch and complete stereo score. With

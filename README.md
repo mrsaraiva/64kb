@@ -44,7 +44,8 @@ millennium of building, flooding and rebuilding.
 ## Coming next
 
 The [roadmap](ROADMAP.md) keeps the original numbering. Entries 03–05 explore
-a deep-sea encounter, a train between two cities and a folding paper tiger.
+a deep-sea encounter, a train between two cities and a folding paper tiger. [07 · SERTÃO](Sertao/) follows a
+night in the Caatinga from sunset to dawn.
 
 ## What counts toward 64 KiB?
 
