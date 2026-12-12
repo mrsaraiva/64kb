@@ -1,7 +1,7 @@
 # 64kb · Five more demos
 
 Five independent Linux x86-64 intros, each with its own 65,536-byte ceiling.
-[PERIHELION](Perihelion/) and [CARILLON](Carillon/) are implemented.
+[PERIHELION](Perihelion/), [CARILLON](Carillon/) and [PALIMPSEST](Palimpsest/) are implemented.
 The proposals and byte allocations below record the original design targets.
 
 | Order | Working title | Running time | The shot to build first |
@@ -152,6 +152,9 @@ the layers separating in the final shot. Describe that version as paper
 puppetry.
 
 ## 06 · PALIMPSEST
+
+**Built** · [Player and source](Palimpsest/) · 46,872 bytes on the reference toolchain.
+The renderer uses a height field for the flood and three procedural ink plates.
 
 *A moving woodcut of one city, seen from one fixed hill over a millennium.*
 

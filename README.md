@@ -29,10 +29,22 @@ of glass. One executable handles live playback and native 4K60 export.
 
 [Build and run](Carillon/#build-and-play) · [Explore the source](Carillon/src/)
 
+## 06 · [PALIMPSEST](Palimpsest/)
+
+[![A red train crosses a changing city in a three-color woodcut](Palimpsest/docs/railway.jpg)](Palimpsest/)
+
+**46,872 bytes** · 64 seconds · 1,000 years · x86-64 assembly and GLSL · Linux
+
+A white line cuts through a block of wood. It becomes a river, then a
+crossing, then the heart of a city. Watch the same hillside through a
+millennium of building, flooding and rebuilding.
+
+[Build and run](Palimpsest/#build-and-play) · [Explore the source](Palimpsest/src/)
+
 ## Coming next
 
-[Four proposed demos](ROADMAP.md) explore a deep-sea encounter, a train
-between two cities, a folding paper tiger and a living woodcut.
+The [roadmap](ROADMAP.md) keeps the original numbering. Entries 03–05 explore
+a deep-sea encounter, a train between two cities and a folding paper tiger.
 
 ## What counts toward 64 KiB?
 
