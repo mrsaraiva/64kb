@@ -2,11 +2,17 @@
 
 ![Nocturne](docs/cathedral.png)
 
-**26,328 bytes** on the reference build · 84 seconds · 60 fps
+**34,520 bytes** on the reference build · 84 seconds · 60 fps
 
 A black cat leaps across snowy rooftops. Books take flight, stairs turn in midair and a familiar hand waits at dawn.
 
-The stride follows a five-second roof cycle. The train crosses in the second cycle after the opening ten seconds. At 24 seconds the library opens, followed by stained glass, the opera and the last leap home. The melody moves between high bells and a lower reed-like FM voice.
+Paw placement follows the distance travelled along the roofs. Each stride
+has a planted phase and a swing phase. The cat crouches before jumping,
+reaches across the alley and kicks up snow on landing. In the library
+and the opera it stops to look up. At dawn the same pose system takes
+the cat from its last steps to sleep beneath a familiar hand.
+
+![A cup of tea and a sleeping cat at dawn](docs/home.png)
 
 ![Moon](docs/moon.png)
 

@@ -345,7 +345,7 @@ lights that cross the road. Write a synthwave score around an FM lead.
 
 ### 13 · MEMORY CARD
 
-**Built** · [Player, film notes and source](MemoryCard/) · 30,432 bytes.
+**Built** · [Player, film notes and source](MemoryCard/) · 38,624 bytes.
 
 In 1998, two children play in a living room. Sunset filters through
 blinds across a patterned sofa, fan, soda and console. Dive into the
@@ -360,7 +360,7 @@ piano and string motif across the cut.
 
 ### 14 · THE FLOATING KINGDOM
 
-**Built** · [Player, film notes and source](FloatingKingdom/) · 26,344 bytes.
+**Built** · [Player, film notes and source](FloatingKingdom/) · 34,536 bytes.
 
 A small airship passes giant roots supporting cities, aqueducts, mills
 and ruined towers. Sky creatures disappear into an eclipse. The ship
@@ -372,7 +372,7 @@ waterfalls. Harp, oboe, timpani and a synthesized choir follow the ship.
 
 ### 15 · NOCTURNE
 
-**Built** · [Player, film notes and source](Nocturne/) · 26,328 bytes.
+**Built** · [Player, film notes and source](Nocturne/) · 34,520 bytes.
 
 A black cat crosses snowy rooftops, passing lit windows, a railway,
 a library, a cathedral and an opera house. In dreams, furniture floats,

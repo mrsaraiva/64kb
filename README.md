@@ -150,7 +150,7 @@ the camera to an original synthwave score.
 
 [![Memory Card](MemoryCard/docs/sunset.png)](MemoryCard/)
 
-**30,432 bytes** · 90 seconds · x86-64 assembly and GLSL · Linux
+**38,624 bytes** · 90 seconds · x86-64 assembly and GLSL · Linux
 
 Two children play in 1998. Fly through a memory card and come back to the same room thirty years later.
 
@@ -160,7 +160,7 @@ Two children play in 1998. Fly through a memory card and come back to the same r
 
 [![The Floating Kingdom](FloatingKingdom/docs/kingdom.png)](FloatingKingdom/)
 
-**26,344 bytes** · 96 seconds · x86-64 assembly and GLSL · Linux
+**34,536 bytes** · 96 seconds · x86-64 assembly and GLSL · Linux
 
 Follow an airship through an eclipse. Below the clouds, the roots of the floating cities have a secret.
 
@@ -170,7 +170,7 @@ Follow an airship through an eclipse. Below the clouds, the roots of the floatin
 
 [![Nocturne](Nocturne/docs/cathedral.png)](Nocturne/)
 
-**26,328 bytes** · 84 seconds · x86-64 assembly and GLSL · Linux
+**34,520 bytes** · 84 seconds · x86-64 assembly and GLSL · Linux
 
 A black cat leaps across snowy rooftops. Books take flight, stairs turn in midair and a familiar hand waits at dawn.
 

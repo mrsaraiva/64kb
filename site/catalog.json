@@ -4,10 +4,10 @@
     "title": "Nocturne",
     "id": "15",
     "hero": "cathedral",
-    "thumb": "moon",
+    "thumb": "home",
     "seconds": 84,
     "grid": [320, 240],
-    "cover": 3120,
+    "cover": 3149,
     "genre": "Music box",
     "description": "A black cat leaps across snowy rooftops. Books take flight, stairs turn in midair and a familiar hand waits at dawn."
   },
@@ -19,7 +19,7 @@
     "thumb": "whale",
     "seconds": 96,
     "grid": [320, 240],
-    "cover": 1560,
+    "cover": 1440,
     "genre": "Sky fantasy",
     "description": "Follow an airship through an eclipse. Below the clouds, the roots of the floating cities have a secret."
   },

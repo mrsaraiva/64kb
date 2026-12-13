@@ -2,11 +2,15 @@
 
 ![The Floating Kingdom](docs/kingdom.png)
 
-**26,344 bytes** on the reference build · 96 seconds · 60 fps
+**34,536 bytes** on the reference build · 96 seconds · 60 fps
 
 Follow an airship through an eclipse. Below the clouds, the roots of the floating cities have a secret.
 
-Three depth layers slide past a flag tower, turning sails and waterfalls. Watch the smaller creatures cross the sun around 48 seconds, then follow the balloon down through the cloud deck. The last island rides on a whale.
+Three depth layers slide past a clock tower, turning sails and waterfalls.
+Watch the small whales cross the sun at 48 seconds. The gondola banks
+into the cloud deck. Follow the light down the roots to the saddle.
+The island and its whale share one vertical motion while the tail
+follows a travelling wave.
 
 ![Whale](docs/whale.png)
 

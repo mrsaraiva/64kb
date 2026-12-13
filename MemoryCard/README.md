@@ -2,11 +2,15 @@
 
 ![Memory Card](docs/sunset.png)
 
-**30,432 bytes** on the reference build · 90 seconds · 60 fps
+**38,624 bytes** on the reference build · 90 seconds · 60 fps
 
 Two children play in 1998. Fly through a memory card and come back to the same room thirty years later.
 
-At 20 seconds the card opens onto a canyon. At 44 seconds the folded wings carry you through a belt of rocks. The mountains and rocks use the same projected triangles, with affine colour interpolation and a 32 × 32 procedural texture. The camera returns to the room at 68 seconds.
+The children lean with the ship on the screen. At 20 seconds the card
+opens onto a gorge built from shared edges between projected slices.
+The flight crosses the water at sunset and reaches a belt of revolving
+asteroids at 44 seconds. At 68 seconds the camera returns to the room.
+Watch the fan, the plant and the shaft of light from the window.
 
 ![Flight](docs/flight.png)
 

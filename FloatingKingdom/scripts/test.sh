@@ -24,7 +24,7 @@ def score(mode):
     return a
 
 assert score("audio") != score("music")
-shots = [120, 704, 1134, 1455, 2030, 2750, 3990]
+shots = [120, 1120, 1440, 2700, 2880, 3690, 4140, 4480, 4800, 5260]
 frames = [render(t) for t in shots]
 for a, b in zip(frames, frames[1:]):
     assert a != b

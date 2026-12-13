@@ -24,12 +24,28 @@ def score(mode):
     return a
 
 assert score("audio") != score("music")
-shots = [120, 704, 1134, 1455, 2030, 2750, 3990]
+shots = [120, 148, 177, 1020, 1920, 3149, 3710, 4460, 4780]
 frames = [render(t) for t in shots]
 for a, b in zip(frames, frames[1:]):
     assert a != b
     assert len(set(memoryview(a).cast('I')[::37])) > 20
 assert render(shots[2]) == frames[2]
+
+# Track the red collar across the jump and the final settling pose.
+def collar(raw, left, right):
+    rows = []
+    for y in range(125, 191):
+        for x in range(left, right):
+            i = 4 * (3*y*1280 + 160 + 3*x)
+            b, g, r = raw[i:i+3]
+            if r > 180 and g < 50 and b < 80:
+                rows.append(y)
+    assert rows
+    return sum(rows) / len(rows)
+
+takeoff, apex, landing = [collar(raw, 110, 126) for raw in frames[:3]]
+assert abs(takeoff - landing) < 4 and 27 < takeoff - apex < 36
+assert collar(frames[-1], 150, 185) > collar(frames[-2], 145, 185) + 8
 
 # Pixel Perfect must produce exactly the same native image at both scales.
 def native(pixels, scale):
