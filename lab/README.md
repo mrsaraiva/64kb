@@ -1,4 +1,8 @@
-# 64kb rendering lab
+# 64kb lab
+
+[Music lab](music/) · Listening studies, transcription and score export.
+
+## Rendering
 
 Use this directory to test one visual idea against the same shot in the
 shipping player. The budget is 65,536 bytes for the entire native executable,

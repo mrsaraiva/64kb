@@ -1,0 +1,66 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sylvia · Caderno de escuta</title>
+<style>
+*{box-sizing:border-box}body{background:#171e20;color:#fff6e4;font:16px/1.5 system-ui;margin:4vh auto;width:min(94%,1050px)}
+header,nav,footer{display:flex;gap:12px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}
+h1{font:italic 52px Georgia;margin:0}small,output,a{color:#efb97c}small{letter-spacing:.18em}
+audio,canvas{width:100%;margin:12px 0}canvas{cursor:crosshair;display:block;background:#101618;border-radius:6px}
+button{background:#253033;color:inherit;border:0;cursor:pointer;padding:10px 14px;font:inherit;border-radius:20px}
+button.on,button:hover{color:#152124;background:#efb97c}output{font-variant-numeric:tabular-nums}p,footer{color:#bbc8c8;font-size:14px}
+</style>
+<header><div><small>64KB / CADERNO DE ESCUTA 01</small><h1>Sylvia</h1>Arthur Verocai · 1972</div>
+<output id="stats"></output></header>
+<audio id="player" controls preload="metadata" src="reference.ogg"></audio>
+<nav id="mix"></nav>
+<canvas id="chart" aria-label="Mapa de notas por instrumento. Clique para ouvir o trecho."></canvas>
+<nav id="cues"></nav>
+<p>Clique no mapa para ouvir. As notas claras reaparecem na transcrição do canal isolado. Isso indica concordância entre duas leituras do mesmo modelo. As demais ficam esmaecidas. A divisão em 4/4 é uma hipótese. Os cinco nomes no topo indicam as classes de altura predominantes no compasso.</p>
+<p>Os canais de áudio são estimativas do Demucs. “Solos” é a saída vocal em uma gravação instrumental. “Conjunto” mistura várias fontes. A IA confunde timbres, sobretudo na flauta final. A pauta de linha incerta preserva essa dúvida.</p>
+<footer>Estudo local · <a href="Sylvia.mid">MIDI</a><a href="Sylvia.musicxml">MusicXML</a><a href="bars.csv">Compassos</a><a href="notes.csv">Eventos</a></footer>
+<script>
+const data=/*DATA*/, get=id=>document.getElementById(id), audio=get('player'), c=get('chart'), ctx=c.getContext('2d');
+const colors=['#ffbd73','#86ccb9','#db997b','#ffcf70','#9cc3ff','#cca7de','#91a4ae'];
+let width, len, label;
+function draw(){
+ const t=audio.currentTime;
+ const bar=data.bars.filter(b=>b[1]<=t).at(-1)||data.bars[0];
+ get('stats').textContent='Compasso '+bar[0]+'  ·  '+bar[2].toFixed(1)+' BPM  ·  '+bar[3];
+ ctx.clearRect(0,0,width,405);
+ ctx.font='13px system-ui';
+ const x=v=>label+v/len*(width-label-8);
+ for(let s=0;s<=180;s+=width<600?30:15){
+  ctx.fillStyle='#293437';ctx.fillRect(x(s),25,1,376);
+  ctx.fillStyle='#a7b4b6';ctx.fillText(s+'s',Math.min(width-35,x(s)),18);
+ }
+ data.parts.forEach((p,i)=>{
+  ctx.fillStyle=colors[i];ctx.fillText(p,8,54+54*i);
+  ctx.fillStyle='#ffffff0b';ctx.fillRect(label,26+54*i,width-label-8,49);
+ });
+ for(const [i,a,b,n,v,match] of data.rows){
+  ctx.globalAlpha=match?.96:.34;ctx.fillStyle=colors[i];
+  ctx.fillRect(x(a),73+i*54-(n-24)*.66,Math.max(1.2,x(b)-x(a)),2.4);
+ }
+ ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.fillRect(x(t),25,1.6,376);
+}
+function resize(){
+ width=c.clientWidth;label=99;len=183.24;
+ c.width=width*2;c.height=810;c.style.height='405px';ctx.scale(2,2);draw();
+}
+function button(parent,name,action){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>action(b);get(parent).append(b);
+}
+for(const [file,name] of Object.entries({reference:'Original',guitar:'Violão',bass:'Baixo',drums:'Percussão',other:'Conjunto',vocals:'Solos'})){
+ button('mix',name,b=>{
+  const t=audio.currentTime, running=!audio.paused;
+  get('mix').querySelector('.on').classList.remove('on');b.classList.add('on');
+  audio.src=file+'.ogg';audio.currentTime=t;if(running)audio.play();
+ });
+}
+get('mix').firstChild.classList.add('on');
+function seek(t){audio.currentTime=Math.max(0,Math.min(len,t));audio.play()}
+for(const [t,s] of [[0,'Abertura'],[6.1,'Pulso'],[24.5,'Metais'],[55,'Cordas'],[124,'Sopros'],[153,'Coda']])
+ button('cues',s,()=>seek(t));
+c.onclick=e=>seek((e.offsetX-label)*len/(width-label-8));
+audio.ontimeupdate=draw;window.onresize=resize;resize();
+</script></html>

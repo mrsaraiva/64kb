@@ -139,19 +139,26 @@ of nearby depth samples. It filters the HDR image for defocus,
 bloom and grain, then adds the [title](src/lettering.glsl). UHD capture
 averages three samples per frame at different times and pixel offsets.
 
-## Luz de Dentro
+## Vento de Dentro
 
-The [original score](src/part.inc) runs for 30 bars in 4/4 at 90 BPM.
-The guitar starts on Dmaj9. Listen for the descending line under the
-first flute phrase, then the change from G major to G minor. The strings
-take the melody as the stars turn. The rhythm section drops away for the
-moth, then returns at dawn before a final D6/9.
+The [score](src/part.inc) has 789 events across 30 bars of 4/4. The
+guitar leaves the upper strings ringing while the inner voice changes.
+A flute calls over E minor. Four brass voices answer as the window lights
+up. Listen for the B and C rubbing against each other in the low strings.
+The percussion falls away near the moth and the guitar settles on E6/9
+at sunrise.
 
-The [NASM synthesizer](src/score.asm) uses two fractional delay lines for
-each plucked note. Detuned partials with vibrato build the string section.
-The flute adds filtered air at each attack. Bass, drum, rim and shaker
-share a stereo mix with the bell, wind, crickets, wings and birds. The
-music-only export skips the environmental sounds.
+The tempo rises from about 85 to 96 BPM. Sixteenth note `t` starts at
+sample `t * (8480 - t)` before small offsets for each player. Tick 480
+lands exactly at 80 seconds. The bass leans ahead and the offbeats sit
+slightly behind. The [listening study](../lab/music/) describes how the
+recording of *Sylvia* informed these choices.
+
+The [NASM synthesizer](src/score.asm) uses two fractional delay lines per
+plucked note and detuned partials for the strings. Filtered air and a short
+pitch glide shape the flute attacks. Brass harmonics above the third grow
+brighter at higher velocities. Music and environmental sounds share the
+same stereo space. The music-only export omits the field sounds.
 
 ![The waterline at dawn](docs/dawn.jpg)
 

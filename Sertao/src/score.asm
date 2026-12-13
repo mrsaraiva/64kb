@@ -1,4 +1,4 @@
-; Luz de Dentro
+; Vento de Dentro
 section .rodata
 %include "part.inc"
 align 4
@@ -72,15 +72,15 @@ strings:
  dd 8.008,0.001,0.999994
  dd 0
 flute:
- dd 3490,145000
+ dd 2750,145000
  dd 1.,0.047,0.999992
- dd 2.001,0.008,0.999987
- dd 3.002,0.003,0.999984
+ dd 2.001,0.012,0.999987
+ dd 3.002,0.005,0.999984
  dd 4.,0.0016,0.999966
  dd 0
 skin:
- dd 62,8400
- dd 1.,0.068,0.99951
+ dd 95,14800
+ dd 1.,0.060,0.99969
  dd 1.33,0.042,0.99922
  dd 2.5,0.029,0.9988
  dd 0
@@ -93,10 +93,26 @@ rim:
  dd 0
 shaker dd 4200,430,0.91,0.000000000005,0.99919
 breath dd 6420,730,0.21,0.000000000007,0.99968
-voices dd 0,bass,strings,flute,skin,rim
+; Cup-muted brass. Upper harmonics brighten with pressure.
+brass:
+ dd 2410,113000
+ dd 1.,0.018,0.999994
+ dd 2.001,0.025,0.999993
+ dd 3.002,0.023,0.999991
+ dd 4.,0.016,0.999989
+ dd 5.003,0.012,0.999985
+ dd 6.,0.011,0.99998
+ dd 7.002,0.007,0.999978
+ dd 8.,0.006,0.999971
+ dd 9.,0.003,0.999962
+ dd 10.,0.002,0.999951
+ dd 0
+voices dd 0,bass,strings,flute,skin,rim,0,brass
 velocityScale dd 0.01
 phaseScale dd 683565275.576
 vibratoDepth dd 0.0045
+scoop dd 0.011
+glide dd 0.99885
 fastOut dd 0.00091
 outsideLevel dd 0.66
 slowOut dd 0.0000400
@@ -112,6 +128,7 @@ echoes resd N*4
 section .text
 ; edx = MIDI pitch, edi = first sample, esi = spectrum, ebx = pan index.
 note:
+ push r15 ; preserve the cricket sequence across calls
  test edx,edx
  jz .done
  movss xmm10,[frequency]
@@ -158,6 +175,15 @@ note:
  xorps xmm0,xmm0
  movss xmm1,[rsi+4]
  mulss xmm1,[dynamic]
+ ; A short pitch approach for blown instruments. Start the vibrato
+ ; at a different phase and rate for each attack.
+ movaps xmm13,xmm11
+ mulss xmm13,[scoop]
+ mov r15d,edi
+ imul r15d,31373
+ add r10d,r15d
+ and r15d,65535
+ add r15d,429000
  mov eax,edi
 .osc:
  mov edx,eax
@@ -170,6 +196,14 @@ note:
  mulss xmm5,[tailGain]
  minss xmm4,xmm5
  minss xmm4,[unit]
+ cmp r11d,brass
+ jne .bowOrAir
+ cmp dword [rsi],0x40800000 ; fourth harmonic and above
+ jb .vibrato
+ mulss xmm4,[dynamic]
+ mulss xmm4,xmm4
+ jmp .vibrato
+.bowOrAir:
  cmp r11d,strings
  je .vibrato
  cmp r11d,flute
@@ -184,7 +218,13 @@ note:
  cvtss2si edx,xmm12
  add ecx,r8d
  add ecx,edx
- add r10d,478293
+ cmp r11d,strings
+ je .steady
+ cvtss2si edx,xmm13
+ sub ecx,edx
+ mulss xmm13,[glide]
+.steady:
+ add r10d,r15d
  mov edx,ecx
  shr edx,20
  movss xmm0,[sines+rdx*4]
@@ -198,6 +238,8 @@ note:
  addss xmm5,[music+rax*8+4]
  movss [music+rax*8],xmm4
  movss [music+rax*8+4],xmm5
+ cmp r11d,brass
+ je .bow
  cmp r11d,strings
  je .bow
  cmp r11d,flute
@@ -232,6 +274,7 @@ note:
  cmp dword [rsi],0
  jne .partial
 .done:
+ pop r15
  ret
 
 ; Explicitly band-limit the wind and wings, with separate noise per side.
@@ -403,24 +446,42 @@ synth:
  movzx r12d,word [r13]
  cmp r12d,65535
  je .outside
- imul r12d,8000
+ ; Sample clock f(t) = t * (8480 - t). Exactly 80 s at tick 480.
+ ; Gates follow the same curve, f(t+g)-f(t) = g*(8480-2t-g).
+ movzx ecx,byte [r13+3]
+ mov eax,8480
+ sub eax,r12d
+ mov edx,eax
+ sub edx,r12d
+ sub edx,ecx
+ imul edx,ecx
+ mov [gate],edx
+ imul r12d,eax
  ; A small deterministic offset for each player's timing.
  mov eax,r13d
  sub eax,score
  imul eax,719
  and eax,511
  add r12d,eax
+ ; Relax the offbeats. The bass anticipates the guitar.
+ test byte [r13],1
+ jz .even
+ add r12d,496
+.even:
+ cmp byte [r13+5],1
+ jne .onset
+ sub r12d,328
+.onset:
  movzx eax,byte [r13+4]
  cvtsi2ss xmm0,eax
  mulss xmm0,[velocityScale]
  movss [dynamic],xmm0
- movzx eax,byte [r13+3]
- imul eax,8000
- mov [gate],eax
  movzx ebx,byte [r13+6]
  movzx r14d,byte [r13+5]
  mov edi,r12d
  movss xmm0,[release]
+ cmp r14d,7
+ je .sustain
  cmp r14d,4
  jb .sustain
  movss xmm0,[fastOut]
