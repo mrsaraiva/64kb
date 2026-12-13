@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>64kb · Realtime demo collection</title>
+  <meta
+    name="description"
+    content="Play tiny audiovisual demos by Marcos Saraiva. Each one fits in 65,536 bytes, music included."
+  />
+  <link rel="stylesheet" href="style.css" />
+  <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          d="M5 3L21 12 5 21Z"
+          fill="currentColor"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+        />
+      </symbol>
+      <symbol id="down" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </symbol>
+      <symbol id="code" viewBox="0 0 24 24">
+        <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+      </symbol>
+    </defs>
+  </svg>
+  <header>
+    <nav class="wrap">
+      <a class="logo" href="./" aria-label="64kb home"><i></i>64kb</a>
+      <a class="navlink" href="#collection">Collection</a>
+      <button class="navlink" id="info">About</button>
+      <span class="limit">≤ 65,536 bytes per demo</span>
+      <a class="source" href="64kb-source.zip" download
+        ><svg><use href="#code" /></svg>Source <small>ZIP</small></a
+      >
+    </nav>
+  </header>
+  <main>
+    <section id="feature">
+      <img id="art" alt="" src="Redline-hero.png" fetchpriority="high" />
+      <div class="wrap stage">
+        <div class="intro" aria-live="polite">
+          <div class="eyebrow"><i></i> Featured demo</div>
+          <h1 id="title"></h1>
+          <div class="meta" id="details"></div>
+          <p id="summary"></p>
+          <div class="actions">
+            <button id="launch" class="primary">
+              <svg><use href="#play" /></svg>Play demo
+            </button>
+            <a id="save" class="secondary" download
+              ><svg><use href="#down" /></svg>Download</a
+            >
+          </div>
+        </div>
+        <div class="switch">
+          <span id="page"></span
+          ><button id="prev" aria-label="Previous demo">
+            <svg><use href="#arrow" /></svg></button
+          ><button id="next" aria-label="Next demo">
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+    <section id="collection" class="wrap">
+      <div class="row">
+        <h2>Collection <small id="total"></small></h2>
+        <label
+          >Sort by
+          <select aria-label="Sort collection" id="sort">
+            <option value="id">Newest</option>
+            <option value="bytes">Smallest</option>
+            <option value="seconds">Shortest</option>
+            <option value="title">Name</option>
+          </select></label
+        >
+      </div>
+      <div id="cards"></div>
+    </section>
+  </main>
+  <footer class="wrap">
+    © 2026 Marcos Saraiva <span>WebGL 2 + WebAssembly</span>
+  </footer>
+  <dialog id="about">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <div class="eyebrow"><i></i> About 64kb</div>
+    <h2>65,536 bytes per demo.</h2>
+    <p>
+      Every pixel and every note comes from code running in your browser. Each
+      download is one self-contained HTML file, including the player, shaders,
+      synthesizer and score. Open it offline to play again.
+    </p>
+    <p>
+      The byte count is the file size before compression. Gallery artwork and
+      the source archive are separate.
+    </p>
+    <p>Created by Marcos Saraiva. Released under the MIT license.</p>
+    <a class="primary" href="64kb-source.zip" download>Download source</a>
+  </dialog>
+  <dialog id="theater">
+    <form method="dialog"><button aria-label="Close player">×</button></form>
+  </dialog>
+  <template id="card">
+    <article>
+      <button class="picture">
+        <img alt="" /><span class="length"></span
+        ><svg><use href="#play" /></svg>
+      </button>
+      <div class="row">
+        <button class="name"></button
+        ><a download
+          ><svg><use href="#down" /></svg
+        ></a>
+      </div>
+      <div class="meta"></div></article
+  ></template>
+  <script>
+    const demos = CATALOG_DATA;
+  </script>
+  <script src="gallery.js"></script>
+</html>

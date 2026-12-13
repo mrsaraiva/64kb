@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>TITLE · 64kb</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #090a0f;
+      color: #f3f5ff;
+      font: 600 14px monospace;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      min-height: 100dvh;
+    }
+    main {
+      width: min(96vw, calc((100dvh - 130px) * 1.33), 1344px);
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      flex-wrap: wrap;
+    }
+    b,
+    #stats {
+      color: #c3ff4c;
+    }
+    span {
+      margin-left: auto;
+      color: #bcc0cc;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      image-rendering: pixelated;
+      cursor: pointer;
+    }
+    button {
+      font: inherit;
+      border: 1px solid #474752;
+      border-radius: 6px;
+      padding: 9px;
+      background: #191920;
+      color: inherit;
+      cursor: pointer;
+    }
+    #play {
+      background: #c3ff4c;
+      color: #111;
+      border-color: #c3ff4c;
+      min-width: 72px;
+    }
+    input {
+      width: 100%;
+      accent-color: #c3ff4c;
+      margin: 12px 0 0;
+    }
+    button:hover {
+      border-color: white;
+    }
+    @media (max-width: 520px) {
+      body {
+        font-size: 11px;
+      }
+      button {
+        padding: 9px 6px;
+      }
+      footer,
+      header {
+        gap: 5px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <b>64kb</b> / TITLE <span id="backend"></span><output id="stats"></output>
+    </header>
+    <canvas id="screenGl"></canvas
+    ><input type="range" aria-label="Time" id="seek" min="0" value="0" />
+    <footer>
+      <button id="play">▶ Play</button
+      ><button id="crt" aria-pressed="false">CRT off</button
+      ><button id="mute" aria-pressed="false">Mute</button
+      ><button id="full" aria-label="Fullscreen">⛶</button
+      ><span id="time"></span>
+    </footer>
+    <output id="errorText"></output>
+  </main>
+  <script>
+    const [w, h, seconds, cover] = CONFIG,
+      count = seconds * 60;
+    const duration =
+      Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    screenGl.width = w * 3;
+    screenGl.height = h * 3;
+    seek.max = count - 1;
+    backend.textContent = w + "×" + h + " · WebGL 2 + WASM";
+    window.onerror = (msg) => {
+      errorText.textContent = msg;
+    };
+    const g = screenGl.getContext("webgl2", { antialias: false, alpha: false }),
+      [v, f, p] = SHADERS;
+    if (!g) {
+      play.disabled = true;
+      throw Error("Enable WebGL 2 to play this demo.");
+    }
+    function prog(s) {
+      let a = g.createProgram();
+      for (let [typ, src] of [
+        [g.VERTEX_SHADER, v],
+        [g.FRAGMENT_SHADER, s],
+      ]) {
+        let h = g.createShader(typ);
+        g.shaderSource(h, src);
+        g.compileShader(h);
+        if (!g.getShaderParameter(h, g.COMPILE_STATUS))
+          throw Error(g.getShaderInfoLog(h));
+        g.attachShader(a, h);
+      }
+      g.linkProgram(a);
+      if (!g.getProgramParameter(a, g.LINK_STATUS))
+        throw Error(g.getProgramInfoLog(a));
+      return a;
+    }
+    const scene = prog(f),
+      post = prog(p),
+      frame = g.getUniformLocation(scene, "frame"),
+      res = g.getUniformLocation(post, "res");
+    g.useProgram(post);
+    let targets = ["cel", "past"].map((n, i) => {
+      g.activeTexture(g.TEXTURE0 + i);
+      let tex = g.createTexture();
+      g.bindTexture(g.TEXTURE_2D, tex);
+      g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, w, h);
+      for (let key of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T])
+        g.texParameteri(g.TEXTURE_2D, key, g.CLAMP_TO_EDGE);
+      g.uniform1i(g.getUniformLocation(post, n), i);
+      let fb = g.createFramebuffer();
+      g.bindFramebuffer(g.FRAMEBUFFER, fb);
+      g.framebufferTexture2D(
+        g.FRAMEBUFFER,
+        g.COLOR_ATTACHMENT0,
+        g.TEXTURE_2D,
+        tex,
+        0,
+      );
+      return fb;
+    });
+    let tube = false,
+      current = 0,
+      ctx,
+      source,
+      track,
+      gain,
+      origin,
+      running = false;
+    function draw(n) {
+      current = n;
+      seek.value = n;
+      time.textContent =
+        Math.floor(n / 3600) +
+        ":" +
+        String(Math.floor(n / 60) % 60).padStart(2, "0") +
+        " / " +
+        duration;
+      g.useProgram(scene);
+      g.viewport(0, 0, w, h);
+      for (let i = +tube; i >= 0; i--) {
+        g.bindFramebuffer(g.FRAMEBUFFER, targets[i]);
+        g.uniform1i(frame, (n - i + count) % count);
+        g.drawArrays(4, 0, 3);
+      }
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      g.viewport(0, 0, w * 3, h * 3);
+      g.useProgram(post);
+      g.uniform3i(res, +tube, w * 3, h * 3);
+      g.drawArrays(4, 0, 3);
+    }
+    function synth() {
+      let m = new WebAssembly.Instance(
+        new WebAssembly.Module(
+          Uint8Array.from(atob("AUDIO64"), (c) => c.charCodeAt(0)),
+        ),
+        { env: { sin: Math.sin } },
+      ).exports;
+      let pcm = new Float32Array(
+        m.memory.buffer,
+        m.render(),
+        48000 * seconds * 2,
+      );
+      track = ctx.createBuffer(2, 48000 * seconds, 48000);
+      for (let k = 0; k < 2; k++) {
+        let b = track.getChannelData(k);
+        for (let j = 0; j < b.length; j++) b[j] = pcm[j * 2 + k];
+      }
+    }
+    function start() {
+      source?.stop();
+      source = ctx.createBufferSource();
+      source.buffer = track;
+      source.loop = true;
+      source.connect(gain);
+      origin = ctx.currentTime - current / 60;
+      source.start(0, current / 60);
+    }
+    function tick() {
+      if (!running) return;
+      let n = Math.floor((ctx.currentTime - origin) * 60) % count;
+      if (n !== current) {
+        draw(n);
+        frames++;
+      }
+      if (performance.now() - last >= 1000) {
+        stats.textContent =
+          Math.round((frames * 1000) / (performance.now() - last)) + " fps";
+        frames = 0;
+        last = performance.now();
+      }
+      raf = requestAnimationFrame(tick);
+    }
+
+    let muted = false,
+      raf,
+      frames = 0,
+      last = 0;
+    function pause() {
+      running = false;
+      source?.stop();
+      cancelAnimationFrame(raf);
+      play.textContent = "▶ Play";
+      stats.textContent = "";
+    }
+    play.onclick = async () => {
+      if (running) {
+        pause();
+        return;
+      }
+      try {
+        if (!ctx) {
+          ctx = new AudioContext();
+          gain = ctx.createGain();
+          gain.connect(ctx.destination);
+          gain.gain.value = muted ? 0 : 1;
+        }
+        await ctx.resume();
+        if (!track) synth();
+        if (running || ctx.state !== "running") return;
+        running = true;
+        start();
+        frames = 0;
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+        play.textContent = "Ⅱ Pause";
+      } catch (err) {
+        errorText.textContent = err.message;
+      }
+    };
+    screenGl.onclick = () => play.click();
+    seek.oninput = () => {
+      draw(+seek.value);
+      if (running) start();
+    };
+    crt.onclick = () => {
+      tube = !tube;
+      crt.textContent = tube ? "CRT on" : "CRT off";
+      crt.setAttribute("aria-pressed", tube);
+      draw(current);
+    };
+    mute.onclick = () => {
+      muted = !muted;
+      if (gain) gain.gain.value = +!muted;
+      mute.textContent = muted ? "Unmute" : "Mute";
+      mute.setAttribute("aria-pressed", muted);
+    };
+    full.hidden = !document.fullscreenEnabled;
+    full.onclick = () =>
+      document.fullscreenElement
+        ? document.exitFullscreen()
+        : document.documentElement.requestFullscreen();
+    draw(cover);
+    seek.value = current = 0;
+    time.textContent = "0:00 / " + duration;
+    if (location.hash === "#play") play.click();
+  </script>
+</html>
