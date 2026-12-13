@@ -123,6 +123,34 @@ on the RTX 3090, throughput went from 131.1 to 89.2 fps at 720p and
 from 18.1 to 16.0 fps with `video 4k`. These single runs include CPU
 readback and pipe transfer. They exclude encoding and SDL presentation.
 
+### Fourth pass · Matéria
+
+Use `05113d2` as the baseline. Compare the stones at 321, the bud at 915,
+the open flower at 3632 and the distant domes at 4670. The new
+[geometry and materials](../Sertao/README.md#granite-and-mandacaru)
+share a procedural RGBA8 texture with twelve mip levels, about 21.3 MiB
+on the GPU. Sharing a compression dictionary across the shader stages
+reduced the complete player from 63,272 to 50,984 bytes including this pass.
+
+The [Quixadá photographs](https://www.obomdanoticia.com.br/variedades/cear-alm-do-bvio-conhea-o-municpio-de-quixad-a-joia-do-serto-cearense/23406)
+informed the direction of streaks on the domes. The
+[mandacaru photographs](https://www.knowyourweeds.com/pt/weeds/Cereus_jamacaru)
+and [close views of the ribs](https://kesslerscactus.com/products/cereus-jamacaru)
+guided the placement of the areoles and the variation in spine length.
+The renderer uses no data from the photographs.
+
+For a closer look, run the [moving-light study](materia.py) from the
+collection root with FFmpeg and libx264 installed. Choose a new output path.
+
+```sh
+python3 lab/materia.py --uhd /tmp/materia.mp4
+```
+
+This builds a temporary player with a moving light and three five-second
+camera moves. Watch for highlights crossing stone edges, spines staying
+attached to the cactus and long grooves catching the light on the domes.
+The study is silent. Omit `--uhd` for 720p.
+
 ## Reproduce a comparison
 
 Run from the collection root with Python 3, Pillow and the demo build

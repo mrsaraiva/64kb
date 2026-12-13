@@ -23,6 +23,7 @@ def main():
     with TemporaryDirectory() as folder:
         test = Path(folder)
         copy2(source / "Makefile", test)
+        copytree(source / "scripts", test / "scripts")
         copytree(source / "src", test / "src")
         vert = test / "src/geometry.vert"
         frag = test / "src/shade.frag"

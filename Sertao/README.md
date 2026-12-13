@@ -9,14 +9,15 @@ Outside, a mandacaru is about to flower.
 
 80 seconds · 4,800 frames · 60 fps · 48 kHz stereo · Linux x86-64
 
-**63,272 bytes** on both Fedora and Ubuntu 24.04. The
+**50,984 bytes** on both Fedora and Ubuntu 24.04. The
 stripped ELF includes the player, GLSL shaders, score, synthesizer and
 hand-drawn lettering. Everything in the film comes from code. The JPEGs
 here are stills from the 4K renderer and the player never reads them.
 
 ## Build and play
 
-On Ubuntu 24.04, start at the collection root.
+Building requires GNU Make 4.3 or later and Python 3. On Ubuntu 24.04,
+start at the collection root.
 
 ```sh
 cd Sertao
@@ -96,6 +97,27 @@ approximate horizon.
 The close-up switches to local coordinates for 54 petals and 183 stamens.
 The same depth pass casts shadows from the moth, wings and antennae.
 As the moth feeds, some pollen sticks to its head and some drifts away.
+
+## Granite and mandacaru
+
+The eighteen stones closest to the water start as radial surfaces cut
+by ten planes with worn edges. A pair of larger grids gives the two
+main granite domes their own silhouettes, with grooves running down
+their faces. The [material pass](src/matter.frag) runs once at startup.
+It generates a tileable 2048 × 2048 texture with height, mineral cells,
+grain and flakes. The shader blends three projections of these fields
+over the rock. Mipmaps soften the grain as the camera pulls away.
+
+The mandacaru grows along six curved ribs. The stem and the clusters of
+spines share a coordinate system so the woolly areoles follow the ridges
+around each bend. The green skin has a broad waxy highlight and a hint of
+transmitted light at grazing angles. Both are shading approximations.
+
+The [packer](scripts/pack.py) strips line comments and indentation, then
+compresses all shader stages together. The 47,713 bytes of GLSL occupy
+28,539 bytes in the ELF. At startup a small assembly decoder expands
+the stream in writable memory before OpenGL compiles the shaders.
+No texture files or runtime compression libraries are required.
 
 ## Light beyond the frame
 

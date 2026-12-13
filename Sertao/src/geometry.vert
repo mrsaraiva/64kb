@@ -114,6 +114,119 @@ void wall(vec3 q,vec3 w,float top){
  p=q+vec3(d.x*w.x,v*w.y,d.z*w.z*mix(1.,top,v));
  n=vec3(0);
 }
+// Intersect a radial surface with worn fracture planes. The large stones
+// have enough vertices to displace chips along the same joints as the shader.
+void boulder(vec3 o,float radius,bool close){
+ vec3 dir=vec3(cos(a)*sin(b),cos(b),sin(a)*sin(b));
+ float cut=.92;
+ vec3 gradient=dir*cut;
+ for(int j=0;j<10;j++){
+  float h=seed*13.47+float(j)*7.33;
+  vec3 face=normalize(rand3(h+2.81));
+  face/=.52+.36*hash(h);
+  float d=dot(dir,face);
+  gradient=mix(gradient,face,clamp(.5+(d-cut)/.18,0.,1.));
+  float bevel=max(0.,.09-abs(d-cut));
+  cut=max(cut,d)+bevel*bevel/.36;
+ }
+ vec3 q=dir/cut;
+ q.y*=.59+.44*r(.52);
+ q.z*=.69+.49*r(2.);
+ q.xz=rot(seed*2.399)*q.xz;
+ q.x+=.23*q.y;
+ vec2 st=q.xz+q.y*vec2(.56,.73)+seed;
+ float relief=.21*(ns(st*2.)-.5)+.083*(ns(st*6.)-.5);
+ if(close){
+  vec2 fault=joints((o+radius*q)*1.64);
+  relief+=.031*(ns(st*19.)-.5)-.066*(1.-S(.0,.051,min(fault.x,fault.y)));
+ }
+ // Inverse transpose of the stretch, rotation and shear above.
+ gradient.y/=.59+.44*r(.52);
+ gradient.z/=.69+.49*r(2.);
+ gradient.xz=rot(seed*2.399)*gradient.xz;
+ gradient.y-=.23*gradient.x;
+ n=normalize(gradient);
+ p=o+radius*q*(1.+relief);
+}
+// The same coordinates drive the living skin, the wool pads and the needles.
+// row is measured along an individual rib, including the bend at its base.
+void stem(int branch,bool closeup,bool tuft){
+ int tree=branch/7,armId=branch%7;
+ int group=i/14,part=i%14;
+ float id=float(branch);
+ float rows=closeup?52.:armId==0?68.:32.;
+ float rib=tuft?float(group%6):u*6.;
+ float node=mod(floor(rib+.5),6.);
+ float stagger=.31*sin(rib*PI*2./3.+id);
+ float index=tuft?float(group/6%int(rows)):floor(v*(rows+1.)-stagger);
+ stagger+=.14*(hash(index+node*77.+id*9.)-.5);
+ float row=tuft?float(group/6%int(rows))+stagger:v*(rows+1.)-.51;
+ float t=tuft?(row+.51)/(rows+1.):v;
+ float turn=TAU*rib/6.+.079*sin(5.*t+id)+.055*sin(3.*rib*PI/3.+id);
+ float angle=rib*TAU;
+ float pulse=TAU*(row-stagger);
+ float notch=exp(-12.*sq(sin(.5*angle))-4.*sq(sin(.5*pulse)));
+ float thickness=(.84+.213*cos(angle)+.037*cos(2.*angle))*(1.-.017*cos(pulse))-.029*notch;
+ float radius=closeup?.87:armId==0?.135:.094;
+ float h=1.52+.55*sin(float(armId)*3.83+float(tree));
+ vec3 center,axis=Y,radial=polar(turn),across=polar(turn+PI*.5);
+ if(closeup){
+  center=vec3(.89,t*11.-5.6,-.36);
+ }else{
+  vec2 root=tree==0?cactus.xz:vec2[](vec2(0),vec2(5,5),vec2(11,-4),vec2(-12,-11),vec2(-2,6),vec2(16,8),vec2(-9,9),vec2(3,-7),vec2(7,6))[tree];
+  center=land(root);
+  if(armId>0){
+   vec3 arm=polar(2.4*armId+tree*.78+(armId==5?.97:.0)+.16*sin(id));
+   float elbow=min(t*4.,1.)*PI*.5;
+   center+=Y*(.38+armId*.223+h*max(0.,t-.25)+.24*(1.-cos(elbow)));
+   center+=arm*((.31+.043*armId)*sin(elbow)+.128*t*t*sin(5.*id));
+   center+=cross(Y,arm)*(.051*t*sin(5.*t+id));
+   vec3 bend=-Y*cos(elbow)+arm*(sin(elbow)-1.);
+   radial+=bend*dot(radial,arm);
+   across+=bend*dot(across,arm);
+   axis=arm*cos(elbow)+Y*sin(elbow);
+   radius*=.94+.13*hash(id*1.54)+.13*(1.-S(.0,.26,t));
+  }else center.y+=3.23*t;
+  float z=center.y-bud.y;
+  center.xz+=.024*sin(vec2(4.2,3.1)*z)+.056*z*(center.xz-root);
+  float cap=S(.921,1.,t);
+  thickness=mix(thickness,1.,cap);
+  radius*=sqrt(max(.0001,1.-sq(S(.93,1.,t))));
+ }
+ radius*=1.+.046*sin(14.*t+id)+.023*cos(t*38.+id);
+ vec3 hub=center+radius*thickness*radial;
+ if(!tuft){
+  p=hub;
+  n=normalize(radial+across*(1.32*sin(angle)+.48*sin(2.*angle))-axis*.095*sin(pulse)+
+     axis*(closeup?0.:2.4*S(.947,1.,t)));
+  uv=vec2(rib,row-stagger);
+  return;
+ }
+ float key=17.5*id+float(group)*.547;
+ float age=.62*hash(key)+.38*(1.-t);
+ float size=(closeup?6.5:armId==0?1.:.79)*(.82+.26*hash(key+.2));
+ vec3 root=hub+radial*size*.002;
+ if(part==0){
+  vec3 d=vec3(cos(a)*sin(b),cos(b),sin(a)*sin(b));
+  p=root+size*(radial*d.x*.007+axis*d.y*.009+across*d.z*.006)*(.71+.33*hash(key))*(.84+.24*ns(d.xy*6.+key));
+  n=normalize(radial*d.x+axis*d.y+across*d.z);
+  uv=vec2(-1.,age);
+ }else{
+  float spin=part*2.4+hash(key)*TAU+.32*r(.09);
+  vec3 fan=cos(spin)*across+sin(spin)*axis;
+  float length=part==1?.053:part<=9?.03:.009;
+  length*=size*(.59+.74*r(1.))*mix(1.,.27,step(.91,r(.32)));
+  vec3 dir=normalize(radial*(part==1?2.61:.23+.49*r(.68))+fan-Y*.16);
+  vec3 foot=root+fan*.0024*size;
+  if(part>9){
+   foot+=fan*.0018*size+radial*.003*size;
+   dir=normalize(.74*radial+fan);
+  }
+  rod(foot,foot+dir*length,size*(part==1?.00123:part<=9?.0008:.00049),.00006*size);
+  p+=fan*length*.073*sin(v*PI)*(.29+.84*r(5.));
+  uv=vec2(part>9?-2.:v,age);
+ }
+}
 void hide(){gl_Position=vec4(2,2,2,1);}
 void main(){
  i=gl_InstanceID;k=mesh.x;
@@ -166,15 +279,7 @@ void main(){
    if(k==45)rod(q+axis*1.09,q+axis*1.17+m*.063,.012,.007);
   }
  }else if(k==46||k==47){
-  float g=k==46?a:TAU*float(i/6%8)/8.;
-  n=polar(g);
-  p=vec3(.89,0,-.36)+n*(.82+.079*cos(8.*g));
-  n=normalize(n+polar(g+1.571)*.66*sin(8.*g));
-  p.y=k==46?v*11.-6.:float(i/48)*.182-5.;
-  if(k==47){
-   vec3 d=normalize(n+rand3(i*1.187)*1.85);
-   rod(p,p+d*(.152+.23*r(.54)),.009,.0003);
-  }
+  stem(0,true,k==47);
  }else if(k==48||k==49){
   vec3 q=vec3(-.73,.19,.71);
   if(k==48){
@@ -251,7 +356,8 @@ void main(){
   oval(q-Z*(2.+r(1.5)*5.),vec3(.009+.064*sq(r(.27))));
  }else if(k==0){
   p=land((uv-.5)*vec2(80,64));
- }else if(k==1){
+ }else if(k==1||k==65){
+  if(k==1){i+=2;seed=float(i);}else mat=1;
   vec4 h=vec4[](vec4(-116,-47,29,25),vec4(-116,68,30,12),vec4(-145,-78,34,19),vec4(-178,7,38,5),vec4(105,47,33,22),vec4(132,1,29,14),vec4(86,-26,19,8),vec4(100,-72,32,23),vec4(-48,108,39,29),vec4(23,136,44,19),vec4(72,105,35,28),vec4(-193,97,48,26))[i];
   float w=(1.-v)*PI*.5;
   vec2 q=h.xy+polar(a).xz*sin(w)*h.z*(.79+.21*ns(polar(a).xz*2.+i));
@@ -262,22 +368,28 @@ void main(){
   y*=.72+.43*fold;
   q+=vec2(1.,-.6)*fold*2.1;
   if(i==0)y-=11.*exp(-.072*sq(q.y+49.+.14*y));
-  p=vec3(q.x,y,q.y);
+  // Steep runoff grooves and detached slabs on the granite domes.
+  vec2 j=joints(vec3(q.x,y,q.y)*.109);
+  float slot=(1.-S(.0,.105,min(j.x,j.y)))*S(.17,.63,ns(q*.19));
+  float chute=ns(polar(a).xz*19.+vec2(.09,.067)*y+i);
+  float chip=(1.-S(.5,1.,v))*(.46*slot+1.35*S(.4,.91,chute));
+  p=vec3(q.x,y,q.y)-polar(a)*chip-Y*.17*slot;
+  n=normalize(polar(a)*sin(w)+Y*cos(w)*1.32);
  }else if(k==2){
   p=vec3(-16.+(u-.5)*31.,0,(v-.5)*21.);
   n=Y;
- }else if(k==3){
+ }else if(k==3||k==63){
+  if(k==3){i+=18;seed=float(i);}else mat=3;
   vec2 q=vec2(-3.+r(1.)*6.,r(5.)*14.-7.);
   float d=.013+.096*pow(r(.8),4.);
   if(i<18){
-   q=vec2(-4.61+.93*r(1.),-.22+r(4.)*1.12);
-   d=.16+r(.8)*.48;
+   q=vec2(-4.35,.29)+polar(seed*2.4).xz*(.48+.39*r(4.));
+   d=.061+.21*r(.8);
+   if(i==0){q=vec2(-4.39,.51);d=.746;}
+   if(i==1){q=vec2(-4.25,-.22);d=.512;}
+   if(i==2){q=vec2(-4.01,.04);d=.276;}
   }
-  oval(land(q),vec3(d,d*(.21+r(3.)*.56),d*.77));
-  vec2 chip=(p.xz+p.y*.47)/d;
-  p.y+=d*(.24*ns(chip*2.)+.115*ns(chip*6.)-.086);
-  p.xz+=d*.096*(ns(chip*3.)-.5);
-  n=vec3(0);
+  boulder(land(q),d,k==63);
  }else if(k==4||k==25){
   vec2 q=(rand3(float(i/9)+19.).xz)*vec2(64,52);
   if(k==25)q=q*.178+vec2(.93,.18);
@@ -366,27 +478,9 @@ void main(){
    Y*(v*(1.06-.42*age)-bend*.49*v*v+.51*abs(w)-.06+.025*sin(8.*v+seed)));
   p.y+=.023*v*v*sin(2.1*T+q.x);
   uv.x=abs(2.*u-1.);
- }else if(k==10||k==20){
-  int j=k==20?0:i/7,t=k==20?0:i%7;
-  vec3 o=j==0?land(cactus.xz):land(vec2[](vec2(0),vec2(5,5),vec2(11,-4),vec2(-12,-11),vec2(-2,6),vec2(16,8),vec2(-9,9),vec2(3,-7),vec2(7,6))[j]);
-  float g=k==20?float(i/6%8)*.785398:a;
-  float z=k==20?float(i/48)*.036:v*3.23;
-  float width=.13+.014*cos(g*8.);
-  if(t>0){
-   float h=1.52+.55*sin(float(t)*3.83+float(j));
-   vec3 arm=polar(2.4*t+j*.78+(t==5?.97:.0));
-   float elbow=min(v*4.,1.)*1.571;
-   o+=Y*(.38+t*.223)+arm*(.31+.043*t)*sin(elbow);
-   z=h*max(0.,v-.25)+.24*(1.-cos(elbow));width*=.72;
-   n=polar(g);
-   vec3 nn=n+(Y*(-cos(elbow))+arm*(sin(elbow)-1.))*dot(n,arm);
-   n=nn;
-   p=o+Y*z+nn*width*sqrt(1.-.998*pow(v,24.));
-  }
-  if(k==10)width*=sqrt(1.-.998*pow(v,32.));
-  if(t==0){n=polar(g);p=o+Y*z+n*width;}
-  if(k==10)n=normalize(n+polar(g+1.57)*.78*sin(8.*g)+Y*pow(v,36.));
-  if(k==20)rod(p,p+normalize(n+rand3(i*1.84)*1.98)*(.018+.041*r(.75)),.0018,.0001);
+ }else if(k==10||k==20||k==64){
+  if(k==10){i+=7;seed=float(i);}else if(k==64)mat=10;
+  stem(k==20?0:i,false,k==20);
  }else if(k==11||k==12){
   int j=k==11?i:i/3;
   vec2 q=vec2(-2.72+j*2.24,2.54+.15*sin(j*2.));
@@ -444,17 +538,25 @@ void main(){
   if(k==34){
    vec3 h=basis(vec3(0),d,2.4*i);
    float layer=float(i%4);
-   float reach=.106+.017*layer;
+   float reach=.098+.016*layer+.018*r(.72);
    vec3 q=bud-d*(.085-.031*layer);
-   p=q+d*reach*v+h*(.019+.018*sin(v*PI)+v*(.022+.055*bloom))+.036*sin(v*PI)*cross(d,h)*(u-.5);
+   float width=.029*pow(max(.0,sin(PI*v)),.71)*(u-.5);
+   p=q+d*reach*v+h*(.021+.014*sin(v*PI)+v*(.021+.055*bloom))+
+     cross(d,h)*(width+.009*v*v);
+   n=normalize(h+cross(d,h)*width*21.+d*(v-.68));
   }else if(k==21){
-   vec3 h=basis(vec3(0),d,2.4*i);
-   float w=(u-.5)*.069*pow(max(0.,sin(PI*v)),.69);
    float layer=float(i%3);
-   float y=.204-.018*layer+.026*r(3.);
-   float curl=.033+.057*layer+1.3*bloom+.049*sin(i*2.341);
-   p=bud+d*y*v*cos(curl*v)+h*(.052*sin(PI*v)+w*w*11.+.127*v*sin(curl*v)+.009*layer)+cross(d,h)*w;
-   n=normalize(h+cross(d,h)*w*13.+d*(v-.48)*1.6);
+   float len=.207-.015*layer+.013*r(3.);
+   float angle=2.4*i+.32*v+.046*sin(4.*v+i);
+   vec3 h=basis(vec3(0),d,angle);
+   vec3 side=cross(d,h);
+   float curl=bloom*(1.18+.19*r(.14));
+   float extent=pow(max(.0,sin(PI*v)),.78);
+   float w=(u-.5)*.059*extent;
+   float radius=.019*(1.-v)+(.034+.005*layer)*extent+.005*layer*(1.-v);
+   radius+=.005*sin(v*PI+seed)*extent+.132*v*sin(curl*v);
+   p=bud+d*len*v*cos(curl*v)+h*(radius-w*w*5.+.009*v*v*r(.33))+w*side;
+   n=normalize(h+side*w*22.+d*(.87*v-.33+curl*v));
   }else rod(bud-.192*d,bud,.019,.029);
  }else if(k==23||k==24){
   // Second growth around the shore
@@ -506,20 +608,11 @@ void main(){
   vec3 o=land(q);
   if(o.y<.1||path(q)<.47||length(q-vec2(16,2))<5.4){hide();return;}
   float d=.032+.29*pow(r(.08),3.);
-  oval(o,vec3(d,d*.58,d*.68));
-  p.y+=.26*d*sin(a*3.)*sin(b);n=vec3(0);
+  boulder(o,d,false);
  }else if(k==32){
   wall(vec3(13.12,2.07,-.61+.22*(i-1)),vec3(.02,.89,.017),1.);
  }else if(k==33){
-  // Areoles and spine tufts along the main branches
-  int j=i/5;
-  float g=.785398*(j%8);
-  float f=float((j/8)%28)/28.;
-  int t=j/224+1;
-  vec3 arm=polar(2.4*t+(t==5?.97:.0));
-  float h=1.52+.55*sin(float(t)*3.83);
-  vec3 q=land(cactus.xz)+arm*(.31+.043*t)+Y*(.62+t*.223+.72*h*f)+polar(g)*.102*sqrt(1.-.998*pow(.25+.72*f,24.));
-  rod(q,q+normalize(polar(g)+rand3(seed)*1.51)*(.013+.036*r(.13)),.0013,.0001);
+  stem(i/(14*6*32)+1,false,true);
  }else if(k==36||k==37){
   // Slender rods emerge where the earthen coat thins.
   vec3 q=vec3(13.279,.91,-2.14),e;
@@ -550,11 +643,6 @@ void main(){
   p+=.003*(R*(u-.5)+U*(v-.5));
  }else{hide();return;}
 
- if(k==10||k==20||k==33){
-  vec3 d=p-vec3(cactus.x,0,cactus.z);
-  float h=p.y-bud.y;
-  p.xz+=.021*sin(vec2(4.2,3.1)*h)+.076*h*d.xz*exp(-dot(d.xz,d.xz));
- }
  world=p;norm=n;shadow=lightPos(p);
  vec3 pt=project(p);
  if(pass==0)gl_Position=vec4(shadow,1.);

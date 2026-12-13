@@ -32,23 +32,14 @@ attrs dd 0x3033,1,0x3040,8,0x3038
 contextAttrs dd 0x3098,4,0x30fb,5,0x30fd,1,0x3038
 err db "SERTAO needs EGL and OpenGL 4.5 on a render device.",10
 errLen equ $-err
-; glShaderSource joins one shared prelude and one stage.
-prelude: db "#version 450 core",10
- incbin "common.glsl"
- db 0
-%macro source 2
- %1Ptr dq prelude,%1
- %1:
-%ifidn %1,finish
- incbin "lettering.glsl"
-%endif
- incbin %2
- db 0
-%endmacro
-source geometry,"geometry.vert"
-source shade,"shade.frag"
-source screen,"screen.vert"
-source finish,"finish.frag"
+%include "shaders.inc"
+matterPtr dq prelude,matter
+geometryPtr dq prelude,geometry
+shadePtr dq prelude,shade
+screenPtr dq prelude,screen
+finishPtr dq prelude,finish
+packedShaders: incbin "shaders.lz"
+packedEnd:
 ; Surface id, columns, rows, number of instances
 opacity dd 1.,0.5,0.33333333
 batches:
@@ -56,17 +47,20 @@ batches:
  dd -1
 section .bss
 alignb 8
+shaders resb shaderBytes
+alignb 8
 display resq 1
 device resq 8
 config resq 1
 count resd 1
 vao resd 1
 scene resd 1
+bake resd 1
 post resd 1
 stage resd 1
 status resd 1
-textures resd 6
-fbos resd 4
+textures resd 7
+fbos resd 5
 logbuf resb 4096
 section .text
 noGL:
@@ -110,6 +104,8 @@ logFail:
  g glBindTexture,TEX,[textures+4*%1]
 %if %1=0
  g glTexStorage2D,TEX,1,%3,SHADOW,SHADOW
+%elif %1=6
+ g glTexStorage2D,TEX,%4,%3,2048,2048
 %elif %1>=4
  g glTexStorage2D,TEX,%4,%3,1024,1024
 %else
@@ -123,6 +119,29 @@ logFail:
 %endmacro
 initGL:
  push rbx
+ ; Expand the embedded shader sources into writable, non-executable memory.
+ mov esi,packedShaders
+ mov edi,shaders
+.token:
+ lodsb
+ movzx ecx,al
+ inc ecx
+ test al,128
+ jnz .copy
+ rep movsb
+ jmp .more
+.copy:
+ sub ecx,126
+ movzx eax,word [rsi]
+ add esi,2
+ mov edx,esi
+ mov esi,edi
+ sub esi,eax
+ rep movsb
+ mov esi,edx
+.more:
+ cmp esi,packedEnd
+ jb .token
  g eglGetProcAddress,deviceFn
  test rax,rax
  jz noGL
@@ -170,8 +189,8 @@ initGL:
  program post,screenPtr,finishPtr
  g glGenVertexArrays,1,vao
  g glBindVertexArray,[vao]
- g glGenTextures,6,textures
- g glGenFramebuffers,4,fbos
+ g glGenTextures,7,textures
+ g glGenFramebuffers,5,fbos
  g glBindFramebuffer,FB,[fbos]
  target 0,DEPTH,0x8cac,1,0x2601
  g glTexParameteri,TEX,0x884c,0x884e
@@ -187,6 +206,16 @@ initGL:
  target 2,DEPTH,0x8cac,1,0x2600
  g glBindFramebuffer,FB,[fbos+12]
  target 3,COLOR,0x8058,1,0x2601
+ ; Procedural mineral grains and wax microstructure. No texture files.
+ program bake,screenPtr,matterPtr
+ g glBindFramebuffer,FB,[fbos+16]
+ target 6,COLOR,0x8058,12,0x2703
+ g glTexParameteri,TEX,0x2802,0x2901
+ g glTexParameteri,TEX,0x2803,0x2901
+ g glViewport,0,0,2048,2048
+ g glUseProgram,[bake]
+ g glDrawArrays,4,0,3
+ g glGenerateMipmap,TEX
  g glActiveTexture,0x84c1
  g glUseProgram,[scene]
  pop rbx

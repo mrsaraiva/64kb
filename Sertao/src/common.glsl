@@ -37,3 +37,10 @@ float spanGI=T>=45.&&T<65.?3.:22.;
 vec3 atlas(vec3 p){
  return vec3(.8*p.x+.6*p.y,p.z,.8*p.y-.6*p.x);
 }
+
+layout(binding=6)uniform sampler2D matter;
+// Two joint systems shared by silhouette displacement and mineral shading.
+vec2 joints(vec3 x){
+ float warp=.057*ns(x.xz*3.+x.y)+.031*ns(x.yz*11.);
+ return abs(fract(vec2(dot(x,vec3(.97,.24,.45)),dot(x,vec3(.19,.82,-.38)))+warp)-.5);
+}

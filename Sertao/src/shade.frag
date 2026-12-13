@@ -91,10 +91,10 @@ vec3 sky(vec3 q){
  c+=atten*vec3(1.,.632,.24)*(12.*exp(-d*90.)+.019/(d+.001)+18.*(1.-S(.011,.0125,d)));
  return c;
 }
-vec3 rock(vec2 q){
- float f=fb(q*.6);
- float streak=fb(q*vec2(2.,.225)+.68*f);
- return mix(vec3(.194,.094,.061),vec3(.89,.728,.54),f)*(.26+streak);
+// Project from all three axes to avoid stretching on the vertical faces.
+vec4 fieldAt(vec3 q,vec3 n){
+ vec3 w=n*n;w*=w;w/=dot(w,vec3(1));
+ return texture(matter,q.zy)*w.x+texture(matter,q.xz)*w.y+texture(matter,q.xy)*w.z;
 }
 // Surface gradient in world units, including mirrored triangles.
 vec3 relief(vec3 p,vec3 n,float h){
@@ -200,6 +200,48 @@ vec3 gatherLight(vec3 p,vec3 n,vec3 base,vec3 c){
  float fade=1.-S(.78,1.,edge);
  return c*(1.-fade*min(.49,.066*block))+base*sum*(.21*fade);
 }
+vec3 cuticle(vec3 p,inout vec3 n,bool macroShot){
+ float unit=macroShot?6.5:1.;
+ vec3 q=p/unit;
+ vec4 fine=fieldAt(q*3.2,n);
+ vec4 spots=fieldAt(q*1.33,n);
+ vec4 grain=fieldAt(q*vec3(2.61,.49,2.61),n);
+ float fold=cos(TAU*uv.x);
+ vec2 point=fract(uv+.5)-.5;
+ float dist=length(point*vec2(2.2,1.));
+ float young=S(1.45,3.42,p.y);
+ float wax=.62*grain.r+.38*spots.r;
+ vec3 green=mix(vec3(.035,.122,.058),vec3(.175,.321,.123),S(.23,.7,wax));
+ green=mix(green,vec3(.177,.345,.239),.57*young+.25*S(.42,.81,spots.r));
+ green*=.71+.29*fold+.22*grain.a;
+ green+=vec3(.088,.102,.019)*S(.67,.98,fold)*(.35+.65*grain.r);
+ float scar=ns(q.xy*18.+q.z*11.)*.37+spots.r*.41+grain.a*.22;
+ float bark=S(.674,.79,scar+.034*fine.b-.043*young);
+ vec3 cork=mix(vec3(.113,.073,.034),vec3(.48,.32,.161),fine.b);
+ green=mix(green,cork,bark*.88);
+ green*=.76+.29*fine.b+.17*fine.a;
+ green+=vec3(.038,.041,.019)*S(.61,.92,fine.g);
+ green*=.77+.23*S(.0,.064,abs(fract(uv.x+.5)-.5)+.048*grain.r);
+ green*=.54+.46*S(.091,.24,dist);
+ green=mix(green,cork,1.-S(.088,.16,dist+.043*fine.g));
+ n=relief(p,n,unit*(.00025*fine.b+.0018*grain.r+.00076*bark-.002*(1.-S(.04,.24,dist))));
+ return green;
+}
+vec3 needles(vec3 q){
+ float fuzz=texture(matter,q.xy*4.7+q.z).g;
+ if(uv.x< -1.5)return vec3(.79,.689,.425)*(.67+.59*fuzz);
+ if(uv.x<0.)return mix(vec3(.281,.152,.055),vec3(.90,.781,.51),fuzz);
+ vec3 root=mix(vec3(.287,.111,.024),vec3(.42,.316,.227),uv.y);
+ vec3 tip=mix(vec3(.94,.81,.43),vec3(.61,.5,.36),uv.y);
+ return mix(root,tip,S(.03,.41,uv.x))*(.51+.58*hash(seed));
+}
+vec3 sheen(vec3 n,vec3 v,vec3 light,vec3 base,float occ){
+ float edge=pow(1.-sat(dot(n,v)),3.);
+ float wrap=sat(.23-dot(n,L));
+ float lobe=pow(sat(dot(n,normalize(L+v))),22.);
+ vec3 trans=vec3(.62,.81,.29)*(.021+.36*base)*wrap*pow(sat(dot(-v,L)),3.);
+ return light*(trans*(.31+.69*occ)+occ*(.107*lobe+.038*edge));
+}
 void main(){
  if(pass==0)return;
  vec3 p=world;
@@ -238,11 +280,11 @@ void main(){
   if(mat==42||mat==44||mat==45)base=vec3(1,.86,.58);
   if(mat==43||mat==57)base=vec3(1,.54,.116);
   if(mat==46){
-   float areole=length(fract(vec2(uv.x*8.,(p.y+5.)/.182)+.5)-.5);
-   base*=.13+.37*fb(m*9.)+.14*ns(m*119.);
-   base+=vec3(.31,.17,.071)*(1.-S(.06,.154,areole));
+   base=cuticle(p,n,true)*.51;
+   f=dot(n,L);
+   rim*=.28;
   }
-  if(mat==47)base=vec3(.74,.51,.21);
+  if(mat==47)base=needles(p);
   if(mat==49)base=vec3(.39,.19,.128);
   if(mat>=50&&mat<57){
    base=mix(vec3(.19,.071,.042),vec3(.78,.52,.29),ns(m*74.));
@@ -287,6 +329,7 @@ void main(){
    float facing=sat(dot(n,normalize(tip)));
    c+=base*vec3(.19,.104,.024)*S(49.,56.,T)*(.24+.76*facing)/(1.+5.*dot(tip,tip));
   }
+  if(mat==46)c+=sheen(n,v,vec3(.34,.43,.54),base,occ);
   if(mat==55)c+=vec3(.068,.05,.023);
   if(mat==58)c=vec3(1.,.69,.22)*(.026+hash(seed)*.82);
   if(mat==59)c=mix(vec3(.013,.048,.053),vec3(.36,.205,.067),pow(hash(seed),7.));
@@ -322,37 +365,78 @@ void main(){
    base=mix(base,vec3(.74,.39,.162)*(.64+.81*b),.71*worn);
    ao=.49+.56*g;
   }
-  if(mat==1){
-   base=.34*rock(vec2(p.x*.56+p.z,p.y));
-   vec2 q=vec2(p.x*.59+p.z,p.y);
-   float streak=fb(q*vec2(.9,.084)+.9*ns(q*.28));
-   base*=.39+.72*S(1.,13.,p.y);
-   base*=.49+.75*streak;
-   n=relief(p,n,1.32*streak+.41*fb(q*1.7));
-  }
-  if(mat==3){
-   float seam=fb(m*14.);
-   float grain=ns(m*238.);
-   base=rock(m*11.)*(seed<18.?.98:.66)*(.15+seam+.56*grain);
-   base=mix(base,vec3(.66,.46,.18)*grain,S(.59,.72,seam+.086*grain));
-   base*=.38+.62*S(-.1,.19,p.y-elev(p.xz));
-   n=relief(p,n,.066*seam+.018*fb(m*46.)+.002*grain);
+  float mineralSpec=0.;
+  if(mat==1||mat==3||mat==31){
+   bool hill=mat==1;
+   vec3 q=p*(hill?.109:1.64);
+   {
+    vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+    if(dot(face,n)<0.)face=-face;
+    n=normalize(mix(n,face,hill?.24:.13));
+   }
+   vec4 surface=fieldAt(q*.71,n);
+   vec4 grit=fieldAt(q*1.64+3.,n);
+   vec2 joint=joints(q);
+   float fault=min(joint.x,joint.y);
+   float scale=max(fwidth(fault),.002);
+   float fissure=1.-S(.002,.014+scale*.48,fault+.008*(surface.b-.5));
+   float split=S(.27,.67,ns(q.xy+q.z)+.14*grit.r);
+   float rind=mix(1.,S(.01,.061,fault),split);
+   fissure*=split;
+   float mica=1.-S(.06,.235,surface.g);
+   float quartz=S(.72,.95,surface.g);
+   float oxide=.73*surface.r+.27*grit.r;
+   base=mix(vec3(.159,.159,.163),vec3(.55,.347,.218),S(.28,.75,oxide));
+   base=mix(base,vec3(.81,.74,.645),quartz*.83);
+   base*=1.-.83*mica;
+   base*=.16+1.13*surface.b+.49*grit.b;
+   float crystal=abs(grit.a-.44);
+   base*=.75+.53*surface.a;
+   base+=vec3(.23,.198,.169)*(1.-S(.0,.052,crystal))*S(.41,.69,oxide);
+   float ribs=fieldAt(q*vec3(.57,.062,.57),n).r;
+   float height=.029*surface.r+.0031*surface.b+.0018*grit.b+.002*quartz;
+   if(hill){
+    float channel=fieldAt(q*vec3(1.56,.093,1.56)+.9*ribs,n).r;
+    float wet=S(.46,.71,.48*channel+.52*ribs);
+    height+=.076*ribs+.043*channel-.0045*fissure;
+    vec3 ochre=mix(vec3(.164,.142,.116),vec3(.514,.306,.14),S(.28,.68,ribs));
+    base=mix(base,ochre,.59)*(.17+.57*S(.8,9.,p.y))*(1.-.82*wet);
+    float varnish=S(.47,.68,.82*ribs+.18*channel);
+    base*=mix(vec3(1.),vec3(.36,.46,.55),varnish);
+    base*=.83+.38*fieldAt(q*vec3(3.1,.25,3.1),n).a;
+    base=mix(base,vec3(.078,.067,.056),.55*(1.-S(0.,6.,p.y)));
+   }else{
+    float clearance=p.y-elev(p.xz);
+    float lichen=S(.68,.806,.58*surface.r+.32*grit.a+.1*grit.b+.12*n.y);
+    vec3 crust=mix(vec3(.081,.088,.031),vec3(.47,.414,.182),surface.b);
+    base=mix(base,crust,lichen*.82);
+    base=mix(base,vec3(.44,.249,.122),.31*sat(n.y)*rind);
+    float wet=1.-S(.01,.195,p.y+.071*grit.r);
+    float vein=abs(dot(q,vec3(.52,.41,.63))+.13*surface.r+.04*grit.r+2.93);
+    base=mix(base,vec3(.762,.694,.61)*(.51+surface.b),.63*(1.-S(.002,.019,vein)));
+    height+=.002*lichen-.003*fissure+.001*grit.a;
+    base*=.67+.41*S(.21,.78,surface.r);
+    base*=mix(1.,.45,wet);
+    ao=.28+.72*S(-.015,.14,clearance);
+    mineralSpec=(.035+.22*mica+.11*quartz+.41*wet)*(.55+.66*surface.b);
+   }
+   ao*=.59+.41*rind;
+   base*=1.-.69*fissure*S(.21,.59,grit.r);
+   n=relief(p,n,height*(hill?6.4:.47));
   }
   if(mat==4||mat==25)base=vec3(.62,.38,.119)*(.6+seed2*.75);
   if(mat>=5&&mat<=9)base=mat==9?vec3(.16,.18,.041):vec3(.18,.107,.073)*(.64+ns(m*8.));
   if(mat==10){
-   base=mix(vec3(.028,.077,.021),vec3(.16,.31,.061),fb(m*8.));
-   base*=.78+.19*cos(uv.x*8.*TAU);
-   float cell=length(fract(vec2(uv.x*8.,seed<7.&&seed>0.?(uv.y-.25)*38.89:uv.y*89.72)+.5)-.5);
-   base+=vec3(.48,.275,.138)*(1.-S(.074,.166,cell));
-   float wax=fb(m*vec2(58.,12.));
-   base*=.51+.69*wax+.25*ns(m*221.);
-   base+=vec3(.18,.097,.027)*S(.62,.83,wax)*(.34+.66*ns(m*59.));
-   float scar=fb(m*vec2(24.,15.)+.33*wax);
-   float cork=S(.676,.79,scar+.1*(1.-S(1.1,1.9,p.y)));
-   base=mix(base,vec3(.31,.173,.078)*(.23+wax),cork);
-   base*=.72+.39*S(.1,.36,cell);
-   n=relief(p,n,.0019*wax+.0017*cork);
+   base=cuticle(p,n,false);
+   // The collar at the base of each arm darkens as it enters the trunk.
+   if(seed>0.&&seed<7.&&uv.y<10.){
+    float z=p.y-elev(vec2(-3.32,2.11))-1.45;
+    vec2 offset=p.xz-vec2(-3.32,2.11)-.024*sin(vec2(4.2,3.1)*z);
+    float collar=1.-S(.104,.192,length(offset));
+    n=normalize(mix(n,normalize(vec3(offset.x,.015,offset.y)),.49*collar));
+    ao*=1.-.56*collar;
+    base*=1.-.43*collar;
+   }
   }
   if(mat==11){
    float grain=fb(vec2(uv.x*32.,p.y*2.4));
@@ -409,13 +493,16 @@ void main(){
    ao=.15+.85*S(.04,.7,uv.y);
   }
   if(mat==28)base=vec3(.034,.022,.019);
-  if(mat==31)base=rock(m*35.)*.81;
-  if(mat==33||mat==20)base=vec3(.76,.6,.31);
+
+  if(mat==33||mat==20)base=needles(p);
   if(mat==34)base=mix(vec3(.159,.032,.013),vec3(.54,.16,.068),uv.y);
   if(mat==21){
-   float v=uv.y+.32*S(41.,55.,T)-.23*mod(seed,3.);
+   float v=uv.y+.43*S(41.,55.,T)-.18*mod(seed,3.);
+   float rib=sin(53.*uv.x+.6*sin(11.*uv.y+seed));
    base=mix(vec3(.25,.033,.019),vec3(.98,.879,.681),S(-.02,.61,v));
-   base*=.88+.06*sin(uv.x*32.)+.13*ns(uv*25.);
+   base*=.78+.08*rib+.12*ns(uv*25.)+.1*cos(uv.x*6.);
+   base=mix(base,vec3(.61,.179,.081),.56*S(.49,.94,uv.x)*S(.1,.72,uv.y));
+   n=relief(p,n,.000046*rib);
   }
   f=dot(n,L);
   spec=pow(sat(dot(normalize(v+L),n)),45.);
@@ -430,11 +517,12 @@ void main(){
   float wrap=mat==1?.086:mat==4||mat==25||mat==21||mat==40?.55:.012;
 
   c=base*(ambient*ao+direct*occ*(max(.0,f)+wrap*abs(f)));
-  c+=direct*occ*(.058*spec+rim*.039);
+  c+=direct*occ*((.058+mineralSpec)*spec+rim*.039);
   if(mat==26)c=vec3(.82,.52,.146)*(.25+occ)*day;
-  if(mat==10||mat==33||mat==20){
+  if(mat==10)c+=sheen(n,v,direct,base,occ);
+  if(mat==33||mat==20){
    float back=pow(sat(dot(sun,-v)),6.);
-   c+=vec3(.93,.48,.12)*occ*back*day*(mat==10?.32*rim:.79);
+   c+=vec3(.93,.48,.12)*occ*back*day*(.33+.57*sat(uv.x));
   }
   float lamp=S(22.,22.31,T)*(1.-S(70.,70.23,T));
   vec3 local=p-vec3(13.18,2.48,-.61);
