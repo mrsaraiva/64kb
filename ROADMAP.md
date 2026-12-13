@@ -1,6 +1,6 @@
 # 64kb · Demo plans
 
-The [collection](README.md) includes the first twelve demos.
+The [collection](README.md) includes all fifteen demos.
 The [pixel art series](#pixel-art-series) keeps its planned numbering across three console generations.
 Each Linux x86-64 executable has its own 65,536-byte ceiling.
 The six plans below follow PERIHELION and retain their original design targets.
@@ -278,9 +278,9 @@ two versions of the living room.
 | 10 | [Aquarela](Aquarela/) | SNES | 96 s | Built |
 | 11 | [After Hours](AfterHours/) | Neo Geo | 80 s | Built |
 | 12 | [Redline](Redline/) | Mega Drive | 72 s | Built |
-| 13 | Memory Card | PlayStation | 90 s | Planned |
-| 14 | The Floating Kingdom | PlayStation / Saturn | 96 s | Planned |
-| 15 | Nocturne | Saturn | 84 s | Planned |
+| 13 | [Memory Card](MemoryCard/) | PlayStation | 90 s | Built |
+| 14 | [The Floating Kingdom](FloatingKingdom/) | PlayStation / Saturn | 96 s | Built |
+| 15 | [Nocturne](Nocturne/) | Saturn | 84 s | Built |
 
 ### 08 · THE LAST LIGHTHOUSE
 
@@ -345,6 +345,8 @@ lights that cross the road. Write a synthwave score around an FM lead.
 
 ### 13 · MEMORY CARD
 
+**Built** · [Player, film notes and source](MemoryCard/) · 30,432 bytes.
+
 In 1998, two children play in a living room. Sunset filters through
 blinds across a patterned sofa, fan, soda and console. Dive into the
 memory card for a series of low-poly adventures. Return thirty years
@@ -358,6 +360,8 @@ piano and string motif across the cut.
 
 ### 14 · THE FLOATING KINGDOM
 
+**Built** · [Player, film notes and source](FloatingKingdom/) · 26,344 bytes.
+
 A small airship passes giant roots supporting cities, aqueducts, mills
 and ruined towers. Sky creatures disappear into an eclipse. The ship
 descends beneath the clouds to reveal what holds the islands aloft.
@@ -367,6 +371,8 @@ Mix shaded polygons with sprites in depth, distance fog and animated
 waterfalls. Harp, oboe, timpani and a synthesized choir follow the ship.
 
 ### 15 · NOCTURNE
+
+**Built** · [Player, film notes and source](Nocturne/) · 26,328 bytes.
 
 A black cat crosses snowy rooftops, passing lit windows, a railway,
 a library, a cathedral and an opera house. In dreams, furniture floats,

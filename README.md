@@ -146,6 +146,36 @@ the camera to an original synthwave score.
 
 [Build and run](Redline/#build-and-play) · [Explore the source](Redline/src/)
 
+## 13 · [MEMORY CARD](MemoryCard/)
+
+[![Memory Card](MemoryCard/docs/sunset.png)](MemoryCard/)
+
+**30,432 bytes** · 90 seconds · x86-64 assembly and GLSL · Linux
+
+Two children play in 1998. Fly through a memory card and come back to the same room thirty years later.
+
+[Build and run](MemoryCard/#build-and-play) · [Explore the source](MemoryCard/src/)
+
+## 14 · [THE FLOATING KINGDOM](FloatingKingdom/)
+
+[![The Floating Kingdom](FloatingKingdom/docs/kingdom.png)](FloatingKingdom/)
+
+**26,344 bytes** · 96 seconds · x86-64 assembly and GLSL · Linux
+
+Follow an airship through an eclipse. Below the clouds, the roots of the floating cities have a secret.
+
+[Build and run](FloatingKingdom/#build-and-play) · [Explore the source](FloatingKingdom/src/)
+
+## 15 · [NOCTURNE](Nocturne/)
+
+[![Nocturne](Nocturne/docs/cathedral.png)](Nocturne/)
+
+**26,328 bytes** · 84 seconds · x86-64 assembly and GLSL · Linux
+
+A black cat leaps across snowy rooftops. Books take flight, stairs turn in midair and a familiar hand waits at dawn.
+
+[Build and run](Nocturne/#build-and-play) · [Explore the source](Nocturne/src/)
+
 The [roadmap](ROADMAP.md) records the original plans and size targets.
 
 ## What counts toward 64 KiB?

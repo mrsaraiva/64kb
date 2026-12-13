@@ -9,6 +9,11 @@ const url = (name) => pathToFileURL(__dirname + "/dist/" + name + ".html").href;
 
 // SHA-256 of each native player's "audio" output, stereo float32 at 48 kHz.
 const reference = {
+  Nocturne: "4cdb0355b8103d02265827aeb56313dfb4fc903b1fd4ef0f40b928dd7123114e",
+  FloatingKingdom:
+    "5a3658a9ea885e789fab469e362fc1fddfa52bcd1abd0b316ff9539afc8db5d6",
+  MemoryCard:
+    "67ca2203e45bf3ce5a78a7c44ee8ca80e7ff20a524f45cfeea36536661e16ec6",
   Redline: "ce7755aba14fa62fe35e12612fabe1831cb268be15f795b47f03624810d5948a",
   AfterHours:
     "ceed972ef5a38ffd53a377d536a3ee534d06655a0d08c76586825b137c8ad29a",
@@ -32,7 +37,13 @@ async function verify() {
     await page.selectOption("#sort", "bytes");
     assert.equal(
       await page.locator(".name").first().textContent(),
-      "Pocket Universe",
+      demos
+        .slice()
+        .sort(
+          (a, b) =>
+            fs.statSync(new URL(url(a.dir))).size -
+            fs.statSync(new URL(url(b.dir))).size,
+        )[0].title,
     );
     await page.click("#info");
     await page.keyboard.press("Escape");

@@ -1,6 +1,7 @@
 # 64kb.app
 
-Static browser gallery for Redline, After Hours and Pocket Universe.
+Static browser gallery for Nocturne, The Floating Kingdom, Memory Card,
+Redline, After Hours and Pocket Universe.
 
 ## Build and preview
 
@@ -24,7 +25,7 @@ separate. Each player works offline and contains its own controls, two
 WebGL 2 passes, base64 WebAssembly synth and score. WebGPU is outside
 this prototype.
 
-The build adapts the three demos' GLSL to GLSL ES 3.00, assembles each
+The build adapts the six demos' GLSL to GLSL ES 3.00, assembles each
 song table with NASM and reads instrument parameters from the native score.
 The synth is a C port compiled to WebAssembly. The browser generates
 the entire stereo track in memory at 48 kHz. The Web Audio clock selects
@@ -40,4 +41,4 @@ With Node.js 22, Playwright Core and Chromium installed, run
 `CHROME=/path/to/chromium node test.cjs`. The test uses Chromium's
 software WebGL implementation offline. It exercises the gallery and
 standalone files, checks pixel data, playback controls and byte counts,
-and hashes all three WASM soundtracks against native reference output.
+and hashes all six WASM soundtracks against native reference output.
