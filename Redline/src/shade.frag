@@ -46,7 +46,7 @@ float dusk=S(33.,70.,t);
 float dist=22.*(t-1.8*(1.-exp(-t/1.8)));
 float tunnel=S(9.,11.,t)-S(23.,24.,t);
 float bend=(.68*sin(t*.86)+.42*sin(t*.41))*(1.-tunnel);
-float H=floor(104.+7.*sin(t*.65)+6.*sin(t*.32));
+float H=104.+5.*sin(t*.65)+4.*sin(t*.32);
 float cx(float h){return 160.+bend*94.*sq(max(0.,1.-h*.011));}
 float wave(float v){return ns(V(v,2.))+.49*ns(V(v*2.8,7))+.24*ns(V(v*6.3,1));}
 float sun=203.-.9*t-32.*bend;
@@ -156,12 +156,16 @@ void tube(){
  if(z<nearZ||z>farZ||k<h)return;
  float v=mod(z+dist,14.);
  float tile=mod(h/k*12.,3.);
+ // Recessed service panels and receding ceiling ribs.
  if(-h>u*.75){
   put(v<1.?0x0a092a:navy);
+  if(v<1.1&&abs(u/k)<1.8)put(steel);
   if(abs(u/k-1.)<.16&&v<9.)put(v<8.?ice:ocean);
   if(abs(u/k-.44)<.04)put(grape);
  }else{
   put(v<1.?black:tile<.27?0x291958:0x40296a);
+  if(v>4.&&v<10.&&abs(h/k+.01)<.2)put(navy);
+  if(v>5.&&v<9.&&abs(h/k+.01)<.15&&mod(v,1.)<.35)put(grape);
   if(abs(h/k+.42)<.057)put(pink);
   if(abs(h/k-.75)<.042)put(cyan);
   if(abs(h/k-.18)<.23&&v<1.7)put(gold);
@@ -255,6 +259,10 @@ void jet(V a){
   put(a.y>8.?steel:a.y>3.?0xffab8b:white);
   if(a.y< -4.&&a.y> -10.&&u<11.&&u>1.)put(navy);
  }
+ if(u<14.&&abs(a.y+7.)<4.&&mod(u,5.)<.88)put(white);
+ if(u>17.&&u<102.&&abs(a.y+u*.16-3.)<.7)put(navy);
+ if(u>54.&&u<61.&&abs(a.y+2.)<4.)put(steel);
+ if(u>109.&&u<115.&&abs(a.y+13.)<2.&&fract(t*1.6)<.18)put(white);
  if(abs(u-13.)<3.&&a.y>12.&&a.y<24.)put(black);
 }
 void airfield(){
@@ -264,9 +272,9 @@ void airfield(){
   if(abs(u)<22.&&h<7.&&h> -12.)put(0x584261);
   if(abs(u)<5.&&h<=0.&&h> -44.)put(steel);
   if(abs(u)<16.&&abs(h+37.)<5.)put(h< -39.?white:navy);
-  if(abs(u)<15.&&h== -38.&&mod(u,4.)<3.)put(cyan);
+  if(abs(u)<15.&&abs(h+38.)<.6&&mod(u,4.)<3.)put(cyan);
   if(u==0.&&h< -39.&&h> -51.)put(black);
-  if(u==0.&&h== -51.&&sin(t*6.)>.2)put(red);
+  if(u==0.&&abs(h+51.)<.6&&sin(t*6.)>.2)put(red);
  }
  float u=sat((t-40.)/10.);
  float k=.087+4.8*pow(u,5.);
@@ -282,6 +290,8 @@ void rail(){
  if(abs(u-2.08*h)<.08*h)put(mod(z,8.)<1.?lemon:steel);
  if(abs(u-2.16*h)<.023*h)put(0xffb29f);
 }
+// Two lanes of traffic share the player's projection. The passing car
+// approaches its closest point at the same time as the lane adjustment.
 void traffic(){
  for(int i=0;i<9;i++){
   float j=float(i);
@@ -289,79 +299,119 @@ void traffic(){
   if(z<3.||z>150.)continue;
   float h=710./z;
   float side=i%2==0?1.:-1.;
-  V a=(p-V(cx(h)+side*.95*h,H+h))*83./h;
-  float u=abs(a.x);
-  if(oval(a,29,5))put(black);
-  if(u<23.&&a.y<0.&&a.y> -8.)put(black);
-  if(u<24.&&a.y< -5.&&a.y> -19.||u<17.+(a.y+29.)*.53&&a.y<=-19.&&a.y> -29.){
+  V a=(p-V(cx(h)+side*.99*h,H+h))*74./h;
+  float u=abs(a.x),v=a.y;
+  if(u>34.||v>5.||v< -34.)continue;
+  if(oval(a,31.,4.))put(black);
+  if(v> -9.&&v<1.&&u>16.&&u<25.)put(black);
+  float top=i%3==0?-32.:-26.;
+  if(v< -5.&&v>=top&&u<min(26.,18.+.74*(v-top))){
    put(i%3==0?gold:i%3==1?cyan:ice);
-   if(a.y< -20.&&a.y> -27.&&u<16.)put(navy);
-   if(abs(a.y+13.)<4.)put(u<10.?black:red);
-   if(abs(a.y+9.)<2.&&u<6.)put(white);
-   if(abs(a.y+13.)<1.&&u>16.)put(lemon);
-   if(u<15.&&abs(a.y+19.)<1.)put(ice);
+   if(v<top+2.)put(white);
+   if(v< -17.&&v>top+3.&&u<16.+.31*(v-top))put(v<top+5.?grape:navy);
+   if(v> -16.&&v< -10.)put(u<14.?navy:u<23.?red:gold);
+   if(v> -11.&&v< -7.&&u<6.)put(lemon);
+   if(abs(v+14.)<1.&&u>16.)put(ice);
+   if(v> -7.)put(plum);
+   if(abs(v+17.)<.74)put(ice);
+   if(u<11.&&v> -15.&&v< -12.&&mod(u,3.)<1.)put(steel);
+   if(u>14.&&u<23.&&v> -13.&&v< -11.)put(rose);
+   if(v>top+3.&&v< -18.&&abs(a.x+v*.61+11.)<2.)put(steel);
+   if(u>23.)c*=.69;
   }
  }
 }
+float curveAt(float z){
+ return (.68*sin(z*.86)+.42*sin(z*.41))*(1.-S(9.,11.,z)+S(23.,24.,z));
+}
+float lane(float z){
+ float pass=0.;
+ for(int i=1;i<=9;i++){
+  float dt=z-float(i)*7.+.12;
+  pass+=(i%2==1?-1.:1.)*exp(-sq(dt/(dt<0.?1.32:1.69)));
+ }
+ return curveAt(z+.51)*.23+.31*pass;
+}
 void coupe(){
  float depart=S(64.,71.,t);
- float h=83.-73.*depart;
+ float speed=S(0.,5.4,t);
+ float turn=curveAt(t+.27);
+ float brake=S(.49,1.,abs(curveAt(t+.64)))*(1.-depart);
+ float h=mix(91.-10.*speed+3.*brake,8.,depart);
  float light=localLight(dist+710./h);
- float speed=S(0.,6.,t);
- float s=(1.81-.9*speed)*(h/83.);
- float steer=sin(t*.95)*8.-bend*27.;
- float passing=round((t-7.)/7.);
- float dodge=1.-S(.35,2.4,abs(t-7.-7.*passing));
- steer=mix(steer,mod(passing,2.)==0.?-29.:29.,dodge);
- V center=V(cx(h)+steer*(1.-depart),H+h+(1.-speed)*18.+.63*sin(t*18.));
- V q=(p-floor(center))/s;
- q.x+=bend*(q.y+12.)*.18;
- q.y+=q.x*.041*bend;
- q=floor(q);
- float u=abs(q.x);
- if(!box(q,86,78))return;
- if(oval(q,69,9))put(black);
- if(oval(q-V(0,3),53,6))glow(red,.34);
- if(abs(u-46.)<13.&&q.y<=1.&&q.y> -21.){
-  put(black);
-  if(mod(u,4.)==1.&&q.y< -1.)put(0x332346);
- }
+ float s=h*(.00612+.0013*(1.-speed));
+ float lateral=lane(t);
+ float yaw=clamp(.61*turn+.91*(lane(t+.32)-lane(t-.32)),-.96,.96);
+ float roll=.049*curveAt(t-.19)+.031*(lane(t)-lane(t-.32));
+ V center=V(cx(h)+lateral*h,H+h);
+ V q=(p-center)/s;
  float Y=q.y;
- if(box(V(u-57.,Y+45.),9,4))put(Y< -45.?red:0x720e37);
- if(Y> -66.&&Y<=-34.&&u<34.+(Y+66.)*.89){
+ if(abs(q.x)>112.||Y< -84.||Y>42.)return;
+ // Contact remains on the asphalt while the sprung body leans.
+ if(oval(q,68.,8.))c*=.24;
+ if(Y>1.&&Y<32.){
+  float streak=exp(-sq((abs(q.x)-39.)/13.)-Y*.096);
+  glow(red,streak*(.55+.51*brake)*(.54+.46*ns(V(x*.2,y*.3+dist))));
+ }
+ float tire=abs(q.x);
+ if(tire>34.&&tire<58.&&Y<=1.&&Y> -23.){
   put(black);
-  if(Y>=-64.&&u<32.+(Y+64.)*.91){
+  if(mod(tire+.2*Y,6.)<1.6&&Y< -2.)put(0x332346);
+ }
+ q.y+=roll*q.x+.64*speed*sin(dist*1.82)+1.8*brake;
+ q.x+=yaw*(q.y+10.)*.23;
+ Y=q.y;
+ float u=abs(q.x);
+ // Reveal the inside flank when the chase camera trails the nose.
+ float flank=q.x*sign(yaw)-60.;
+ if(flank>0.&&flank<14.*abs(yaw)&&Y< -6.-flank&&Y> -35.-flank*.42){
+  put(Y< -31.?0xff6051:Y< -22.?red:rose);
+  if(Y> -19.-flank*.58)put(navy);
+ }
+ float edge=60.-max(0.,-Y-31.)*.6;
+ // Door mirrors, glass, louvers, sunlit pillars.
+ if(abs(u-57.)<8.&&Y> -47.&&Y< -38.)put(Y< -44.?0xff6b54:rose);
+ if(Y> -66.&&Y< -32.&&u<34.+(Y+66.)*.78){
+  put(black);
+  if(Y>=-64.&&u<32.+(Y+64.)*.78){
    put(Y< -61.?0xffa268:0xde1a36);
-   if(Y> -61.&&Y< -36.&&u<29.+(Y+61.)*.75){
-    put(Y< -55.?0x9b498b:Y< -49.?0x433773:navy);
+   if(Y> -60.&&Y< -35.&&u<28.+(Y+60.)*.71){
+    put(Y< -55.?0xb35b9b:Y< -48.?0x493b77:navy);
     float gl=mod(Y+(dist+710./h)*2.+q.x*.15,28.);
     if(gl<4.&&tunnel>.1)put(ice);
-    if(u>30.||mod(Y,4.)==0.)c*=.54;
+    if(abs(q.x-11.-turn*20.-Y*.42)<5.)glow(pink,.37);
+    if(mod(Y,5.)<2.||u>37.)c*=.47;
    }
   }
  }
- if(Y>=-39.&&Y<=-5.&&u<60.-max(0.,-Y-32.)*.51){
+ if(Y>=-39.&&Y<=-5.&&u<edge){
   put(Y< -35.?0xff6652:Y< -18.?0xc01037:Y< -14.?red:0x720c34);
-  if(u>54.)put(u<57.?0xff5c4b:0xb41336);
-  if(abs(Y+30.)<8.&&u<54.){
+  if(u>53.)put(u<56.?0xff5c4b:0xb41336);
+  if(abs(Y+29.)<8.&&u<54.){
    put(black);
-   float d=length(V(mod(u+4.,15.)-7.,Y+30.));
-   if(u>20.&&d<6.)put(d<2.?lemon:d<4.?0xff6a41:0xe91536);
-   if(u<20.&&mod(Y,3.)==0.)put(0x502240);
+   float d=length(V(abs(u-35.)-8.,Y+29.));
+   if(d<6.7)put(d<2.6?lemon:d<5.?0xff5328:0xd30b34);
+   if(d<7.)glow(lemon,brake*.44);
+   if(u<19.&&mod(Y,4.)<1.9)put(0x502240);
   }
-  if(Y> -19.&&Y< -8.&&u<14.)put(black);
+  if(Y> -20.&&Y< -7.&&u<15.)put(black);
   if(Y> -18.&&Y< -9.&&u<12.)put(lemon);
-  if(glyph(q+V(8,17),17)||glyph(q+V(1,17),11)||box(q-V(7,-14),1,3))put(navy);
-  if(Y> -10.&&u>18.&&u<48.)put(black);
+  // Resolve the plate on the final pixel grid to avoid shimmering letters.
+  V plate=p-round(center+V(2.*yaw,-14.)*s);
+  if(s>.41&&box(plate,5.,2.)){
+   put(lemon);
+   if(abs(plate.x)==3.&&abs(plate.y)<2.||abs(plate.x)<2.&&plate.y==0.)put(navy);
+  }
+  if(Y> -11.&&u>18.&&u<48.)put(black);
   if(abs(Y+7.)<3.&&abs(u-40.)<6.)put(abs(u-40.)<4.?black:ice);
   if(Y< -35.||Y> -22.&&Y< -18.)glow(ice,light*.64);
+  if(abs(u-50.)<5.)glow(turn*q.x>0.?ice:pink,.33*abs(turn)+.26*light);
  }
  if(box(V(u-39.,Y+40.),3,5))put(black);
- if(box(q+V(0,45),56,3))put(Y< -46.?0xff9f81:Y< -44.?red:0x620e34);
- if(box(q+V(0,46),53,1))glow(ice,light*.73);
- if(abs(u-48.)<6.&&Y> -35.&&Y< -13.)glow(0xff8866,.26*light);
- if(abs(u-41.)<11.&&abs(Y+30.)<9.)glow(red,.45);
- if(abs(u-40.)<5.&&Y>=-5.&&Y<1.+3.*sin(t*52.)&&fract(t*.49)<.11)put(Y< -1.?ice:cyan);
+ if(box(q+V(0,43),57,3))put(Y< -44.?0xff9f81:Y< -42.?red:0x620e34);
+ if(box(q+V(0,44),55,1.55))glow(ice,light*.87);
+ if(abs(u-36.)<15.&&abs(Y+29.)<8.)glow(red,.24+.43*brake);
+ if(abs(u-40.)<4.&&Y>=-5.&&Y<2.+3.*sin(t*52.)&&fract(t*.49)<.085)put(Y< -1.?ice:cyan);
 }
 void logo(){
  const int name[7]=int[](17,4,3,11,8,13,4);

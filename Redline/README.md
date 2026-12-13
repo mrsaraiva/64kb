@@ -2,7 +2,7 @@
 
 ![The red coupe accelerates past the skyline](docs/city.png)
 
-**34,520 bytes** on the reference build · 72 seconds · 60 fps · Linux x86-64
+**38,616 bytes** on the reference build · 72 seconds · 60 fps · Linux x86-64
 
 A red coupe leaves the city at sunset. Beyond the tunnel, the highway
 skirts the mountains and passes under the approach to an airfield.
@@ -25,7 +25,9 @@ libc6-dev libsdl2-2.0-0 libegl1 libgl1` and a graphics driver.
 [The renderer](src/shade.frag) draws directly into 320 × 224 pixels.
 Every scanline below the horizon gets a road width, centre offset and
 distance. Lane dividers, traffic, lights and palm trees follow that same
-road. The curve straightens for the tunnel, where the renderer also
+road. At cruising speed the coupe spans about 64 of the 320 pixels.
+The driver looks ahead into bends and shifts away from each passing car.
+The body rolls while the tyres stay on the road. The curve straightens for the tunnel, where the renderer also
 projects the walls and ceiling. The lamps repeat every fourteen world
 units. Evaluating the light at the car's position ties the highlights
 on the wing to the bright patches crossing the asphalt.
@@ -40,7 +42,7 @@ lettering and audio without external assets.
 
 | Time | Road |
 | --- | --- |
-| 00:00 | A close view of the coupe, then the city skyline |
+| 00:00 | The coupe accelerates through the city |
 | 00:14 | Tunnel and overhead lights |
 | 00:23 | Sunlight at the exit, then the mountain road |
 | 00:40 | Runway lights and an aircraft on approach |

@@ -37,10 +37,19 @@ def green(raw, x, y):
     return raw[4*((24+3*y)*1280+160+3*x)+1]
 
 for frame, wing_x, wing_y, horizon, lit in [
-        (1002, 158, 133, 91, True),
-        (1018, 156, 133, 91, False),
-        (1038, 154, 134, 92, True)]:
+        (1002, 160, 158, 94, True),
+        (1018, 160, 158, 94, False),
+        (1038, 160, 159, 95, True)]:
     raw = render(frame)
+    # The projected body should fit inside the 81-pixel centre lane.
+    red = []
+    for y in range(144, 190):
+        for x in range(105, 215):
+            pos = 4*((24+3*y)*1280+160+3*x)
+            b, g, r = raw[pos:pos+3]
+            if r > 155 and g < 100 and b < 140:
+                red.append(x)
+    assert 58 <= max(red) - min(red) + 1 <= 69
     assert (green(raw, wing_x, wing_y) > 160) == lit
     assert (green(raw, 254, horizon + 83) > 90) == lit
 

@@ -244,7 +244,7 @@ void robot(V a,float s,bool play,V hand){
  a=floor(a/s);
  if(!box(a,105,154))return;
  shadow(a,54.,cyan);
- float bounce=floor(4.*pulse);
+ float bounce=play?4.*pulse:2.*sin(t*6.283185);
  for(int i=0;i<2;i++){
   float j=float(2*i-1);
   V foot=a-V(17.*j,-7.);
@@ -259,18 +259,21 @@ void robot(V a,float s,bool play,V hand){
  if(box(body,10,9)){
   if(mod(body.y,4.)<2.)put(body.y> -9.*pulse?pink:rose);
  }
- V head=body+V(0,38);
+ float glance=play?sin(t*3.14159):-.74;
+ V head=rot(.06*glance)*(body+V(-3.*glance,38));
+ if(box(body-V(0,21),18.,1.))put(ice);
  if(abs(head.x)<2.&&head.y< -15.&&head.y> -32.)put(ice);
  if(length(head+V(0,33))<4.)put(pulse>.4?white:pink);
  if(box(head,29,22)&&abs(head.x)+abs(head.y)<44.)put(black);
  if(box(head,26,20)&&abs(head.x)+abs(head.y)<40.)put(head.y< -14.?ice:head.y>13.?ocean:0x72a5dd);
  if(box(head,22,14)&&abs(head.x)+abs(head.y)<33.)put(black);
- V eye=V(abs(head.x)-10.,head.y);
+ V eye=V(abs(head.x-3.*glance)-10.,head.y-(play?0.:3.*sin(3.14159*t)));
  if(box(eye,4,6)){
   if(mod(eye.y,2.)==0.&&mod(t,3.5)>.11)put(cyan);
   if(abs(eye.y)<1.)put(ice);
  }
- if(box(head-V(0,8),5,1.+bounce*.5))put(pink);
+ if(abs(head.x)<7.&&abs(head.y-10.+.05*sq(head.x))<1.3+.31*bounce)put(pink);
+ if(box(V(abs(head.x)-18.,head.y-6.),2.,1.))put(rose);
  if(box(head-V(0,-17),12,1)&&mod(head.x,4.)<2.)put(steel);
  if(box(V(abs(head.x)-28.,head.y),4,11))put(head.y< -6.?lemon:pink);
  if(play){
@@ -292,7 +295,7 @@ void robot(V a,float s,bool play,V hand){
   V shoulder=V(j*25.,-51.+bounce);
   V fist=V(j*36.,-54.+hit*11.);
   if(!play)fist=i==0?hand:V(38,-37.+bounce);
-  V elbow=V(j*40.,-40.);
+  V elbow=V(j*(42.-hit*5.),-39.-hit*4.);
   if(line(a,shoulder,elbow)<6.||line(a,elbow,fist)<5.)put(steel);
   chrome(a-shoulder,8.);
   chrome(a-elbow,6.);
@@ -305,52 +308,141 @@ void robot(V a,float s,bool play,V hand){
   chrome(a-fist,7.);
  }
 }
-void dragon(V a,float s,V hand){
- a=floor(a/s);
- if(!box(a,123,135))return;
- const int dark=0x16605f,jade=0x16bd89,lime=0x99f566;
- shadow(a,53.,jade);
- float bob=floor(4.*sin(t*6.28));
- V tail=a+V(49,16);
- if(abs(tail.x)<39.&&abs(tail.y-8.*sin(tail.x*.082+t*5.))<8.+tail.x*.16)put(jade);
- V b=a+V(0,42.-bob);
- V wing=rot(.26*sin(t*6.28))*(b+V(12,6));
- if(wing.x<0.&&wing.x> -52.&&wing.y>wing.x*.88-14.&&wing.y<8.+sin(wing.x*.25)*6.){
-  put(wing.y<wing.x*.88-10.?lemon:mod(wing.x-wing.y*.42,16.)<3.?rose:pink);
+void dab(V a,float w,float h,int hue){if(oval(a,w,h))put(hue);}
+void stroke(V a,V b,V d,float r,float s,int hue){
+ V j=d-b;
+ float u=sat(dot(a-b,j)/max(.001,dot(j,j)));
+ if(length(a-b-u*j)<mix(r,s,u))put(hue);
+}
+// One skeleton for the serve, the rally and the victory dance.
+// 'hand' stays in foot coordinates so the paddle does not drift during a lunge.
+void dragon(V a,float s,V hand,V gaze,float swing,float dance){
+ a/=s;
+ if(!box(a,125.,160.))return;
+ const int dark=0x104565,shade=0x087c78,jade=0x19cb8c,lime=0x87f558;
+ const int light=0xd3ff78,pearl=0xfff1b5,amber=0xff7131;
+ float beat=t*6.283185;
+ float coil=sin(beat)*2.4+4.*swing;
+ float hop=pow(max(0.,sin(beat)),2.)*dance;
+ float tilt=.13*sin(beat)*dance-.14*swing;
+ V hip=V(7.*swing+6.*dance*sin(beat),-33.+coil-16.*hop);
+ V chest=hip+V(3.+5.*swing,-20.+2.*sin(beat-.65));
+ V head=chest+V(1.+2.*swing,-26.+2.*cos(beat-.56)-3.*dance);
+ if(t>=40.&&t<=66.)shadow(a,39.-9.*hop,dark);
+ // The tail unfurls behind the hips with a delayed wave.
+ float tailD=100.,tailU=0.;
+ V prev=hip;
+ for(int j=1;j<=12;j++){
+  float k=float(j)/12.;
+  V point=hip+V(-70.*k,19.*sin(k*3.8)+7.*k*sin(beat-5.*k)-hop*k*9.);
+  float distanceToTail=line(a,prev,point)-(14.-12.*k);
+  if(distanceToTail<tailD){tailD=distanceToTail;tailU=k;}
+  prev=point;
  }
- for(int i=0;i<6;i++){
-  V fin=b+V(24.-float(i)*.8,44.-float(i)*12.);
-  if(abs(fin.y)<7.+fin.x*.53&&fin.x<1.)put(gold);
+ if(tailD<1.6)put(tailD>0.?black:tailD> -2.?shade:tailU<.5?shade:jade);
+ dab(a-prev,5.,5.,lemon);
+ // A hinged wing with three membranes and independent trailing edge.
+ V wing=rot(.19+.22*sin(beat-.7)-hop*.45)*(a-chest+V(14,3));
+ wing.x=-wing.x;
+ float fold=.78+.19*cos(beat-.9);
+ wing.x/=fold;
+ if(wing.x>0.&&wing.x<53.){
+  float u=wing.x;
+  float top=-.84*u-8.+.007*u*u;
+  float low=18.-u*.22-9.*sin(3.14159*fract(u/17.));
+  if(wing.y>top&&wing.y<low){
+   put(wing.y<top+3.?lemon:wing.y>low-3.?rose:pink);
+   if(abs(wing.y+.91*u-13.)<2.||abs(wing.y+.31*u-15.)<2.)put(rose);
+  }
  }
- if(oval(b,30,37))put(black);
- if(oval(b,28,35))put(b.x< -15.?dark:jade);
- for(int i=0;i<4;i++){
-  V scale=b+V(15.-float(i%2)*5.,11.-float(i)*8.);
-  if(oval(scale,3,2))put(dark);
+ // Far arm, dorsal plates, body and scalloped bib.
+ V farPaw=chest+V(27.,13.-12.*swing-17.*dance*cos(beat));
+ stroke(a,chest,farPaw,11.,6.,dark);
+ dab(a-farPaw,7.,7.,jade);
+ for(int j=0;j<4;j++){
+  float k=float(j);
+  V b=hip+V(-18.+k*2.,-k*11.);
+  stroke(a,b,b-V(12.,9.),7.,.7,amber);
  }
- V belly=b-V(13,6);
- if(oval(belly,16,25))put(mod(belly.y,7.)<1.?gold:lemon);
+ V b=rot(tilt)*(a-hip+V(0,6));
+ dab(b,25.,31.,black);
+ dab(b,23.5,29.,jade);
+ if(oval(b,23.5,29.)&&b.x< -13.+b.y*.21)put(shade);
+ V bib=b-V(9,6);
+ if(oval(bib,14.,22.)){
+  put(bib.x>7.?pearl:lemon);
+  if(mod(bib.y+.019*bib.x*bib.x,8.)<1.3)put(gold);
+ }
+ dab(b+V(13,3),3.,3.,lime);
+ dab(b+V(17,-3),2.,2.,lime);
  for(int i=0;i<2;i++){
-  V foot=a+V(18-34*i,9);
-  if(oval(foot,17,10))put(foot.y<0.?jade:dark);
-  if(box(foot-V(9,1),6,3)&&mod(foot.x,5.)<3.)put(lemon);
+  float side=float(i*2-1);
+  V foot=V(side*16.+hop*side*5.,-8.-hop*(i==0?22.:12.)-max(0.,side*sin(beat))*dance*5.);
+  stroke(a,hip+V(side*12.,0),foot,9.,6.,shade);
+  V q=rot(side*hop*.35)*(a-foot);
+  dab(q,15.,9.,black);
+  dab(q,13.,7.,shade);
+  dab(q+V(0,2),12.,5.,jade);
+  for(int k=0;k<3;k++)dab(q-V(3.+float(k)*4.,2.),1.7,2.8,pearl);
  }
- V h=b+V(-6,34);
- if(h.x< -9.&&h.x> -33.&&abs(h.y-h.x*.72+9.)<9.+h.x*.26)put(gold);
- if(oval(h,32,29))put(black);
- if(oval(h,30,27))put(h.y< -17.?lime:jade);
- if(oval(h-V(11,-7),11,14))put(white);
- if(oval(h-V(15,-6),6,10))put(black);
- if(oval(h-V(17,-10),2,3))put(white);
- if(oval(h-V(-12,-3),4,2)||oval(h-V(-8,1),2,2))put(lime);
- if(line(h,V(-3,-22),V(19,-17))<2.)put(dark);
- V muzzle=h-V(26,7);
- if(oval(muzzle,24,15))put(muzzle.y>3.?dark:lime);
- if(oval(muzzle-V(12,-4),3,2))put(dark);
- if(abs(muzzle.x)<19.&&muzzle.y>3.&&muzzle.y<9.)put(black);
- if(abs(muzzle.x)<14.&&muzzle.y>3.&&muzzle.y<8.-mod(muzzle.x,6.))put(white);
- if(line(b,V(4,1),hand+V(0,42.-bob))<7.)put(dark);
- if(oval(a-hand,9,8))put(lime);
+ V h=rot(tilt-.13*gaze.y)*(a-head);
+ // Swept ears and horns with a lit ridge.
+ stroke(h,V(-17,-9),V(-37,-15),10.,.7,dark);
+ stroke(h,V(-19,-8),V(-34,-14),6.,.4,pink);
+ stroke(h,V(-10,-19),V(-21,-37),8.,1.1,gold);
+ stroke(h,V(-11,-22),V(-21,-37),4.5,.5,pearl);
+ stroke(h,V(7,-20),V(6,-34),6.,1.,gold);
+ dab(h,28.,26.,black);
+ dab(h,26.,24.,jade);
+ if(oval(h,26.,24.)){
+  if(h.y< -11.+.014*h.x*h.x)put(lime);
+  if(h.y>16.+h.x*.29)put(shade);
+ }
+ dab(h+V(5,19),7.,2.,light);
+ dab(h+V(16,11),3.,2.,lime);
+ dab(h+V(20,6),2.,2.,lime);
+ float blink=1.-S(0.,.097,abs(mod(t+.34,2.75)-1.375));
+ for(int j=1;j>=0;j--){
+  V e=h-V(j==0?1.:18.,-5.);
+  e.x*=j==0?1.:1.28;
+  if(blink<.91){
+   e.y/=1.-blink;
+   dab(e,9.7,13.5,dark);
+   dab(e,8.5,12.,white);
+   V iris=e-V(2.+gaze.x*1.8,1.+gaze.y*4.);
+   if(oval(e,8.5,12.)){
+    dab(iris,5.6,8.7,navy);
+    dab(iris-V(0,4),4.5,4.,ocean);
+    dab(iris,4.,6.,black);
+    dab(iris+V(2,4),2.3,2.6,white);
+    dab(iris-V(2,3),1.2,1.3,ice);
+   }
+  }else stroke(e,V(-6,1),V(6,0),1.6,1.4,dark);
+  stroke(h,V(-6.+17.*float(j),-19.),V(5.+17.*float(j),-20.+4.*swing),1.5,1.2,dark);
+ }
+ // Rounded muzzle, nostrils and a jaw that opens on the accent.
+ float open=3.+6.*swing+6.*dance*(.5+.5*sin(beat));
+ V mouth=h-V(17,10);
+ dab(mouth-V(0,open),17.,9.,dark);
+ dab(mouth-V(0,open),15.,7.,lemon);
+ dab(mouth-V(0,open*.51),17.,6.+open*.46,black);
+ dab(mouth-V(2,open),9.,3.,pink);
+ for(int j=-1;j<=1;j+=2)stroke(mouth,V(j*11,1),V(j*10,6),2.4,.5,white);
+ dab(mouth-V(1,-4),20.,9.,lime);
+ dab(mouth-V(2,-6),17.,6.,light);
+ dab(mouth-V(8,-6),2.,2.4,dark);
+ dab(mouth-V(15,-6),1.6,2.,dark);
+ dab(h+V(10,-10),5.,2.5,0xff9e72);
+ // Elbow bends down on the backswing, then follows the wrist through contact.
+ V shoulder=chest+V(-9,4);
+ V elbow=mix(shoulder,hand,.47)+V(-3.,16.+swing*2.);
+ stroke(a,shoulder,elbow,9.,7.,dark);
+ stroke(a,elbow,hand,7.,6.,dark);
+ stroke(a,shoulder,elbow,7.,5.2,jade);
+ stroke(a,elbow,hand,5.4,4.6,jade);
+ dab(a-hand,8.5,8.5,dark);
+ dab(a-hand,7.,7.,lime);
+ for(int j=0;j<3;j++)dab(a-hand-V(4.,float(j)*4.-4.),3.,2.1,light);
 }
 void clockFace(V a,int minute){
 
@@ -369,28 +461,45 @@ void clockFace(V a,int minute){
  glow(red,.23);
 }
 void owner(V a){
- float h=floor(sin(t*12.)*10.);
+ float z=t*74./71.;
+ float h=sin(z*6.283185);
+ shadow(a,39.,ocean);
  for(int i=0;i<2;i++){
-  float j=float(i*2-1);
-  V foot=V(j*(13.+h*1.9),-6.+min(0.,j*h));
-  if(line(a,V(j*9,-64),foot)<11.)put(navy);
-  if(oval(a-foot-V(6,0),18,6))put(black);
+  float phase=fract(z+.5*float(i)),k=sat((phase-.54)/.46);
+  float dx=19.17-min(phase,.54)*71.+38.34*S(0.,1.,k);
+  V foot=V(dx,-6.-14.*sin(k*3.14159));
+  V knee=mix(V(0,-64),foot,.48)+V(5.+sin(k*3.14159)*12.,-2.);
+  int pants=i==0?black:navy;
+  stroke(a,V(0,-69),knee,13.,9.,pants);
+  stroke(a,knee,foot,9.,7.,pants);
+  dab(a-foot-V(5,0),14.,6.,black);
+  stroke(a,foot-V(6,-4),foot+V(17,4),1.,1.,steel);
  }
- a.y+=abs(h)*.46;
- if(abs(a.x)<28.+(a.y+79.)*.07&&a.y< -63.&&a.y> -129.)put(a.x< -18.?0x534076:navy);
- if(box(a+V(0,70),28,4))put(black);
- if(box(a+V(-17,102),7,7))put(steel);
- if(box(a+V(-17,109),7,1))put(ice);
- if(oval(a+V(0,144),22,27))put(a.x>10.?0xb06662:0x42254f);
- if(box(a-V(20,-143),5,4))put(0xb06662);
- if(oval(a+V(4,154),23,18)||box(a+V(11,144),12,12))put(black);
- if(box(a-V(14,-149),7,4))put(cyan);
- if(box(a-V(17,-136),6,2))put(black);
- V hand=V(10.-h*2.,-64.);
- if(line(a,V(-10,-116),hand)<11.)put(0x594279);
- if(oval(a-hand,8,9))put(0xc47662);
- V key=a-hand-V(0,14);
- if(abs(length(key)-6.)<1.5||box(key-V(1,13),1,9)||box(key-V(4,19),3,2))put(gold);
+ a.y+=abs(h)*3.;
+ if(abs(a.x)<23.+(a.y+79.)*.044&&a.y< -63.&&a.y> -125.)put(a.x< -14.?0x534076:navy);
+ if(box(a+V(0,70),24.,4.))put(black);
+ if(box(a+V(-17,102),6.,6.))put(steel);
+ if(box(a+V(-17,109),6.,1.))put(ice);
+ stroke(a,V(-6,-127),V(4,-142),9.,10.,0x8a4358);
+ dab(a+V(0,144),21.,24.,0xbc655c);
+ dab(a-V(18,-137),6.,10.,0xd48465);
+ dab(a-V(16,-129),7.,6.,0x66384d);
+ dab(a+V(5,155),23.,16.,black);
+ dab(a+V(14,143),10.,12.,black);
+ dab(a+V(6,144),4.,6.,0xe38b62);
+ if(box(a-V(14,-149),9.,5.))put(black);
+ if(box(a-V(15,-149),7.,3.))put(cyan);
+ stroke(a,V(5,-150),V(-4,-146),1.3,1.3,navy);
+ if(box(a-V(19,-136),5.,1.3))put(black);
+ if(box(a-V(1,-161),27.,2.))put(steel);
+ V hand=V(8.-h*21.,-64.-abs(h)*4.);
+ V elbow=V(-8.-h*13.,-90.);
+ stroke(a,V(-10,-116),elbow,12.,9.,0x594279);
+ stroke(a,elbow,hand,8.,6.,0x594279);
+ stroke(a,hand+V(-6,-7),hand+V(5,-6),1.8,1.8,ocean);
+ dab(a-hand,8.,8.,0xc47662);
+ V key=rot(.34*sin(z*6.283185-.75))*(a-hand-V(0,11));
+ if(abs(length(key)-6.)<1.5||box(key-V(1,13),1.,9.)||box(key-V(4,19),3.,2.))put(gold);
 }
 void table(V a){
  float u=abs(a.x);
@@ -399,6 +508,7 @@ void table(V a){
  if(a.y<=0.&&a.y>=-18.&&u<73.+.59*a.y){
   put(a.y< -16.||u>70.+.59*a.y||abs(a.y+9.)<1.?ice:0x13859a);
  }
+ if(a.y> -27.&&a.y< -5.&&abs(a.x)<2.+.31*(a.y+27.))put(mod(a.y,3.)<1.?ice:ocean);
  if(box(a+V(0,17),2,18))put(white);
  if(box(a+V(0,34),3,1))put(gold);
 }
@@ -410,7 +520,7 @@ void paddle(V a,float j){
 }
 void match(){
  float m=t-40.;
- float gameTime=m+max(0.,m-8.);
+ float gameTime=max(0.,m)+max(0.,m-8.);
  float b=fract(gameTime);
  float direction=mod(floor(gameTime),2.)<1.?1.:-1.;
  float h=b<.75?b/.75:(1.-b)*4.;
@@ -418,15 +528,30 @@ void match(){
  float X=160.+direction*(b-.5)*130.;
  float left=pow(sat((124.-X)/29.),2.);
  float right=pow(sat((X-196.)/29.),2.);
- V pa=V(83.+left*6.,133.-left*7.);
+ float wind=direction<0.?sin(b*3.14159):0.;
+ V pa=V(85.+left*4.-wind*4.,141.-left*15.+wind*6.);
  V pb=V(237.-right*6.,133.-right*7.);
  float entry=S(38.,40.,t);
- V da=mix(V(260,84),V(32,182),entry)-V(0,61.*sin(entry*3.14159));
+ V da=mix(V(260,84),V(45,182),entry)-V(0,61.*sin(entry*3.14159));
  V rb=mix(V(160,197),V(287,182),entry);
- dragon(p-da,.14+entry*.72,mix(V(41,-36),(pa-da)/.86,entry));
- robot(p-rb,1.37-.52*entry,false,mix(V(-31,-41),(pb-rb)/.85,entry));
+ float size=.14+entry*.62;
+ // Keep the racket in local coordinates until the players have landed.
+ V focus=normalize(V(X,Y)-da+V(0,60));
+ float ready=S(39.7,40.,t);
+ V reach=mix(V(36,-47),V(58,-74),ready);
+ V grip=entry<1.?reach:(pa-da)/size;
+ dragon(p-da,size,grip,focus,left*ready,0.);
+ float robotSize=1.37-.52*entry;
+ V other=mix(V(-31,-41),V(-56,-58),ready);
+ robot(p-rb,robotSize,false,mix(other,(pb-rb)/robotSize,step(1.,entry)));
  table(p-V(160,151.+100.*(1.-entry)));
- if(entry<1.)return;
+ if(entry<1.){
+  if(ready>0.){
+   paddle((p-da-reach*size)/ready,1.);
+   paddle((p-rb-other*robotSize)/ready,-1.);
+  }
+  return;
+ }
  paddle(p-pa,1.);
  paddle(p-pb,-1.);
  for(int i=0;i<4;i++){
@@ -463,14 +588,15 @@ void race(){
 void party(){
  float out0=S(66.,69.5,t);
  float u=S(54.,56.,t);
- V da=mix(V(32,182),V(76,183),u);
+ V da=mix(V(45,182),V(76,183),u)-V(0,14.*sin(u*3.14159));
  V rb=mix(V(287,182),V(223,180),u);
  da=mix(da,V(260,84),out0)-V(0,74.*sin(out0*3.14159));
  rb=mix(rb,V(160,84),out0)-V(0,45.*sin(out0*3.14159));
  float beat=sin(t*6.28318);
- V hand=V(47,-55.+23.*beat);
- dragon(p-da-V(0,-floor(13.*abs(beat))*u),.84-.71*out0,hand);
- robot(p-rb,1.-out0*.86,true,V(0));
+ V hand=mix(V(58,-74),V(46.+8.*cos(beat),-52.+21.*beat),S(54.,54.4,t));
+ dragon(p-da,.76+.11*u-.74*out0,hand,V(.8,.53*beat),0.,u);
+ if(t<54.36)paddle((p-da-hand*.76)/max(.01,1.-S(54.,54.36,t)),1.);
+ robot(p-rb,.85+.15*u-out0*.86,true,V(0));
  if(t<56.)table(p-V(160,151.+108.*u));
  if(t<66.) {
   float z=mod((t-54.)*134.,536.)-108.;

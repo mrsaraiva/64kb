@@ -2,7 +2,7 @@
 
 ![The car races past the dragon and the robot drummer](docs/party.png)
 
-**42,720 bytes** on the reference build · 80 seconds · 60 fps · Linux x86-64
+**46,816 bytes** on the reference build · 80 seconds · 60 fps · Linux x86-64
 
 The owner lowers the grille, the clock strikes midnight and the arcade
 comes back to life. A sports car escapes from Turbo, a robot takes a
@@ -45,7 +45,9 @@ platform scene run as animated attract screens. Look at the screens
 when the characters leave them.
 
 The renderer builds sprites from overlapping shapes, with moving joints,
-spinning wheel spokes and articulated drumsticks. It draws the cabinets
+spinning wheel spokes and articulated drumsticks. The dragon follows
+the ball with its eyes, folds its wing and extends its elbow into the
+return. The feet and tail follow the hips during the dance. It draws the cabinets
 again below the floor line with compressed, displaced coordinates to
 simulate reflections. A separate [display pass](src/finish.frag) copies
 pixels at integer scale or adds glass curvature, phosphor stripes,

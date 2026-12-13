@@ -297,7 +297,7 @@ voices, a triangle bass and a noise channel carry both score and storm.
 
 ### 09 · POCKET UNIVERSE
 
-**Built** · [Player, film notes and source](PocketUniverse/) · 34,528 bytes.
+**Built** · [Player, film notes and source](PocketUniverse/) · 38,624 bytes.
 
 A child looks into a raindrop. An ocean, microorganisms, cities, planets
 and galaxies pass through the frame. Deep inside the last galaxy a child
@@ -320,7 +320,7 @@ guitar, electric piano and flute over bass and percussion.
 
 ### 11 · AFTER HOURS
 
-**Built** · [Player, film notes and source](AfterHours/) · 42,720 bytes.
+**Built** · [Player, film notes and source](AfterHours/) · 46,816 bytes.
 
 The arcade owner locks up. At midnight, the characters leave the cabinets.
 A car races under the machines, a dragon joins a game of table tennis
@@ -333,7 +333,7 @@ slap bass and FM keys.
 
 ### 12 · REDLINE
 
-**Built** · [Player, film notes and source](Redline/) · 34,520 bytes.
+**Built** · [Player, film notes and source](Redline/) · 38,616 bytes.
 
 A red sports car races from the city through a tunnel and mountain road,
 past an airfield and down to the sea as the sun touches the horizon.

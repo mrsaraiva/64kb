@@ -2,7 +2,7 @@
 
 ![A child in a yellow raincoat watches a tiny ocean](docs/drop.png)
 
-**34,528 bytes** on the reference build · 48 seconds · 60 fps · Linux x86-64
+**38,624 bytes** on the reference build · 48 seconds · 60 fps · Linux x86-64
 
 A butterfly pauses above a leaf. In a drop of rain, jellyfish drift past a
 school of fish. Go a little deeper and a city comes into focus. In the
@@ -37,6 +37,10 @@ sound come from the executable.
 | 00:40 | Spiral galaxy | High answering phrase |
 
 ![The train and the setting sun](docs/city.png)
+
+Watch the child shift focus from the butterfly to the drop. Below the
+surface, the turtle paddles past the jellyfish. A membrane divides
+around two nuclei in the next world.
 
 Each world is already moving inside the previous one. A fragment inside
 the droplet gets a new set of coordinates, with refraction near the rim.

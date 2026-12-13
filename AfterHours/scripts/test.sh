@@ -35,7 +35,7 @@ expected = {i + j for i in range(320, 384, 8) for j in (0, 6)}
 expected.update(i + j for i in range(384, 432, 4) for j in (0, 3))
 assert {i for i in range(320, 432) if effect(i)} == expected
 del mix, music
-shots = [120, 456, 1234, 1855, 2430, 3500, 4640]
+shots = [120, 456, 1234, 1855, 2352, 2430, 2658, 2955, 3368, 3500, 4640]
 frames = [render(t) for t in shots]
 for a, b in zip(frames, frames[1:]):
     assert a != b

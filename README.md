@@ -103,7 +103,7 @@ art. Contains lightning flashes.
 
 [![A tiny ocean inside a raindrop](PocketUniverse/docs/drop.png)](PocketUniverse/)
 
-**34,528 bytes** · 48 seconds · x86-64 assembly and GLSL · Linux
+**38,624 bytes** · 48 seconds · x86-64 assembly and GLSL · Linux
 
 Dive into a raindrop and pass through six worlds. Each descent adds a
 voice to the same melody. Follow the spiral galaxy back to the garden.
@@ -126,7 +126,7 @@ cross the dunes of Lençóis Maranhenses. Press C to switch to CRT.
 
 [![A dragon, a drummer and a race car in a neon arcade](AfterHours/docs/party.png)](AfterHours/)
 
-**42,720 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
+**46,816 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
 
 The owner locks up. At midnight the characters leave their cabinets.
 Watch a robot play drums and a dragon challenge it to table tennis,
@@ -138,7 +138,7 @@ with a jazz fusion score synthesized inside the player.
 
 [![A red coupe heading down the coast at sunset](Redline/docs/coast.png)](Redline/)
 
-**34,520 bytes** · 72 seconds · x86-64 assembly and GLSL · Linux
+**38,616 bytes** · 72 seconds · x86-64 assembly and GLSL · Linux
 
 Follow a red coupe through a neon tunnel, under a passing jet and down
 to the coast. Scanline curves and scaled sprites carry the road past
