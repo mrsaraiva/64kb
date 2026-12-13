@@ -1,6 +1,6 @@
 # 64kb · Demo plans
 
-The [collection](README.md) includes the first ten demos.
+The [collection](README.md) includes the first eleven demos.
 The [pixel art series](#pixel-art-series) keeps its planned numbering across three console generations.
 Each Linux x86-64 executable has its own 65,536-byte ceiling.
 The six plans below follow PERIHELION and retain their original design targets.
@@ -276,7 +276,7 @@ two versions of the living room.
 | 08 | [The Last Lighthouse](LastLighthouse/) | NES | 64 s | Built |
 | 09 | [Pocket Universe](PocketUniverse/) | Master System | 48 s | Built |
 | 10 | [Aquarela](Aquarela/) | SNES | 96 s | Built |
-| 11 | After Hours | Neo Geo | 80 s | Planned |
+| 11 | [After Hours](AfterHours/) | Neo Geo | 80 s | Built |
 | 12 | Redline | Mega Drive | 72 s | Planned |
 | 13 | Memory Card | PlayStation | 90 s | Planned |
 | 14 | The Floating Kingdom | PlayStation / Saturn | 96 s | Planned |
@@ -319,6 +319,8 @@ and scanline reflections. Pass a Brazilian instrumental melody between
 guitar, electric piano and flute over bass and percussion.
 
 ### 11 · AFTER HOURS
+
+**Built** · [Player, film notes and source](AfterHours/) · 42,720 bytes.
 
 The arcade owner locks up. At midnight, the characters leave the cabinets.
 A car races under the machines, a dragon joins a game of table tennis

@@ -122,6 +122,18 @@ cross the dunes of Lençóis Maranhenses. Press C to switch to CRT.
 
 [Build and run](Aquarela/#build-and-play) · [Explore the source](Aquarela/src/)
 
+## 11 · [AFTER HOURS](AfterHours/)
+
+[![A dragon, a drummer and a race car in a neon arcade](AfterHours/docs/party.png)](AfterHours/)
+
+**42,720 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
+
+The owner locks up. At midnight the characters leave their cabinets.
+Watch a robot play drums and a dragon challenge it to table tennis,
+with a jazz fusion score synthesized inside the player.
+
+[Build and run](AfterHours/#build-and-play) · [Explore the source](AfterHours/src/)
+
 The [roadmap](ROADMAP.md) records the original plans and size targets.
 
 ## What counts toward 64 KiB?
