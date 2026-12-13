@@ -1,6 +1,6 @@
 # 64kb · Demo plans
 
-The [collection](README.md) includes the first seven demos and AQUARELA.
+The [collection](README.md) includes the first eight demos and AQUARELA.
 The [pixel art series](#pixel-art-series) keeps its planned numbering across three console generations.
 Each Linux x86-64 executable has its own 65,536-byte ceiling.
 The six plans below follow PERIHELION and retain their original design targets.
@@ -273,7 +273,7 @@ two versions of the living room.
 
 | ID | Demo | Era | Length | Status |
 | --- | --- | --- | ---: | --- |
-| 08 | The Last Lighthouse | NES | 64 s | Planned |
+| 08 | [The Last Lighthouse](LastLighthouse/) | NES | 64 s | Built |
 | 09 | Pocket Universe | Master System | 48 s | Planned |
 | 10 | [Aquarela](Aquarela/) | SNES | 96 s | Built |
 | 11 | After Hours | Neo Geo | 80 s | Planned |
@@ -283,6 +283,8 @@ two versions of the living room.
 | 15 | Nocturne | Saturn | 84 s | Planned |
 
 ### 08 · THE LAST LIGHTHOUSE
+
+**Built** · [Player, film notes and source](LastLighthouse/) · 34,536 bytes.
 
 A keeper crosses the rocks and climbs 127 steps during a storm.
 Lightning reveals a huge ship drifting offshore. When the lamp finally

@@ -87,6 +87,18 @@ to the same low waterline.
 
 [Build and run](Sertao/#build-and-play) · [Explore the source](Sertao/src/)
 
+## 08 · [THE LAST LIGHTHOUSE](LastLighthouse/)
+
+[![The lighthouse beam passes over a fleet of small boats](LastLighthouse/docs/beam.png)](LastLighthouse/)
+
+**34,536 bytes** · 64 seconds · x86-64 assembly and GLSL · Linux
+
+A keeper climbs 127 steps while a ship drifts offshore. A four-channel
+chiptune sets the pace. Watch the light cross the sea in 256 × 240 pixel
+art. Contains lightning flashes.
+
+[Build and run](LastLighthouse/#build-and-play) · [Explore the source](LastLighthouse/src/)
+
 ## 10 · [AQUARELA](Aquarela/)
 
 [![A kite over the rooftops of Rio](Aquarela/docs/rio.png)](Aquarela/)
