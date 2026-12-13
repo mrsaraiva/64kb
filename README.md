@@ -134,6 +134,18 @@ with a jazz fusion score synthesized inside the player.
 
 [Build and run](AfterHours/#build-and-play) · [Explore the source](AfterHours/src/)
 
+## 12 · [REDLINE](Redline/)
+
+[![A red coupe heading down the coast at sunset](Redline/docs/coast.png)](Redline/)
+
+**34,520 bytes** · 72 seconds · x86-64 assembly and GLSL · Linux
+
+Follow a red coupe through a neon tunnel, under a passing jet and down
+to the coast. Scanline curves and scaled sprites carry the road past
+the camera to an original synthwave score.
+
+[Build and run](Redline/#build-and-play) · [Explore the source](Redline/src/)
+
 The [roadmap](ROADMAP.md) records the original plans and size targets.
 
 ## What counts toward 64 KiB?

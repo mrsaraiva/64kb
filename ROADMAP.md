@@ -1,6 +1,6 @@
 # 64kb · Demo plans
 
-The [collection](README.md) includes the first eleven demos.
+The [collection](README.md) includes the first twelve demos.
 The [pixel art series](#pixel-art-series) keeps its planned numbering across three console generations.
 Each Linux x86-64 executable has its own 65,536-byte ceiling.
 The six plans below follow PERIHELION and retain their original design targets.
@@ -277,7 +277,7 @@ two versions of the living room.
 | 09 | [Pocket Universe](PocketUniverse/) | Master System | 48 s | Built |
 | 10 | [Aquarela](Aquarela/) | SNES | 96 s | Built |
 | 11 | [After Hours](AfterHours/) | Neo Geo | 80 s | Built |
-| 12 | Redline | Mega Drive | 72 s | Planned |
+| 12 | [Redline](Redline/) | Mega Drive | 72 s | Built |
 | 13 | Memory Card | PlayStation | 90 s | Planned |
 | 14 | The Floating Kingdom | PlayStation / Saturn | 96 s | Planned |
 | 15 | Nocturne | Saturn | 84 s | Planned |
@@ -332,6 +332,8 @@ and smoke. Give the robot a drum part in a jazz fusion arrangement with
 slap bass and FM keys.
 
 ### 12 · REDLINE
+
+**Built** · [Player, film notes and source](Redline/) · 34,520 bytes.
 
 A red sports car races from the city through a tunnel and mountain road,
 past an airfield and down to the sea as the sun touches the horizon.
