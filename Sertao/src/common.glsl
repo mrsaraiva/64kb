@@ -31,3 +31,9 @@ float path(vec2 q){
  float d=13.2-q.x;
  return abs(q.y-1.85+.39*d+.56*sin(.59*d))+.12*ns(3.*q)+max(0.,abs(d-5.9)-6.);
 }
+
+// Map XY is the projection plane, Z is height toward the observer.
+float spanGI=T>=45.&&T<65.?3.:22.;
+vec3 atlas(vec3 p){
+ return vec3(.8*p.x+.6*p.y,p.z,.8*p.y-.6*p.x);
+}

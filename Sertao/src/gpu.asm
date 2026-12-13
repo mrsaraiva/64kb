@@ -65,8 +65,8 @@ scene resd 1
 post resd 1
 stage resd 1
 status resd 1
-textures resd 4
-fbos resd 3
+textures resd 6
+fbos resd 4
 logbuf resb 4096
 section .text
 noGL:
@@ -110,6 +110,8 @@ logFail:
  g glBindTexture,TEX,[textures+4*%1]
 %if %1=0
  g glTexStorage2D,TEX,1,%3,SHADOW,SHADOW
+%elif %1>=4
+ g glTexStorage2D,TEX,%4,%3,1024,1024
 %else
  g glTexStorage2D,TEX,%4,%3,[width],[height]
 %endif
@@ -168,8 +170,8 @@ initGL:
  program post,screenPtr,finishPtr
  g glGenVertexArrays,1,vao
  g glBindVertexArray,[vao]
- g glGenTextures,4,textures
- g glGenFramebuffers,3,fbos
+ g glGenTextures,6,textures
+ g glGenFramebuffers,4,fbos
  g glBindFramebuffer,FB,[fbos]
  target 0,DEPTH,0x8cac,1,0x2601
  g glTexParameteri,TEX,0x884c,0x884e
@@ -177,9 +179,13 @@ initGL:
  g glDrawBuffer,0
  g glReadBuffer,0
  g glBindFramebuffer,FB,[fbos+4]
+ ; Diffuse radiance and height from a fixed oblique view.
+ target 4,COLOR,0x881a,5,0x2703
+ target 5,DEPTH,0x8cac,1,0x2600
+ g glBindFramebuffer,FB,[fbos+8]
  target 1,COLOR,0x881a,8,0x2703
  target 2,DEPTH,0x8cac,1,0x2600
- g glBindFramebuffer,FB,[fbos+8]
+ g glBindFramebuffer,FB,[fbos+12]
  target 3,COLOR,0x8058,1,0x2601
  g glActiveTexture,0x84c1
  g glUseProgram,[scene]
@@ -196,13 +202,19 @@ draw:
  g glUniform1i,3,r15d
  g glUniform3i,0,ebp,[width],[height]
  g glEnable,0xb71
+ ; Reuse the first shutter sample's light map.
  xor r14d,r14d
 .pass:
  g glBindFramebuffer,FB,[fbos+r14*4]
  g glClear,0x4100
  g glUniform1i,1,r14d
  test r14d,r14d
- jnz .main
+ jz .shadow
+ cmp r14d,2
+ je .main
+ g glViewport,0,0,1024,1024
+ jmp .objects
+.shadow:
  g glViewport,0,0,SHADOW,SHADOW
  jmp .objects
 .main:
@@ -218,8 +230,8 @@ draw:
  mov eax,[r13]
  cmp eax,-1
  je .next
- test r14d,r14d
- jnz .visible
+ cmp r14d,2
+ je .visible
  cmp eax,80
  jae .next
 .visible:
@@ -232,9 +244,22 @@ draw:
  jmp .batch
 .next:
  inc r14d
+ cmp r14d,1
+ jne .continue
+ test r15d,r15d
+ jz .pass
+ inc r14d
+.continue:
  cmp r14d,2
- jb .pass
- g glBindFramebuffer,FB,[fbos+8]
+ jne .resolveScene
+ test r15d,r15d
+ jnz .pass
+ g glActiveTexture,0x84c4
+ g glGenerateMipmap,TEX
+ g glActiveTexture,0x84c1
+ jmp .pass
+.resolveScene:
+ g glBindFramebuffer,FB,[fbos+12]
  g glDisable,0xb71
  g glGenerateMipmap,TEX
  g glUseProgram,[post]

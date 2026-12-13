@@ -7,6 +7,7 @@ flat in int mat;
 
 layout(binding=0) uniform sampler2DShadow shade;
 out vec4 hdr;
+layout(binding=4)uniform sampler2D indirect;
 
 float fb(vec2 p){
  float s=0.,w=.52;
@@ -124,14 +125,29 @@ vec3 pond(vec3 p,vec3 v,float dist){
  vec3 n=normalize(vec3(slope.x*wind,1.,slope.y*wind));
  vec3 ray=reflect(-v,n);
  float fr=.022+.978*pow(1.-sat(dot(v,n)),5.);
- float horizon=.0;
- for(int i=1;i<=12;i++){
-  float t=.23*sq(float(i));
-  horizon=max(horizon,elev(x+ray.xz*t)/t);
+ // Test the reflected ray against the oblique light map. Keep the
+ // height field for the far bank past the edge of that map.
+ float horizon=0.;
+ vec3 shore=vec3(.081,.046,.029)*(.27+day);
+ vec3 start=atlas(p),stepRay=atlas(ray);
+ for(int i=1;i<=22;i++){
+  float t=.063*sq(float(i));
+  vec3 point=start+stepRay*t;
+  float height;
+  vec4 sampleGI=vec4(shore,0.);
+  if(max(abs(point.x),abs(point.y))<spanGI-.15){
+   sampleGI=textureLod(indirect,.5+.5*point.xy/spanGI,min(2.,t*.13));
+   height=ray.y+.8*(sampleGI.a-point.z-.04)/t;
+  }else height=elev(x+ray.xz*t)/t;
+  if(height>horizon){
+   horizon=height;
+   shore=mix(sampleGI.rgb,vec3(.09,.048,.023),.28);
+  }
+  if(horizon>ray.y+.012)break;
  }
  float hills=.035+.024*ns(ray.xz*32.)+.123*S(.134,.4,abs(ray.z));
- float clear=S(-.006,.006,ray.y-max(hills,horizon));
- vec3 mirror=mix(vec3(.081,.046,.029)*(.27+day),sky(ray),clear);
+ float clear=S(-.007,.007,ray.y-max(hills,horizon));
+ vec3 mirror=mix(shore,sky(ray),clear);
  vec3 mud=vec3(.139,.069,.032)*(.54+fb(x*6.));
  vec3 bed=mix(mud,vec3(.025,.046,.043),1.-exp(-14.*depth));
  vec3 c=mix(bed*(.31+.55*day),mirror,fr);
@@ -156,6 +172,34 @@ vec3 dust(vec3 d,float dist){
  }
  return vec3(1.,.51,.19)*(beam*sum*extent*.00113);
 }
+vec3 gatherLight(vec3 p,vec3 n,vec3 base,vec3 c){
+ vec3 q=atlas(p),axis=atlas(n);
+ vec2 pos=.5+.5*q.xy/spanGI;
+ float edge=max(abs(q.x),abs(q.y))/spanGI;
+ if(edge>=1.)return c;
+ vec3 sum=vec3(0);
+ float block=0.;
+ // Keep the sample pattern anchored in the world as the camera moves.
+ vec2 dir=vec2(1,0);
+ for(int i=0;i<32;i++){
+  float r=.004+.15*sq((float(i)+.5)/32.);
+  vec2 d=r*dir;
+  dir=mat2(-.7374,.6755,-.6755,-.7374)*dir;
+  vec4 hit=textureLod(indirect,pos+d*.5,log2(1.+r*79.));
+  vec3 delta=vec3(d,(hit.a-q.z)/spanGI);
+  float l=length(delta);
+  float a=sat((dot(axis,delta)-.0018)/l);
+  float cover=a*sq(r/l)*(1.-S(.12,.23,l));
+  block+=cover;
+  // Reject emitters behind a ridge or the roof along the projected segment.
+  float mid=textureLod(indirect,pos+.25*d,1.).a;
+  float blocked=(mid-.5*(q.z+hit.a))/spanGI;
+  float visible=1.-.86*S(.002+.12*r,.006+.37*r,blocked);
+  sum+=hit.rgb*cover*visible;
+ }
+ float fade=1.-S(.78,1.,edge);
+ return c*(1.-fade*min(.49,.066*block))+base*sum*(.21*fade);
+}
 void main(){
  if(pass==0)return;
  vec3 p=world;
@@ -171,6 +215,7 @@ void main(){
   return;
  }
  vec3 v=normalize(eye-p),n=length(norm)>.01?normalize(norm):normalize(cross(dFdx(p),dFdy(p)));
+ if(pass==1)v=vec3(-.6,.8,0);
  if(dot(v,n)<0.)n=-n;
  float dist=distance(eye,p);
  float occ=visibility();
@@ -233,6 +278,14 @@ void main(){
    float light=.4+.6*S(.31,.95,uv.y)+.096*cos(seed);
    c=c*light+base*vec3(.52,.51,.495)*trans;
    c*=1.-.18*exp(-sq((p.x+1.17)*7.)-sq((p.y-.5)*7.));
+  }
+  if(pass==1){hdr=vec4(c,atlas(p).z);return;}
+  if(mat<=56)c=gatherLight(p,n,base,c);
+  if(mat==41){
+   // Approximate the dense pollen-bearing tips by a small diffuse source.
+   vec3 tip=vec3(-1.17,.45,1.14)-p;
+   float facing=sat(dot(n,normalize(tip)));
+   c+=base*vec3(.19,.104,.024)*S(49.,56.,T)*(.24+.76*facing)/(1.+5.*dot(tip,tip));
   }
   if(mat==55)c+=vec3(.068,.05,.023);
   if(mat==58)c=vec3(1.,.69,.22)*(.026+hash(seed)*.82);
@@ -371,9 +424,11 @@ void main(){
   vec3 direct=mix(vec3(1.9,.36,.068),vec3(2.4,1.49,.79),S(.0,.14,sun.y))*S(-.017,.032,sun.y);
   ambient=mix(ambient,vec3(.009,.017,.029)*(side+.22+rise),night);
   direct+=vec3(.09,.141,.242)*night*rise*(1.-S(-.16,-.12,sun.y));
+  // Sky light cools the shaded side. Lit ground returns warm diffuse light.
+  ambient*=mix(vec3(.75,.86,1.03),vec3(1.),side*.78);
+  ambient*=mix(vec3(1.),vec3(.68,.79,1.13),S(19.,26.,T)*(1.-S(28.,31.,T)));
   float wrap=mat==1?.086:mat==4||mat==25||mat==21||mat==40?.55:.012;
-  // Warm earth bounce and cold open sky.
-  ambient+=vec3(.14,.058,.018)*(1.-side)*day*(.32+.68*occ);
+
   c=base*(ambient*ao+direct*occ*(max(.0,f)+wrap*abs(f)));
   c+=direct*occ*(.058*spec+rim*.039);
   if(mat==26)c=vec3(.82,.52,.146)*(.25+occ)*day;
@@ -396,12 +451,23 @@ void main(){
    edge*=mix(1.,folds,S(.19,.23,drape));
    c+=lamp*edge*(vec3(.59,.104,.012)+vec3(4.,1.57,.24)*glow)*(.71+.32*ns(p.yz*4.));
   }
-  if(local.x<.15){
-   c+=vec3(.92,.196,.032)*lamp*exp(-2.3*length(local));
-   float pool=abs(local.z+.19*local.x)/(.4-.29*local.x);
-   float bar=abs(fract((local.z+.19*local.x)/(.22-.14*local.x)+.5)-.5);
-   c+=vec3(.57,.136,.029)*(.36+.64*S(.01,.24,bar))*lamp*(1.-S(.52,1.27,pool))*exp(-.37*abs(local.x))*S(.32,1.16,-local.x)*sat(n.y);
+  if(local.x<.15&&lamp>0.&&dot(local,local)<100.){
+   // Trace from the receiver to a small flame inside the house.
+   vec3 flame=vec3(.66,.272,-.105);
+   vec3 to=flame-local;
+   vec2 aperture=local.yz+to.yz*(-local.x/to.x);
+   float w=.015+.061*sat(-local.x/to.x);
+   float light=1.-S(.445-w,.445+w,max(abs(aperture.y),abs(aperture.x-.035)));
+   float bar=abs(fract(aperture.y/.22+.5)-.5)*.22;
+   light*=mix(.25,1.,S(.004,.018+w,bar));
+   light*=mix(1.,.52,S(.17,.29,abs(aperture.y)));
+   float cosIn=max(.0,dot(n,normalize(to)));
+   vec3 flux=vec3(1.,.309,.061)*lamp;
+   c+=flux*base*light*(.15+cosIn)*14./(1.+dot(to,to));
+   c+=flux*exp(-2.38*length(local))*(.55+.56*base);
   }
+  if(pass==1){hdr=vec4(mat==2?vec3(.08,.07,.05)*day:c,atlas(p).z);return;}
+  if(mat!=2&&night<1.)c=gatherLight(p,n,base,c);
   float fog=1.-exp(-dist*(.0031+.0046*night)*exp(-max(0.,p.y)*.024));
   if((mat==1||mat==28)&&T<19.)c*=.21;
   vec3 haze=mix(vec3(.652,.368,.29),vec3(.31,.167,.29),1.-day);
@@ -411,6 +477,17 @@ void main(){
   c=mix(c,haze,fog);
   c+=vec3(1.,.32,.036)*exp(-9.*distance(-v,sun))*S(-.023,.041,sun.y)*S(1.4,32.,dist)*.53;
   if(mat==2)c=pond(p,v,dist);
+  if(lamp>0.&&local.x<.25&&local.x> -5.&&abs(local.z)<3.){
+   // Light suspended in the cone emerging from the open window.
+   float amount=0.;
+   for(int j=0;j<12;j++){
+    vec3 w=local+v*(float(j)+.5)*.31;
+    vec2 aperture=(w.yz*.66-w.x*vec2(.272,-.105))/(.66-w.x);
+    float cone=1.-S(.29,.5,max(abs(aperture.y),abs(aperture.x-.035)));
+    amount+=cone*S(0.,.33,-w.x)/(1.+dot(w,w));
+   }
+   c+=lamp*vec3(.036,.011,.002)*amount;
+  }
   c+=dust(-v,dist);
  }
  float coc=T>=19.&&T<31.?.042:mat>=41?.81:T>=9.&&T<19.?.83:T>=65.&&T<74.?.134:.0;

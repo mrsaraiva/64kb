@@ -83,9 +83,45 @@ with the load segments shown by `readelf -Wl Sertao/build/sertao`.
   Check the ridge caps against the sky.
 * At 3663, inspect the flying pollen and petal edges. The
   [contact filter](../Sertao/src/finish.frag) samples eight pairs of
-  opposing slopes and rejects large depth discontinuities. Its colour
-  bleed is limited to visible surfaces. Check the edges of the wings
+  opposing slopes and rejects large depth discontinuities. At this stage, colour
+  bleed was limited to visible surfaces. Check the edges of the wings
   for halos as the moth turns.
+
+### Third pass · Light beyond the frame
+
+Use `6ffdac5` for the previous player. The [new pass](../Sertao/README.md#light-beyond-the-frame)
+moves diffuse colour transfer out of the screen-space filter. The
+[Makefile](../Sertao/Makefile) removes comments and indentation from the
+embedded shader copies. The executable stays at 63,272 bytes. The extra
+GPU storage includes an RGBA16F colour and height texture with five mip
+levels plus a 32-bit depth buffer.
+
+For a controlled experiment, run `python3 lab/offscreen.py` from the root.
+It builds a temporary instrumented player and sets only the off-camera
+light-map colours to zero. It keeps height, the shadow map and camera
+geometry intact. Compare the result with the normal player on the same
+GPU. The test uses the full camera frustum before the black bars.
+
+| Frame | Pixels gaining at least 3 red levels out of 255 on the RTX 3090 |
+| ---: | ---: |
+| 321 | 176,862 |
+| 915 | 530,518 |
+| 1510 | 54,223 |
+| 2270 | 0 |
+| 3632 | 52 |
+| 4340 | 351,786 |
+
+These are output pixel differences after tonemapping, blur and bloom.
+They measure sensitivity to the off-camera data. They do not establish
+physical accuracy. The bud at 915 is the clearest test. Frame 2270 is
+the night control. The open flower mostly receives light from within
+the camera frustum.
+
+For a timing check, read raw frames 10 through 129 from each player's
+`video` mode after discarding the first ten. With one renderer running
+on the RTX 3090, throughput went from 131.1 to 89.2 fps at 720p and
+from 18.1 to 16.0 fps with `video 4k`. These single runs include CPU
+readback and pipe transfer. They exclude encoding and SDL presentation.
 
 ## Reproduce a comparison
 

@@ -62,8 +62,9 @@ documents the technique in Quixadá. The shader builds the rods and
 the earthen surface separately so the lattice shows through in patches.
 The blue-green shutters and door are an artistic choice. Streaks follow
 the wall vertically, while the eaves, frames and foot of the wall darken
-the plaster. The curtains move in the breeze. The warm pool below the
-window follows the lamp intensity and the spacing of the wooden bars.
+the plaster. The curtains move in the breeze. The shader traces a line
+from the yard toward the lamp. Where it crosses the window plane, the
+bars, opening and curtain edges determine how much light gets through.
 
 [Geometry](src/geometry.vert) uses a [shared elevation function](src/common.glsl)
 for the bed, banks and surrounding hills. Instanced grids form the domes,
@@ -86,17 +87,33 @@ the changing light at dusk. Fourteen shadow samples along each sunward
 ray estimate how much light reaches suspended dust.
 
 Five travelling waves and three expanding ripples perturb the reservoir
-normal. The water shader samples
-the bed for silt depth and traces the banks at twelve distances along the
-reflected direction. Distant hills use an approximate horizon.
+normal. Reflected rays sample nearby banks in the light map and fall back
+to the terrain height field beyond its bounds. Distant hills still use an
+approximate horizon.
 
 ![A hawkmoth feeding at the open mandacaru flower](docs/flower.jpg)
 
 The close-up switches to local coordinates for 54 petals and 183 stamens.
 The same depth pass casts shadows from the moth, wings and antennae.
 As the moth feeds, some pollen sticks to its head and some drifts away.
-The [finishing pass](src/finish.frag) estimates contact shading and colour
-bleed from pairs of nearby depth samples. It filters the HDR image for defocus,
+
+## Light beyond the frame
+
+After the shadow pass, the [renderer](src/gpu.asm) draws the scene into
+a 1024 × 1024 HDR texture from an oblique angle. Each texel records
+surface colour under direct and ambient light, plus height along the
+viewing axis. The main pass samples this field in 32 directions and
+distances to estimate diffuse light arriving from nearby surfaces.
+A midpoint height check reduces leakage through ridges and roof tiles.
+
+The field covers 44 metres across the landscape or 6 metres in the
+flower close-up. A single projection misses hidden layers, and the
+midpoint check can miss thin occluders. The three UHD shutter samples
+share the same field. It is rebuilt for every frame, including when
+exporting a single still.
+
+The [finishing pass](src/finish.frag) estimates contact shading from pairs
+of nearby depth samples. It filters the HDR image for defocus,
 bloom and grain, then adds the [title](src/lettering.glsl). UHD capture
 averages three samples per frame at different times and pixel offsets.
 

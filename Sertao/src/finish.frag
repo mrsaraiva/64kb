@@ -10,7 +10,6 @@ vec3 contact(vec3 c){
  float z=rangeAt(uv);
  if(z>42.)return c;
  float cavity=0.;
- vec3 bounce=vec3(0);
  float a=TAU*rnd(gl_FragCoord.xy);
  for(int i=0;i<8;i++){
   float r=.002+.023*sq(float(i)/7.);
@@ -22,12 +21,11 @@ vec3 contact(vec3 c){
    float dz=(z-rangeAt(q))/z;
    float w=1.-S(r*3.,r*9.,abs(dz));
    front+=w*dz*inversesqrt(dz*dz+r*r);
-   bounce+=w*sat(dz/r)*min(vec3(2.),textureLod(img,q,1.).rgb);
    d=-d;
   }
   cavity+=max(0.,front-.12);
  }
- return c*(1.-min(.52,.107*cavity))+.028*bounce*sqrt(max(c,vec3(0)));
+ return c*(1.-min(.52,.107*cavity));
 }
 vec3 film(vec3 c){return clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);}
 void main(){

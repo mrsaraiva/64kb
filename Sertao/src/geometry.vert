@@ -558,6 +558,7 @@ void main(){
  world=p;norm=n;shadow=lightPos(p);
  vec3 pt=project(p);
  if(pass==0)gl_Position=vec4(shadow,1.);
+ else if(pass==1)gl_Position=vec4(atlas(p)*vec3(1,1,-1)/spanGI,1.);
  else gl_Position=vec4(pt.xy,pt.z*.99998-.009,pt.z);
- if(pass!=0&&res.y>1280)gl_Position.xy+=gl_Position.w*vec2[](vec2(-.54,-.41),vec2(.54,-.27),vec2(0,.68))[tap]/vec2(res.yz);
+ if(pass==2&&res.y>1280)gl_Position.xy+=gl_Position.w*vec2[](vec2(-.54,-.41),vec2(.54,-.27),vec2(0,.68))[tap]/vec2(res.yz);
 }
