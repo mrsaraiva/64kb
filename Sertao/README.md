@@ -9,7 +9,7 @@ Outside, a mandacaru is about to flower.
 
 80 seconds · 4,800 frames · 60 fps · 48 kHz stereo · Linux x86-64
 
-**59,176 bytes** on both Fedora and Ubuntu 24.04. The
+**63,272 bytes** on both Fedora and Ubuntu 24.04. The
 stripped ELF includes the player, GLSL shaders, score, synthesizer and
 hand-drawn lettering. Everything in the film comes from code. The JPEGs
 here are stills from the 4K renderer and the player never reads them.
@@ -42,7 +42,7 @@ records the landscape and botanical references, shot list and byte budget.
 
 | Time | Shot |
 | --- | --- |
-| 00–09 s | The last reflection between the banks. |
+| 00–09 s | Nine birds cross the last light over the reservoir. |
 | 09–19 s | From the wire fence to the closed bud. |
 | 19–31 s | A lamp beneath the clay tiles. |
 | 31–45 s | Stars wheel behind the thorn trees. |
@@ -62,12 +62,18 @@ documents the technique in Quixadá. The shader builds the rods and
 the earthen surface separately so the lattice shows through in patches.
 The blue-green shutters and door are an artistic choice. Streaks follow
 the wall vertically, while the eaves, frames and foot of the wall darken
-the plaster. The warm pool below the window follows the lamp intensity.
+the plaster. The curtains move in the breeze. The warm pool below the
+window follows the lamp intensity and the spacing of the wooden bars.
 
 [Geometry](src/geometry.vert) uses a [shared elevation function](src/common.glsl)
 for the bed, banks and surrounding hills. Instanced grids form the domes,
 roof tiles, branching scrub, bent wire, ribbed cactus arms and spine
-clusters. The opening camera move reverses at dawn. The water stays at
+clusters. Smaller branches sprout along their parent's curve and sway
+with it. Macambira leaves curl back toward the soil as they age. The
+footpath uses one distance function to place both the bare earth and the
+plants along its edges.
+
+The opening camera move reverses at dawn. The water stays at
 the same elevation throughout.
 
 ![The Milky Way over the fence](docs/stars.jpg)
@@ -76,8 +82,11 @@ The sun and moon follow interpolated direction keys calculated for
 October 4–5, 2026 near 4.97° S, 39.02° W. The sky is an artistic time-lapse.
 The [fragment shader](src/shade.frag) rotates seeded stars and a band of
 dust around the celestial axis. Six samples through a cloud layer approximate
-the changing light at dusk.
-Five travelling waves perturb the reservoir normal. The water shader samples
+the changing light at dusk. Fourteen shadow samples along each sunward
+ray estimate how much light reaches suspended dust.
+
+Five travelling waves and three expanding ripples perturb the reservoir
+normal. The water shader samples
 the bed for silt depth and traces the banks at twelve distances along the
 reflected direction. Distant hills use an approximate horizon.
 
@@ -85,7 +94,9 @@ reflected direction. Distant hills use an approximate horizon.
 
 The close-up switches to local coordinates for 54 petals and 183 stamens.
 The same depth pass casts shadows from the moth, wings and antennae.
-The [finishing pass](src/finish.frag) filters the HDR image for defocus,
+As the moth feeds, some pollen sticks to its head and some drifts away.
+The [finishing pass](src/finish.frag) estimates contact shading and colour
+bleed from pairs of nearby depth samples. It filters the HDR image for defocus,
 bloom and grain, then adds the [title](src/lettering.glsl). UHD capture
 averages three samples per frame at different times and pixel offsets.
 

@@ -1,4 +1,5 @@
 in vec3 world,norm,shadow;
+flat in vec3 lampEye;
 in vec2 uv;
 flat in vec3 eye,sun,moon,L;
 flat in float focus,seed;
@@ -103,7 +104,7 @@ vec3 relief(vec3 p,vec3 n,float h){
 vec3 pond(vec3 p,vec3 v,float dist){
  vec2 x=p.xz;
  float depth=max(0.,-elev(x));
- float wind=.46+.62*ns(x*.41+vec2(.21*T,0));
+ float wind=(.34+.81*ns(x*.41+vec2(.21*T,0)))*(.22+.78*S(.01,.14,depth));
  vec2 slope=vec2(0);
  for(int i=0;i<5;i++){
   float j=float(i);
@@ -111,6 +112,14 @@ vec3 pond(vec3 p,vec3 v,float dist){
   float k=6.*exp2(j);
   float phase=dot(d,x)*k+sqrt(9.81*k)*T+3.*ns(x*.81+j);
   slope+=d*cos(phase)*(.014+.002*j)*(1.-S(46.,128.,k*dist/13.));
+ }
+ // Small expanding wave packets interrupt the wind pattern.
+ for(int i=0;i<3;i++){
+  vec2 delta=x-vec2(-12.-2.1*i,1.6*sin(4.*i+.8));
+  float t=mod(T+i*1.9,5.);
+  float radius=length(delta);
+  float phase=radius-.58*t;
+  slope+=delta/max(.01,radius)*.039*sin(43.*phase)*exp(-sq(phase*4.)-t*.71)*S(0.,.34,t)*(1.-S(3.,4.9,t));
  }
  vec3 n=normalize(vec3(slope.x*wind,1.,slope.y*wind));
  vec3 ray=reflect(-v,n);
@@ -129,6 +138,24 @@ vec3 pond(vec3 p,vec3 v,float dist){
  float glint=exp(-sq((ray.z-sun.z)*53.)-sq((ray.y-sun.y)*23.));
  return c+vec3(2.,.96,.19)*glint*sat(dot(ray,sun))*S(.021,.07,sun.y)*clear;
 }
+// Shadowed dust, sampled along the first metres of each sunward ray.
+vec3 dust(vec3 d,float dist){
+ float beam=S(-.018,.057,sun.y)*S(.71,.99,dot(d,sun));
+ if(beam<.002)return vec3(0);
+ vec3 x=normalize(cross(L,vec3(0,1,0)));
+ vec3 delta=vec3(dot(d,x),dot(d,cross(L,x)),-dot(d,L)*.45)/14.;
+ float extent=min(16.,dist),sum=0.;
+ float jitter=rnd(gl_FragCoord.xy);
+ for(int i=0;i<14;i++){
+  float t=extent*(float(i)+jitter)/14.;
+  vec3 q=lampEye+t*delta;
+  vec3 w=eye+d*t;
+  float light=max(abs(q.x),abs(q.y))>.99?1.:texture(shade,.5+.5*q);
+  float g=ns(w.xz*.42+w.y*.7+vec2(T*.18,0));
+  sum+=light*sq(g)*exp(-.97*max(0.,w.y-1.1));
+ }
+ return vec3(1.,.51,.19)*(beam*sum*extent*.00113);
+}
 void main(){
  if(pass==0)return;
  vec3 p=world;
@@ -140,7 +167,7 @@ void main(){
    float leaves=fb(x*vec2(4.,2.)+veil*1.9);
    vec3 c=mix(vec3(.001,.004,.009),vec3(.009,.039,.058),S(.22,.81,veil));
    hdr=vec4(c*(.36+leaves)+vec3(.033,.027,.009)*S(.48,.8,leaves),2);
-  }else hdr=vec4(sky(q),T>=9.&&T<19.?1.:0.);
+  }else hdr=vec4(sky(q)+dust(q,16.),T>=9.&&T<19.?1.:0.);
   return;
  }
  vec3 v=normalize(eye-p),n=length(norm)>.01?normalize(norm):normalize(cross(dFdx(p),dFdy(p)));
@@ -197,6 +224,12 @@ void main(){
   if(mat==41){
    float thin=S(.012,.181,abs(uv.x));
    float trans=.14+.18*thin+.074*sin(seed);
+   float line=uv.x/(.09+sin(PI*uv.y));
+   float midrib=exp(-abs(line)*98.);
+   float fibre=fb(vec2(line*143.,uv.y*4.));
+   base*=.79+.36*fibre+.14*midrib;
+   c*=.75+.39*fibre+.19*midrib;
+   c+=vec3(.12,.088,.051)*pow(sat(dot(-v,L)),4.)*(1.-occ)*uv.y;
    float light=.4+.6*S(.31,.95,uv.y)+.096*cos(seed);
    c=c*light+base*vec3(.52,.51,.495)*trans;
    c*=1.-.18*exp(-sq((p.x+1.17)*7.)-sq((p.y-.5)*7.));
@@ -232,6 +265,8 @@ void main(){
    vec2 wall=max(abs(m-vec2(16.,1.85))-vec2(2.74,4.),0.);
    base*=1.-.77*exp(-length(wall)*2.6);
    f=dot(n,L);
+   float worn=1.-S(.25,.74,path(m)+.24*(b-.5));
+   base=mix(base,vec3(.74,.39,.162)*(.64+.81*b),.71*worn);
    ao=.49+.56*g;
   }
   if(mat==1){
@@ -260,7 +295,11 @@ void main(){
    float wax=fb(m*vec2(58.,12.));
    base*=.51+.69*wax+.25*ns(m*221.);
    base+=vec3(.18,.097,.027)*S(.62,.83,wax)*(.34+.66*ns(m*59.));
-   n=relief(p,n,.0019*wax);
+   float scar=fb(m*vec2(24.,15.)+.33*wax);
+   float cork=S(.676,.79,scar+.1*(1.-S(1.1,1.9,p.y)));
+   base=mix(base,vec3(.31,.173,.078)*(.23+wax),cork);
+   base*=.72+.39*S(.1,.36,cell);
+   n=relief(p,n,.0019*wax+.0017*cork);
   }
   if(mat==11){
    float grain=fb(vec2(uv.x*32.,p.y*2.4));
@@ -308,6 +347,14 @@ void main(){
   if(mat==39)base*=.91+.31*sin(uv.y*31.+seed);
   if(mat==24||mat==9)base=vec3(.29,.204,.056)*(.42+.84*seed2);
   if(mat>=5&&mat<=8)base*=.4+.93*ns(uv*vec2(13.,3.));
+  if(mat==40){
+   float age=mod(seed,27.)/27.;
+   float dry=S(.56,.96,age+.36*uv.y+.14*ns(m*29.));
+   base=mix(vec3(.147,.207,.104),vec3(.471,.233,.057),dry);
+   base*=.57+.46*uv.x+.22*seed2+.22*ns(m*93.);
+   base+=vec3(.3,.23,.11)*S(.88,1.,uv.x);
+   ao=.15+.85*S(.04,.7,uv.y);
+  }
   if(mat==28)base=vec3(.034,.022,.019);
   if(mat==31)base=rock(m*35.)*.81;
   if(mat==33||mat==20)base=vec3(.76,.6,.31);
@@ -324,10 +371,16 @@ void main(){
   vec3 direct=mix(vec3(1.9,.36,.068),vec3(2.4,1.49,.79),S(.0,.14,sun.y))*S(-.017,.032,sun.y);
   ambient=mix(ambient,vec3(.009,.017,.029)*(side+.22+rise),night);
   direct+=vec3(.09,.141,.242)*night*rise*(1.-S(-.16,-.12,sun.y));
-  float wrap=mat==1?.086:mat==4||mat==25||mat==21?.55:.012;
+  float wrap=mat==1?.086:mat==4||mat==25||mat==21||mat==40?.55:.012;
+  // Warm earth bounce and cold open sky.
+  ambient+=vec3(.14,.058,.018)*(1.-side)*day*(.32+.68*occ);
   c=base*(ambient*ao+direct*occ*(max(.0,f)+wrap*abs(f)));
   c+=direct*occ*(.058*spec+rim*.039);
   if(mat==26)c=vec3(.82,.52,.146)*(.25+occ)*day;
+  if(mat==10||mat==33||mat==20){
+   float back=pow(sat(dot(sun,-v)),6.);
+   c+=vec3(.93,.48,.12)*occ*back*day*(mat==10?.32*rim:.79);
+  }
   float lamp=S(22.,22.31,T)*(1.-S(70.,70.23,T));
   vec3 local=p-vec3(13.18,2.48,-.61);
   lamp*=.965+.026*sin(11.*T)+.069*ns(vec2(6.*T,2.));
@@ -338,12 +391,16 @@ void main(){
   if(mat==16&&seed==0.){
    float edge=1.-S(.31,.47,max(abs(local.z),abs(local.y-.035)));
    float glow=exp(-4.8*length(local.yz+vec2(.19,.13)));
+   float drape=abs(local.z)+.104*sq(local.y)-.033*sin(9.*local.y+.64*sin(T*2.));
+   float folds=.36+.18*sin(drape*81.+2.*local.y);
+   edge*=mix(1.,folds,S(.19,.23,drape));
    c+=lamp*edge*(vec3(.59,.104,.012)+vec3(4.,1.57,.24)*glow)*(.71+.32*ns(p.yz*4.));
   }
   if(local.x<.15){
    c+=vec3(.92,.196,.032)*lamp*exp(-2.3*length(local));
    float pool=abs(local.z+.19*local.x)/(.4-.29*local.x);
-   c+=vec3(.52,.116,.017)*lamp*(1.-S(.52,1.27,pool))*exp(-.37*abs(local.x))*S(.32,1.16,-local.x)*sat(n.y);
+   float bar=abs(fract((local.z+.19*local.x)/(.22-.14*local.x)+.5)-.5);
+   c+=vec3(.57,.136,.029)*(.36+.64*S(.01,.24,bar))*lamp*(1.-S(.52,1.27,pool))*exp(-.37*abs(local.x))*S(.32,1.16,-local.x)*sat(n.y);
   }
   float fog=1.-exp(-dist*(.0031+.0046*night)*exp(-max(0.,p.y)*.024));
   if((mat==1||mat==28)&&T<19.)c*=.21;
@@ -354,6 +411,7 @@ void main(){
   c=mix(c,haze,fog);
   c+=vec3(1.,.32,.036)*exp(-9.*distance(-v,sun))*S(-.023,.041,sun.y)*S(1.4,32.,dist)*.53;
   if(mat==2)c=pond(p,v,dist);
+  c+=dust(-v,dist);
  }
  float coc=T>=19.&&T<31.?.042:mat>=41?.81:T>=9.&&T<19.?.83:T>=65.&&T<74.?.134:.0;
  hdr=vec4(c,coc*(dist-focus)/dist);

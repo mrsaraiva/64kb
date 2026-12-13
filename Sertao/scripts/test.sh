@@ -12,7 +12,7 @@ for invalid in -1 4800 12x; do
 done
 build/sertao audio > "$tmp/score"
 build/sertao music > "$tmp/instrumental"
-for frame in 120 915 1310 1510 2270 2910 3632 4260 4670 4799; do
+for frame in 120 321 915 1310 1510 2270 2910 3632 4260 4670 4799; do
     build/sertao "$frame" > "$tmp/$frame"
 done
 build/sertao 4670 4k > "$tmp/title"
@@ -63,6 +63,12 @@ assert max(lamp) > 205
 assert mean(moth) > mean(closed)
 assert len(set(title[::53])) > 100
 assert len(set(bud[::53])) > 80
+# Flock silhouettes above the sun. The clear sky here was uniformly bright.
+flock = red(321)
+dark = sum(value < 148 for row in range(180, 310)
+           for value in flock[row*1280+420:row*1280+680])
+assert 25 < dark < 1000, dark
+
 # Inspect the window itself. A moving camera also changes the full image.
 def patch(channel, x, y, w, h):
     return mean(b"".join(channel[r*1280+x:r*1280+x+w] for r in range(y, y+h)))

@@ -66,6 +66,27 @@ The comparison was captured on a GeForce RTX 3090. Camera keys and music
 are unchanged. The original and revised raw stereo exports matched byte
 for byte.
 
+### Second pass · Vereda
+
+Use `74bddcb` as the baseline in the commands below. At 63,272 bytes the
+player grew by one 4,096-byte page on Fedora and Ubuntu 24.04. The file
+has 2,264 bytes left under the limit. Linker alignment means adding a
+single feature can consume a whole page. Compare the actual file size
+with the load segments shown by `readelf -Wl Sertao/build/sertao`.
+
+* At frame 321, inspect the flock above the sun. Compare with 120 to
+  check the reflection. The [dust shader](../Sertao/src/shade.frag)
+  integrates shadow visibility over at most 16 metres. Too much scattering
+  washes out the water before it improves the distant ridges.
+* At 1510, trace the path to the door. Grass and stones are excluded by
+  their roots so the path does not cut through individual blades.
+  Check the ridge caps against the sky.
+* At 3663, inspect the flying pollen and petal edges. The
+  [contact filter](../Sertao/src/finish.frag) samples eight pairs of
+  opposing slopes and rejects large depth discontinuities. Its colour
+  bleed is limited to visible surfaces. Check the edges of the wings
+  for halos as the moth turns.
+
 ## Reproduce a comparison
 
 Run from the collection root with Python 3, Pillow and the demo build

@@ -26,3 +26,8 @@ float elev(vec2 q){
  float far=S(1.5,3.,d);
  return mix(bed+.14*ns(q*.43)+.18*ns(q*1.25)+far*(.93*ns(q*.14)+.63*sin(q.y*.43)+.46*sin(q.x*.27)),.93+.05*ns(q),1.-S(4.6,8.,length(q-vec2(15,1.85))));
 }
+
+float path(vec2 q){
+ float d=13.2-q.x;
+ return abs(q.y-1.85+.39*d+.56*sin(.59*d))+.12*ns(3.*q)+max(0.,abs(d-5.9)-6.);
+}

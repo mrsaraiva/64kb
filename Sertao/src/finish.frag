@@ -1,12 +1,40 @@
 in vec2 uv;
 layout(binding=1)uniform sampler2D img;
+layout(binding=2)uniform sampler2D depth;
 out vec4 rgb;
+float rangeAt(vec2 q){
+ return .0045/max(.99999-textureLod(depth,q,0).r,.000001);
+}
+// Opposite slopes cancel on a plane. Reject large depth jumps at silhouettes.
+vec3 contact(vec3 c){
+ float z=rangeAt(uv);
+ if(z>42.)return c;
+ float cavity=0.;
+ vec3 bounce=vec3(0);
+ float a=TAU*rnd(gl_FragCoord.xy);
+ for(int i=0;i<8;i++){
+  float r=.002+.023*sq(float(i)/7.);
+  vec2 d=r*vec2(.5625*cos(a),sin(a));
+  a+=2.4;
+  float front=0.;
+  for(int j=0;j<2;j++){
+   vec2 q=uv+d;
+   float dz=(z-rangeAt(q))/z;
+   float w=1.-S(r*3.,r*9.,abs(dz));
+   front+=w*dz*inversesqrt(dz*dz+r*r);
+   bounce+=w*sat(dz/r)*min(vec3(2.),textureLod(img,q,1.).rgb);
+   d=-d;
+  }
+  cavity+=max(0.,front-.12);
+ }
+ return c*(1.-min(.52,.107*cavity))+.028*bounce*sqrt(max(c,vec3(0)));
+}
 vec3 film(vec3 c){return clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);}
 void main(){
  vec2 p=uv-.5;
  vec4 s=textureLod(img,uv,0);
  float blur=S(.057,.35,abs(s.a));
- vec3 c=s.rgb;
+ vec3 c=contact(s.rgb);
  float scale=float(res.y)/1280.;
  if(blur>.005){
   vec3 sum=vec3(0);

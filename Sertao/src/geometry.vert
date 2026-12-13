@@ -4,6 +4,7 @@ flat out vec3 eye,sun,moon,L;
 flat out float focus,seed;
 flat out int mat;
 out vec3 shadow;
+flat out vec3 lampEye;
 
 const vec3 X=vec3(1,0,0),Y=vec3(0,1,0),Z=vec3(0,0,1);
 vec3 p,n,F,R,U,aim,origin;
@@ -96,6 +97,11 @@ void oval(vec3 q,vec3 w){
  vec3 d=vec3(cos(a)*sin(b),cos(b),sin(a)*sin(b));
  n=normalize(d/w);p=q+d*w;
 }
+// Evaluate child roots on the parent's curved centreline.
+vec3 wood(vec3 start,vec3 end,float t,float id){
+ vec3 d=end-start;
+ return start+t*d+length(d)*sin(PI*t)*(.24*rand3(id+4.)+.083*rand3(id+9.)*sin(9.*t));
+}
 void leaf(vec3 base,float h){
  vec3 d=polar(seed*2.4+.38*sin(T*1.7+seed));
  vec3 side=cross(d,Y);
@@ -116,7 +122,7 @@ void main(){
  v=float(cell/mesh.y+(c>>1))/mesh.z;
  a=u*TAU;b=v*PI;
  mat=k;seed=float(i);uv=vec2(u,v);n=vec3(0);p=vec3(0);
- camera();
+ camera();lampEye=lightPos(eye);
  if(k==80){
   vec2 m=uv*2.-1.;
   gl_Position=vec4(m,.999999,1.);
@@ -230,7 +236,16 @@ void main(){
   }
  }else if(k==58){
   vec3 q=rand3(float(i)*3.034)*vec3(8.,4.1,6.);
-  oval(q+vec3(.62*sin(seed+T*.7),.151*T-8.,0),vec3(.003));
+  if(i<138){
+   float t=T-59.65-2.39*r(.3);
+   if(t<0.||t>1.8){hide();return;}
+   vec3 drift=rand3(seed);
+   vec3 dust=vec3(-1.46,.48,1.28)+.49*drift;
+   dust+=t*(drift*.52+vec3(-.34,.21-.33*t,.12));
+   dust.y+=.051*sin(10.*t+seed);
+   oval(dust,vec3(.0055*max(.001,sin(PI*t/1.8))));
+   mat=57;
+  }else oval(q+vec3(.62*sin(seed+T*.7),.151*T-8.,0),vec3(.003));
  }else if(k==59){
   vec3 q=rand3(float(i)*1.345)*vec3(13.,5.,1.);
   oval(q-Z*(2.+r(1.5)*5.),vec3(.009+.064*sq(r(.27))));
@@ -268,13 +283,13 @@ void main(){
   if(k==25)q=q*.178+vec2(.93,.18);
   q+=rand3(seed*1.61).xz*.44;
   vec3 o=land(q);
-  if(o.y<.49){hide();return;}
+  if(o.y<.49||path(q)<.41){hide();return;}
   float h=.066+.43*sq(r(.82));
   vec3 lean=rand3(seed)*1.3+X*sin(2.1*T+q.x+q.y)*.14;
   rod(o-.057*Y,o+h*(Y+lean),.009,.0002);
   p+=h*sin(v*PI)*(.15*Y-.29*lean);
  }else if(k<=9){
-  int j=k==5?i:k==6?i/9:k==7?i/81:k==8?i/162:i*7/162;
+  int j=k==5?i:k==6?i/9:k==7?i/81:k==8?i/162:i/4*5/162;
   float m=float(j);
   vec2 q=rand3(m*1.41).xz*vec2(68,53);
   if(j<5)q=vec2[](vec2(-4.,-3.6),vec2(2.,7.),vec2(-2.,4.6),vec2(12.,-3.),vec2(8.,8.))[j];
@@ -285,23 +300,72 @@ void main(){
   vec3 end=root+h*(.31*Y+.32*rand3(m));
   vec3 prev=root-.18*Y;
   float rad=.024;
-  int branch=k==9?i*7:i;
+  int branch=k==9?i/4*5:i;
+  float id=m;
   for(int l=0;l<4;l++){
    if(l==k-5||l==3)break;
    int t=k>=8?branch/2:i;
    if(l==0&&k>6)t/=9;
    float f=float(l==2?branch:t)+l*21.;
-   prev=mix(prev,end,.51+.48*hash(f+.11));
+   prev=wood(prev,end,.39+.58*hash(f+.11),id);
+   id=f;
    vec3 d=normalize(end-prev);
-   end=prev+h*(.34-.061*l)*normalize(.71*d+rand3(f*3.14)*1.71+.12*Y);
+   end=prev+h*(.34-.061*l)*normalize(.71*d+rand3(f*3.14)*1.71+.07*Y);
    rad*=.412;
   }
-  if(k==9)leaf(end,.04+.085*r(.787));
+  if(k==9)leaf(wood(prev,end,1.-.085*float(i%4),id),.037+.064*r(.787));
   else{
-   rod(prev,end,h*rad,h*rad*.48);
-   // Preserve the straight lower half where child branches attach.
-   p+=h*rad*1.53*rand3(seed+7.)*sin(PI*v*2.)*(1.-S(.36,.55,v));
+   n=basis(prev,end,a);
+   p=wood(prev,end,v,id)+n*h*rad*mix(1.14,k==8?.06:.47,v);
   }
+  float wind=sin(1.91*T+root.x+.7*root.z);
+  p.x+=.013*wind*sq(p.y-root.y);
+ }else if(k==62){
+  // A small flock crosses the distant ridge, alternating flaps and glides.
+  int j=i/5;
+  float t=T-4.6;
+  if(T>=9.){hide();return;}
+  float m=float(j);
+  vec3 d=normalize(vec3(.46,.07,1.)),side=cross(Y,d);
+  vec3 o=vec3(-32,8.9,0)+d*(8.8*t-.87*m)+rand3(m*5.77)*vec3(8,2.7,4);
+  o.y+=.6*sin(1.46*t+.71*m);
+  float phase=T*(28.+4.*hash(m)) + m*3.2;
+  float amp=S(-.53,.2,sin(3.8*t+m));
+  if(i%5==0)oval(o,vec3(.062,.057,.185));
+  else if(i%5==3)oval(o+d*.154+Y*.032,vec3(.048,.047,.061));
+  else if(i%5==4)p=o-d*(.09+.205*v)+side*(u-.5)*(.067+.13*v)-Y*.038*v;
+  else{
+   float g=.23+amp*.93*sin(phase-.87*v)+.22*sin(m+2.*t)*(i%5==1?1.:-1.);
+   p=o+.43*v*(Y*sin(g)+side*cos(g)*(i%5==1?1.:-1.));
+   p+=d*((u-.5)*.19*(1.-pow(v,3.))-.126*v*v+.044*sin(v*PI));
+  }
+  mat=28;
+ }else if(k==60){
+  // Clay ridge caps and the uneven lime bedding beneath.
+  float z=-2.56+.359*i+.406*v;
+  p=vec3(16.+.15*cos(a*.5),4.84+.142*sin(a*.5)+.03*v+.027*r(1.)+.019*sin(3.*z),z);
+  mat=17;
+ }else if(k==61){
+  // Timber battens and iron straps on the split door.
+  float z=i<4?1.85:1.52;
+  wall(vec3(13.148,1.16+.371*(i%4)+.41*float(i%4>1),z),vec3(.026,.073,i<4?.443:.155),1.);
+  mat=i<4?18:28;
+ }else if(k==40){
+  // Macambira rosettes. Outer leaves curl back toward the soil.
+  float j=float(i/27);
+  vec2 q=rand3(j*7.14+.3).xz*vec2(39,29);
+  if(j<5.)q=vec2[](vec2(-3.68,-1.74),vec2(-5.,2.59),vec2(9.,-1.98),vec2(10.8,4.4),vec2(6.,-3.2))[int(j)];
+  vec3 root=land(q);
+  if(root.y<.56||path(q)<.83||length(q)<2.7||abs(q.y-1.85)<2.&&q.x>7.){hide();return;}
+  float h=.27+.59*hash(j+.84),age=float(i%27)/27.;
+  float g=seed*2.4+r(1.)*.29;
+  vec3 d=polar(g);
+  float w=(u-.5)*(.079+.058*age)*(1.-pow(v,1.71));
+  float bend=age*1.38+.14*r(.2);
+  p=root+h*(d*(.026+v*sin(bend)*(.65+.38*v))+cross(d,Y)*w+
+   Y*(v*(1.06-.42*age)-bend*.49*v*v+.51*abs(w)-.06+.025*sin(8.*v+seed)));
+  p.y+=.023*v*v*sin(2.1*T+q.x);
+  uv.x=abs(2.*u-1.);
  }else if(k==10||k==20){
   int j=k==20?0:i/7,t=k==20?0:i%7;
   vec3 o=j==0?land(cactus.xz):land(vec2[](vec2(0),vec2(5,5),vec2(11,-4),vec2(-12,-11),vec2(-2,6),vec2(16,8),vec2(-9,9),vec2(3,-7),vec2(7,6))[j]);
@@ -415,7 +479,7 @@ void main(){
   // Extra dry seed heads
   vec2 q=rand3(float(i/18)+29.).xz*vec2(22,14);
   vec3 o=land(q);
-  if(o.y<.58||length(q-eye.xz)<1.16){hide();return;}
+  if(o.y<.58||path(q)<.51||length(q)<1.5){hide();return;}
   vec3 d=rand3(seed);
   vec3 tip=o+vec3(d.x,.55+d.y*.6,d.z)*(.45+.41*r(2.))+X*sin(2.31*T+q.x)*.048;
   if(k==29){
@@ -440,7 +504,7 @@ void main(){
   // Lichen-grey stones at the roots of the scrub
   vec2 q=rand3(float(i/4)*1.16).xz*vec2(58,42)+rand3(seed*2.13).xz*.8;
   vec3 o=land(q);
-  if(o.y<.1||length(q-vec2(16,2))<5.4){hide();return;}
+  if(o.y<.1||path(q)<.47||length(q-vec2(16,2))<5.4){hide();return;}
   float d=.032+.29*pow(r(.08),3.);
   oval(o,vec3(d,d*.58,d*.68));
   p.y+=.26*d*sin(a*3.)*sin(b);n=vec3(0);
@@ -454,7 +518,7 @@ void main(){
   int t=j/224+1;
   vec3 arm=polar(2.4*t+(t==5?.97:.0));
   float h=1.52+.55*sin(float(t)*3.83);
-  vec3 q=land(cactus.xz)+arm*(.31+.043*t)+Y*(.62+t*.223+.72*h*f)+polar(g)*.102;
+  vec3 q=land(cactus.xz)+arm*(.31+.043*t)+Y*(.62+t*.223+.72*h*f)+polar(g)*.102*sqrt(1.-.998*pow(.25+.72*f,24.));
   rod(q,q+normalize(polar(g)+rand3(seed)*1.51)*(.013+.036*r(.13)),.0013,.0001);
  }else if(k==36||k==37){
   // Slender rods emerge where the earthen coat thins.
@@ -486,6 +550,11 @@ void main(){
   p+=.003*(R*(u-.5)+U*(v-.5));
  }else{hide();return;}
 
+ if(k==10||k==20||k==33){
+  vec3 d=p-vec3(cactus.x,0,cactus.z);
+  float h=p.y-bud.y;
+  p.xz+=.021*sin(vec2(4.2,3.1)*h)+.076*h*d.xz*exp(-dot(d.xz,d.xz));
+ }
  world=p;norm=n;shadow=lightPos(p);
  vec3 pt=project(p);
  if(pass==0)gl_Position=vec4(shadow,1.);
