@@ -1,6 +1,6 @@
 # 64kb · Demo plans
 
-The [collection](README.md) includes the first eight demos and AQUARELA.
+The [collection](README.md) includes the first ten demos.
 The [pixel art series](#pixel-art-series) keeps its planned numbering across three console generations.
 Each Linux x86-64 executable has its own 65,536-byte ceiling.
 The six plans below follow PERIHELION and retain their original design targets.
@@ -274,7 +274,7 @@ two versions of the living room.
 | ID | Demo | Era | Length | Status |
 | --- | --- | --- | ---: | --- |
 | 08 | [The Last Lighthouse](LastLighthouse/) | NES | 64 s | Built |
-| 09 | Pocket Universe | Master System | 48 s | Planned |
+| 09 | [Pocket Universe](PocketUniverse/) | Master System | 48 s | Built |
 | 10 | [Aquarela](Aquarela/) | SNES | 96 s | Built |
 | 11 | After Hours | Neo Geo | 80 s | Planned |
 | 12 | Redline | Mega Drive | 72 s | Planned |
@@ -296,6 +296,8 @@ and a dither pattern that discloses the boats progressively. Two pulse
 voices, a triangle bass and a noise channel carry both score and storm.
 
 ### 09 · POCKET UNIVERSE
+
+**Built** · [Player, film notes and source](PocketUniverse/) · 34,528 bytes.
 
 A child looks into a raindrop. An ocean, microorganisms, cities, planets
 and galaxies pass through the frame. Deep inside the last galaxy a child

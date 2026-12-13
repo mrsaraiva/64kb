@@ -99,6 +99,17 @@ art. Contains lightning flashes.
 
 [Build and run](LastLighthouse/#build-and-play) · [Explore the source](LastLighthouse/src/)
 
+## 09 · [POCKET UNIVERSE](PocketUniverse/)
+
+[![A tiny ocean inside a raindrop](PocketUniverse/docs/drop.png)](PocketUniverse/)
+
+**34,528 bytes** · 48 seconds · x86-64 assembly and GLSL · Linux
+
+Dive into a raindrop and pass through six worlds. Each descent adds a
+voice to the same melody. Follow the spiral galaxy back to the garden.
+
+[Build and run](PocketUniverse/#build-and-play) · [Explore the source](PocketUniverse/src/)
+
 ## 10 · [AQUARELA](Aquarela/)
 
 [![A kite over the rooftops of Rio](Aquarela/docs/rio.png)](Aquarela/)
