@@ -9,7 +9,7 @@ Outside, a mandacaru is about to flower.
 
 80 seconds · 4,800 frames · 60 fps · 48 kHz stereo · Linux x86-64
 
-**55,080 bytes** on Fedora and **59,176 bytes** on Ubuntu 24.04. The
+**59,176 bytes** on both Fedora and Ubuntu 24.04. The
 stripped ELF includes the player, GLSL shaders, score, synthesizer and
 hand-drawn lettering. Everything in the film comes from code. The JPEGs
 here are stills from the 4K renderer and the player never reads them.
@@ -60,9 +60,11 @@ guided the low eaves, curved tiles and traces of whitewash.
 [Diário do Nordeste](https://diariodonordeste.verdesmares.com.br/regiao/casas-de-taipa-formam-arquitetura-do-sertao-1.207822)
 documents the technique in Quixadá. The shader builds the rods and
 the earthen surface separately so the lattice shows through in patches.
-The blue-green shutters and door are an artistic choice.
+The blue-green shutters and door are an artistic choice. Streaks follow
+the wall vertically, while the eaves, frames and foot of the wall darken
+the plaster. The warm pool below the window follows the lamp intensity.
 
-[Geometry](src/geometry.vert) starts from a single elevation function
+[Geometry](src/geometry.vert) uses a [shared elevation function](src/common.glsl)
 for the bed, banks and surrounding hills. Instanced grids form the domes,
 roof tiles, branching scrub, bent wire, ribbed cactus arms and spine
 clusters. The opening camera move reverses at dawn. The water stays at
@@ -73,8 +75,11 @@ the same elevation throughout.
 The sun and moon follow interpolated direction keys calculated for
 October 4–5, 2026 near 4.97° S, 39.02° W. The sky is an artistic time-lapse.
 The [fragment shader](src/shade.frag) rotates seeded stars and a band of
-dust around the celestial axis. The reservoir samples that sky through
-a rippled surface, with an approximate horizon for the reflected hills.
+dust around the celestial axis. Six samples through a cloud layer approximate
+the changing light at dusk.
+Five travelling waves perturb the reservoir normal. The water shader samples
+the bed for silt depth and traces the banks at twelve distances along the
+reflected direction. Distant hills use an approximate horizon.
 
 ![A hawkmoth feeding at the open mandacaru flower](docs/flower.jpg)
 

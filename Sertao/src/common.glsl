@@ -18,3 +18,11 @@ float ns(vec2 p){
  return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+1.),f.x),f.y);
 }
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float elev(vec2 q){
+ float d=length((q+vec2(16,0))*vec2(.081,.132));
+ // A shallow inlet and two rocky spits interrupt the retreating waterline.
+ d+=(1.-S(.86,1.38,d))*(.38*(ns(q*.246+5.)-.5)+.19*(ns(q*.7)-.5)+.091*sin(q.x*1.13+.53*q.y));
+ float bed=-.34+1.27*S(.46,1.23,d+.037*sin(2.*q.y)+.048*sin(q.x+q.y));
+ float far=S(1.5,3.,d);
+ return mix(bed+.14*ns(q*.43)+.18*ns(q*1.25)+far*(.93*ns(q*.14)+.63*sin(q.y*.43)+.46*sin(q.x*.27)),.93+.05*ns(q),1.-S(4.6,8.,length(q-vec2(15,1.85))));
+}

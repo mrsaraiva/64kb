@@ -56,12 +56,31 @@ vec3 sky(vec3 q){
  vec2 plane=q.xz/(h+.045);
  float t=min(31.,T)*.012+max(0.,T-65.)*.014;
  vec2 s=plane*.37+vec2(8.+t,3.);
- float g=fb(s);
- float a=fb(s*3.9+g*1.26);
- float cl=S(.415,.652,g*.63+.37*a)*S(.012,.154,h);
- float edge=(1.-S(.405,.581,g))*.68+.26*a;
- vec3 lit=mix(vec3(.061,.047,.096),vec3(2.53,.71,.15),edge*warm);
- c=mix(c,lit*(.7+phase),cl);
+ float cl=0.;
+ if(night<1.&&h>.008){
+  // A high veil above a thin layer sampled from its base upward.
+  float veil=fb(s*vec2(2.8,10.)+.64*fb(s+4.));
+  c=mix(c,vec3(1.,.63,.41)*(.23+warm),.35*S(.42,.78,veil));
+  vec3 scatter=vec3(0);
+  for(int i=0;i<6;i++){
+   float z=float(i)/5.;
+   vec2 x=s+plane*z*.076+vec2(z*.084,0.);
+   float g=fb(x);
+   float a=fb(x*4.4+1.39*g);
+   float rho=.63*g+.37*a-.078*sq(z*2.-1.);
+   float opacity=.58*S(.395,.635,rho)*S(.012,.175,h);
+   float shade=fb(x+sun.xz*(.16-.115*z));
+   float light=exp(-max(0.,shade-.38)*6.8-(1.-z)*.81);
+   vec3 lit=mix(vec3(.069,.058,.109),vec3(2.29,.688,.21),light*warm);
+   lit+=vec3(.54,.33,.21)*warm*pow(phase,8.)*(1.-S(.44,.56,rho));
+   scatter+=(1.-cl)*opacity*lit*(.61+phase);
+   cl+=(1.-cl)*opacity;
+  }
+  c=c*(1.-cl)+scatter;
+  float wisp=fb(s*vec2(5.,12.)+fb(s*3.)*1.7);
+  c*=1.+.72*cl*(wisp-.5);
+  c+=vec3(.89,.39,.13)*warm*S(.51,.71,wisp)*(1.-cl)*S(.04,.18,h);
+ }
  vec3 deep=vec3(.003,.008,.024)+vec3(.036,.043,.054)*exp(-7.*h);
  if(night>.0&&T<45.)deep+=galaxy(q)*S(.031,.23,h)*(1.-.54*rise);
  c=mix(c,deep+rise*vec3(.007,.022,.042),night);
@@ -75,10 +94,55 @@ vec3 rock(vec2 q){
  float streak=fb(q*vec2(2.,.225)+.68*f);
  return mix(vec3(.194,.094,.061),vec3(.89,.728,.54),f)*(.26+streak);
 }
+// Surface gradient in world units, including mirrored triangles.
+vec3 relief(vec3 p,vec3 n,float h){
+ vec3 x=dFdx(p),y=dFdy(p),a=cross(y,n),b=cross(n,x);
+ float det=dot(x,a);
+ return normalize(n-sign(det)*(a*dFdx(h)+b*dFdy(h))/max(abs(det),1e-10));
+}
+vec3 pond(vec3 p,vec3 v,float dist){
+ vec2 x=p.xz;
+ float depth=max(0.,-elev(x));
+ float wind=.46+.62*ns(x*.41+vec2(.21*T,0));
+ vec2 slope=vec2(0);
+ for(int i=0;i<5;i++){
+  float j=float(i);
+  vec2 d=rot(.64*sin(7.9*j))*vec2(1,0);
+  float k=6.*exp2(j);
+  float phase=dot(d,x)*k+sqrt(9.81*k)*T+3.*ns(x*.81+j);
+  slope+=d*cos(phase)*(.014+.002*j)*(1.-S(46.,128.,k*dist/13.));
+ }
+ vec3 n=normalize(vec3(slope.x*wind,1.,slope.y*wind));
+ vec3 ray=reflect(-v,n);
+ float fr=.022+.978*pow(1.-sat(dot(v,n)),5.);
+ float horizon=.0;
+ for(int i=1;i<=12;i++){
+  float t=.23*sq(float(i));
+  horizon=max(horizon,elev(x+ray.xz*t)/t);
+ }
+ float hills=.035+.024*ns(ray.xz*32.)+.123*S(.134,.4,abs(ray.z));
+ float clear=S(-.006,.006,ray.y-max(hills,horizon));
+ vec3 mirror=mix(vec3(.081,.046,.029)*(.27+day),sky(ray),clear);
+ vec3 mud=vec3(.139,.069,.032)*(.54+fb(x*6.));
+ vec3 bed=mix(mud,vec3(.025,.046,.043),1.-exp(-14.*depth));
+ vec3 c=mix(bed*(.31+.55*day),mirror,fr);
+ float glint=exp(-sq((ray.z-sun.z)*53.)-sq((ray.y-sun.y)*23.));
+ return c+vec3(2.,.96,.19)*glint*sat(dot(ray,sun))*S(.021,.07,sun.y)*clear;
+}
 void main(){
  if(pass==0)return;
  vec3 p=world;
- if(mat==80){hdr=T>=45.&&T<65.?vec4(.002,.011,.023,2):vec4(sky(normalize(world)),T>=9.&&T<19.?1.:0.);return;}
+ if(mat==80){
+  vec3 q=normalize(world);
+  if(T>=45.&&T<65.){
+   vec2 x=q.xy*vec2(8.,4.);
+   float veil=fb(x+vec2(1.,.07*T));
+   float leaves=fb(x*vec2(4.,2.)+veil*1.9);
+   vec3 c=mix(vec3(.001,.004,.009),vec3(.009,.039,.058),S(.22,.81,veil));
+   hdr=vec4(c*(.36+leaves)+vec3(.033,.027,.009)*S(.48,.8,leaves),2);
+  }else hdr=vec4(sky(q),T>=9.&&T<19.?1.:0.);
+  return;
+ }
  vec3 v=normalize(eye-p),n=length(norm)>.01?normalize(norm):normalize(cross(dFdx(p),dFdy(p)));
  if(dot(v,n)<0.)n=-n;
  float dist=distance(eye,p);
@@ -90,8 +154,11 @@ void main(){
  if(mat>=41){
   vec3 base=vec3(.096,.172,.081);
   if(mat==41){
-   float vein=sin(238.*uv.x+1.72*sin(uv.y*8.));
-   float glint=.94+.049*vein+.07*ns(uv*389.);
+   float vein=sin(242.*uv.x/(.6+.45*sin(uv.y*PI))+1.72*sin(uv.y*8.)+ns(uv*17.));
+   float fold=cos(58.*uv.x+1.7*sin(uv.y*5.+seed));
+   f+=.117*fold+.055*vein;
+   spec*=.19;
+   float glint=.8+.076*vein+.08*fold+.128*ns(uv*389.);
    base=mix(vec3(.94,.68,.44),vec3(1.,.994,.98),S(0.,.58,uv.y))*glint;
    if(seed<18.)base*=vec3(.87,.63,.55);
    base*=.046+.88*S(0.,1.05,uv.y);
@@ -99,8 +166,8 @@ void main(){
   if(mat==42||mat==44||mat==45)base=vec3(1,.86,.58);
   if(mat==43||mat==57)base=vec3(1,.54,.116);
   if(mat==46){
-   float areole=length(fract(vec2(uv.x*8.,p.y/.182)+.5)-.5);
-   base*=.19+.35*fb(m*9.);
+   float areole=length(fract(vec2(uv.x*8.,(p.y+5.)/.182)+.5)-.5);
+   base*=.13+.37*fb(m*9.)+.14*ns(m*119.);
    base+=vec3(.31,.17,.071)*(1.-S(.06,.154,areole));
   }
   if(mat==47)base=vec3(.74,.51,.21);
@@ -118,19 +185,25 @@ void main(){
     if(seed>1.)base*=vec3(1.,.45,.33);
    }
    if(mat==52){base=vec3(.028,.019,.014);spec*=12.;}
+   if(mat==51){
+    vec2 spot=(uv-vec2(.67,.42))*vec2(8.,12.);
+    float eye=length(spot);
+    base=mix(base,vec3(.072,.038,.016)+vec3(.47,.29,.117)*exp(-sq((eye-.67)*9.)),1.-S(.8,1.,eye));
+   }
   }
   float dif=max(.0,f)+.54*max(.0,-f);
   c=base*(vec3(.086,.134,.21)+occ*dif*vec3(.53,.72,.93));
   c+=vec3(.73,.85,1.)*occ*(.24*rim+.16*spec);
   if(mat==41){
    float thin=S(.012,.181,abs(uv.x));
-   float trans=.083+.24*thin;
+   float trans=.14+.18*thin+.074*sin(seed);
    float light=.4+.6*S(.31,.95,uv.y)+.096*cos(seed);
-   c=c*light+base*vec3(.37,.439,.565)*trans;
+   c=c*light+base*vec3(.52,.51,.495)*trans;
    c*=1.-.18*exp(-sq((p.x+1.17)*7.)-sq((p.y-.5)*7.));
   }
   if(mat==55)c+=vec3(.068,.05,.023);
-  if(mat==58||mat==59)c=vec3(1.,.69,.22)*(.026+hash(seed)*.96);
+  if(mat==58)c=vec3(1.,.69,.22)*(.026+hash(seed)*.82);
+  if(mat==59)c=mix(vec3(.013,.048,.053),vec3(.36,.205,.067),pow(hash(seed),7.));
  }else{
   vec3 base=vec3(.23,.117,.053);
   float seed2=hash(seed*.465);
@@ -139,8 +212,9 @@ void main(){
    m=p.xz;
    float g=fb(m*1.4),b=fb(m*29.);
    base=mix(vec3(.123,.055,.025),vec3(.92,.56,.277),g*.84+.18*b);
-   float band=1.-S(.018,.134,abs(p.y-.41+.061*b));
-   base=mix(base,vec3(1.,.876,.66),band*.68);
+   float damp=1.-S(.0,.19,p.y+.056*(g-.5));
+   float band=1.-S(.012,.093,abs(p.y-.38+.054*b+.052*g));
+   base=mix(base,vec3(1.,.876,.66),band*.44);
    if(p.y<.54){
     vec2 q=m*7.+.38*ns(m*19.);
     float a=5.,b=5.;
@@ -150,26 +224,43 @@ void main(){
      float f=dot(d,d);
      b=min(b,max(a,f));a=min(a,f);
     }
-    base*=.36+.64*S(.0,.046,b-a);
+    base*=1.-.66*(1.-S(.0,.062,b-a))*(1.-S(.09,.48,fwidth(q.x)));
    }
    base*=.38+.58*S(.02,.32,p.y)+.42*(b-.5);
-   n=normalize(n+(vec3(ns(m*26.),ns(m*32.),ns(m*29.))-.5)*.61);
+   n=relief(p,n,.041*g+.012*b+.002*ns(m*135.));
+   base*=1.-.42*damp;
+   vec2 wall=max(abs(m-vec2(16.,1.85))-vec2(2.74,4.),0.);
+   base*=1.-.77*exp(-length(wall)*2.6);
    f=dot(n,L);
    ao=.49+.56*g;
   }
   if(mat==1){
    base=.34*rock(vec2(p.x*.56+p.z,p.y));
-   base*=.6+.72*S(1.,13.,p.y);
+   vec2 q=vec2(p.x*.59+p.z,p.y);
+   float streak=fb(q*vec2(.9,.084)+.9*ns(q*.28));
+   base*=.39+.72*S(1.,13.,p.y);
+   base*=.49+.75*streak;
+   n=relief(p,n,1.32*streak+.41*fb(q*1.7));
   }
-  if(mat==3)base=rock(m*28.)*(seed<18.?1.37:.66);
+  if(mat==3){
+   float seam=fb(m*14.);
+   float grain=ns(m*238.);
+   base=rock(m*11.)*(seed<18.?.98:.66)*(.15+seam+.56*grain);
+   base=mix(base,vec3(.66,.46,.18)*grain,S(.59,.72,seam+.086*grain));
+   base*=.38+.62*S(-.1,.19,p.y-elev(p.xz));
+   n=relief(p,n,.066*seam+.018*fb(m*46.)+.002*grain);
+  }
   if(mat==4||mat==25)base=vec3(.62,.38,.119)*(.6+seed2*.75);
   if(mat>=5&&mat<=9)base=mat==9?vec3(.16,.18,.041):vec3(.18,.107,.073)*(.64+ns(m*8.));
   if(mat==10){
    base=mix(vec3(.028,.077,.021),vec3(.16,.31,.061),fb(m*8.));
    base*=.78+.19*cos(uv.x*8.*TAU);
-   float cell=length(fract(vec2(uv.x*8.,uv.y*89.72)+.5)-.5);
+   float cell=length(fract(vec2(uv.x*8.,seed<7.&&seed>0.?(uv.y-.25)*38.89:uv.y*89.72)+.5)-.5);
    base+=vec3(.48,.275,.138)*(1.-S(.074,.166,cell));
-   base*=.8+.27*ns(m*131.);
+   float wax=fb(m*vec2(58.,12.));
+   base*=.51+.69*wax+.25*ns(m*221.);
+   base+=vec3(.18,.097,.027)*S(.62,.83,wax)*(.34+.66*ns(m*59.));
+   n=relief(p,n,.0019*wax);
   }
   if(mat==11){
    float grain=fb(vec2(uv.x*32.,p.y*2.4));
@@ -179,25 +270,44 @@ void main(){
   if(mat==13||mat==14){
    vec2 q=vec2(p.z+p.x,p.y);
    float s=fb(q*2.1),grit=ns(q*61.);
-   float cal=S(.666,.715,s+.11*grit+.103*(p.y-2.));
+   float runoff=fb(q*vec2(12.,1.3)+.13*s);
+   float cal=S(.624,.701,s+.11*grit+.103*(p.y-2.)+.14*(runoff-.5));
    base=mix(vec3(.84,.304,.139),vec3(1.04,.95,.79),cal);
    base*=.49+.55*s+.42*grit;
    float band=fract((p.y+.118*ns(q*3.))*5.74);
    base*=.79+.21*S(.01,.21,abs(band-.5)+.23*grit);
    base*=.65+.55*fb(q*16.+grit*.42)+.25*grit;
-   ao=(.39+.61*S(.92,1.33,p.y))*(1.-.63*S(3.05,3.59,p.y));
+   base*=.49+.85*runoff+.17*grit;
+   float split=abs(ns(q*vec2(3.,1.)+.147*fb(q*9.))-.5);
+   base*=1.-.53*(1.-S(.002,.024,split))*(1.-cal);
+   n=relief(p,n,.011*grit+.017*cal+.043*runoff);
+   float z=abs(p.z-1.85);
+   float frame=min(max(abs(z-2.46)-.53,abs(p.y-2.515)-.53),max(z-.53,p.y-3.13));
+   ao=(.24+.76*S(.93,1.51,p.y))*(1.-.78*S(2.89,3.54,p.y));
+   if(p.x<13.5)ao*=.23+.77*S(-.018,.14,frame);
   }
   if(mat==14&&abs(n.y)>.3)base=vec3(.29,.093,.039);
   if(mat==17)base=vec3(.93,.273,.099)*(.45+seed2*.63)*(.66+.36*ns(m*29.))*(.5+.65*sin(PI*uv.x))*(.44+.56*S(.12,.42,uv.y));
+  if(mat==17){
+   float moss=fb(m*6.+seed);
+   base*=mix(vec3(.43,.54,.48),vec3(1.21,1.08,.98),S(.23,.64,moss));
+   base*=.48+.52*S(.04,.19,uv.y);
+   n=relief(p,n,.006*ns(m*42.));
+  }
   if(mat==16||mat==19){
    float wood=ns(p.zy*vec2(65.,4.));
    base=mix(vec3(.054,.359,.311),vec3(.286,.112,.04),S(.53,.72,wood*.56+.44*fb(p.zy*4.)));
    base*=(.52+wood)*(.16+.84*S(.01,.12,fract(p.z*6.)));
+   base*=.43+.57*S(.0,.16,abs(p.y-2.07));
+   base+=vec3(.21,.156,.08)*S(.66,.82,fb(p.zy*vec2(14.,3.)));
    if(mat==16&&seed==0.)base=vec3(.012);
   }
   if(mat==18||mat==15||mat==36||mat==37||mat==38)base=vec3(.176,.068,.026)*(.57+ns(m*23.));
   if(mat==23||mat==24)base=vec3(.132,.09,.019)*(.67+seed2);
-  if(mat==29)base=vec3(.52,.33,.144);
+  if(mat==29||mat==39)base=vec3(.54,.32,.094)*(.5+.88*seed2);
+  if(mat==39)base*=.91+.31*sin(uv.y*31.+seed);
+  if(mat==24||mat==9)base=vec3(.29,.204,.056)*(.42+.84*seed2);
+  if(mat>=5&&mat<=8)base*=.4+.93*ns(uv*vec2(13.,3.));
   if(mat==28)base=vec3(.034,.022,.019);
   if(mat==31)base=rock(m*35.)*.81;
   if(mat==33||mat==20)base=vec3(.76,.6,.31);
@@ -207,6 +317,8 @@ void main(){
    base=mix(vec3(.25,.033,.019),vec3(.98,.879,.681),S(-.02,.61,v));
    base*=.88+.06*sin(uv.x*32.)+.13*ns(uv*25.);
   }
+  f=dot(n,L);
+  spec=pow(sat(dot(normalize(v+L),n)),45.);
   float side=sat(n.y*.52+.48);
   vec3 ambient=mix(vec3(.078,.068,.079),vec3(.26,.289,.417),side)*(.41+.65*day);
   vec3 direct=mix(vec3(1.9,.36,.068),vec3(2.4,1.49,.79),S(.0,.14,sun.y))*S(-.017,.032,sun.y);
@@ -215,10 +327,24 @@ void main(){
   float wrap=mat==1?.086:mat==4||mat==25||mat==21?.55:.012;
   c=base*(ambient*ao+direct*occ*(max(.0,f)+wrap*abs(f)));
   c+=direct*occ*(.058*spec+rim*.039);
-  if(mat==16&&seed==0.)c+=vec3(2.31,.646,.081)*(.64+.32*ns(p.yz*2.)+.12*sin(p.z*18.))*S(22.,22.31,T)*(1.-S(70.,70.23,T));
   if(mat==26)c=vec3(.82,.52,.146)*(.25+occ)*day;
   float lamp=S(22.,22.31,T)*(1.-S(70.,70.23,T));
-  c+=vec3(.51,.105,.019)*lamp*exp(-1.69*distance(p,vec3(13.22,2.51,-.61)));
+  vec3 local=p-vec3(13.18,2.48,-.61);
+  lamp*=.965+.026*sin(11.*T)+.069*ns(vec2(6.*T,2.));
+  if(mat==39||mat==4||mat==25||mat==29){
+   c*=.47+.55*uv.y;
+   c+=base*vec3(1.,.58,.19)*occ*pow(sat(dot(-v,sun)),7.)*day*(mat==39?.79:.41);
+  }
+  if(mat==16&&seed==0.){
+   float edge=1.-S(.31,.47,max(abs(local.z),abs(local.y-.035)));
+   float glow=exp(-4.8*length(local.yz+vec2(.19,.13)));
+   c+=lamp*edge*(vec3(.59,.104,.012)+vec3(4.,1.57,.24)*glow)*(.71+.32*ns(p.yz*4.));
+  }
+  if(local.x<.15){
+   c+=vec3(.92,.196,.032)*lamp*exp(-2.3*length(local));
+   float pool=abs(local.z+.19*local.x)/(.4-.29*local.x);
+   c+=vec3(.52,.116,.017)*lamp*(1.-S(.52,1.27,pool))*exp(-.37*abs(local.x))*S(.32,1.16,-local.x)*sat(n.y);
+  }
   float fog=1.-exp(-dist*(.0031+.0046*night)*exp(-max(0.,p.y)*.024));
   if((mat==1||mat==28)&&T<19.)c*=.21;
   vec3 haze=mix(vec3(.652,.368,.29),vec3(.31,.167,.29),1.-day);
@@ -227,16 +353,8 @@ void main(){
   if(mat==28)fog*=.52;
   c=mix(c,haze,fog);
   c+=vec3(1.,.32,.036)*exp(-9.*distance(-v,sun))*S(-.023,.041,sun.y)*S(1.4,32.,dist)*.53;
-  if(mat==2){
-   vec2 q=p.xz*vec2(5.,.87);
-   float ripple=ns(q+T*.72)+.41*ns(q*3.42-T*.68)-.71;
-   vec3 ray=reflect(-v,normalize(vec3(.041*ripple,1.,.026*(ns(q*2.)-.5))));
-   c=mix(vec3(.065,.084,.082),sky(ray),.67+.17*ripple);
-   float shore=.051+.028*sin(ray.z*18.)+.08*S(.09,.38,abs(ray.z))+.017*ripple;
-   c*=.34+.54*S(shore-.012,shore+.013,ray.y);
-   c+=vec3(1.,.49,.075)*S(.033,.088,sun.y)*exp(-39.*abs(ray.z-sun.z))*pow(sat(1.48*ripple),3.);
-  }
+  if(mat==2)c=pond(p,v,dist);
  }
- float coc=mat>=41?.81:T>=9.&&T<19.?.83:T>=65.&&T<74.?.134:.0;
+ float coc=T>=19.&&T<31.?.042:mat>=41?.81:T>=9.&&T<19.?.83:T>=65.&&T<74.?.134:.0;
  hdr=vec4(c,coc*(dist-focus)/dist);
 }

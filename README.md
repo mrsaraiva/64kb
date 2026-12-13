@@ -3,6 +3,8 @@
 A collection of executable demos by [Marcos Saraiva](https://x.com/msaraivaf).
 Each player has **65,536 bytes** to generate its pictures and sound.
 
+[Rendering lab](lab/) · Technical references and reproducible frame comparisons.
+
 ## 01 · [PERIHELION](Perihelion/)
 
 [![PERIHELION — a ringed planet above a glacial fjord. Watch the 4K capture on X.](Perihelion/docs/cover.jpg)](https://x.com/msaraivaf/status/2131577197903143358)
@@ -79,7 +81,7 @@ millennium of building, flooding and rebuilding.
 
 [![A hawkmoth at a mandacaru flower in the moonlight](Sertao/docs/flower.jpg)](Sertao/)
 
-**55,080 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
+**59,176 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
 
 A night on a small farm in Ceará. The last sunlight leaves the reservoir,
 the stars turn, and a hawkmoth finds a mandacaru flower. Dawn returns

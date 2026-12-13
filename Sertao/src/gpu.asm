@@ -32,11 +32,13 @@ attrs dd 0x3033,1,0x3040,8,0x3038
 contextAttrs dd 0x3098,4,0x30fb,5,0x30fd,1,0x3038
 err db "SERTAO needs EGL and OpenGL 4.5 on a render device.",10
 errLen equ $-err
-; Sources are concatenated by NASM, including the common camera math.
-%macro source 2
- %1Ptr dq %1
- %1: db "#version 450 core",10
+; glShaderSource joins one shared prelude and one stage.
+prelude: db "#version 450 core",10
  incbin "common.glsl"
+ db 0
+%macro source 2
+ %1Ptr dq prelude,%1
+ %1:
 %ifidn %1,finish
  incbin "lettering.glsl"
 %endif
@@ -74,7 +76,7 @@ noGL:
 %macro compileStage 2
  g glCreateShader,%1
  mov [stage],eax
- g glShaderSource,eax,1,%2,0
+ g glShaderSource,eax,2,%2,0
  g glCompileShader,[stage]
  g glGetShaderiv,[stage],0x8b81,status
  cmp dword [status],0

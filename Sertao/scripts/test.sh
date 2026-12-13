@@ -63,6 +63,18 @@ assert max(lamp) > 205
 assert mean(moth) > mean(closed)
 assert len(set(title[::53])) > 100
 assert len(set(bud[::53])) > 80
-assert dusk != lamp
+# Inspect the window itself. A moving camera also changes the full image.
+def patch(channel, x, y, w, h):
+    return mean(b"".join(channel[r*1280+x:r*1280+x+w] for r in range(y, y+h)))
+
+assert patch(lamp, 555, 383, 44, 46) > patch(dusk, 555, 383, 44, 46) + 80
+
+# The west-facing pond catches a warm glint only at sunset.
+def warmth(frame, red_channel):
+    blue = (root / str(frame)).read_bytes()[::4]
+    area = (550, 510, 75, 25)
+    return patch(red_channel, *area) - patch(blue, *area)
+
+assert warmth(120, sunset) > warmth(4670, dawn) + 35
 print("Stereo score, sunset, bud, farmhouse, night, bloom, dawn and UHD title passed.")
 PY

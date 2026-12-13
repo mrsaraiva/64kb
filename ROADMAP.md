@@ -202,7 +202,7 @@ elevation field and a moving absorption front.
 
 ## 07 · SERTÃO
 
-**Built** · [Player and source](Sertao/) · 55,080 bytes on the reference toolchain.
+**Built** · [Player and source](Sertao/) · 59,176 bytes on the reference toolchain.
 
 *Há beleza mesmo onde a água é pouca.*
 

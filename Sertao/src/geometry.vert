@@ -13,12 +13,6 @@ float r(float x){return hash(float(i)*.947+x);}
 vec3 rand3(float f){return vec3(hash(f+.2),hash(f+11.),hash(f+77.))-.5;}
 bool macro=T>=45.&&T<65.;
 vec3 cactus=vec3(-3.32,0,2.11),bud;
-float elev(vec2 q){
- float d=length((q+vec2(16,0))*vec2(.081,.132));
- float bed=-.34+1.27*S(.46,1.23,d+.037*sin(2.*q.y)+.048*sin(q.x+q.y));
- float far=S(1.5,3.,d);
- return mix(bed+.14*ns(q*.43)+.18*ns(q*1.25)+far*(.93*ns(q*.14)+.63*sin(q.y*.43)+.46*sin(q.x*.27)),.93+.05*ns(q),1.-S(4.6,8.,length(q-vec2(15,1.85))));
-}
 vec3 land(vec2 q){return vec3(q.x,elev(q),q.y);}
 vec3 project(vec3 q){
  vec3 d=q-eye;
@@ -102,6 +96,13 @@ void oval(vec3 q,vec3 w){
  vec3 d=vec3(cos(a)*sin(b),cos(b),sin(a)*sin(b));
  n=normalize(d/w);p=q+d*w;
 }
+void leaf(vec3 base,float h){
+ vec3 d=polar(seed*2.4+.38*sin(T*1.7+seed));
+ vec3 side=cross(d,Y);
+ float w=(u-.5)*sin(v*PI);
+ p=base+h*(d*v+side*w*.49+Y*(v*(r(3.)-.25)-.56*v*v+.23*abs(w)));
+ n=normalize(Y+(.5*v-r(3.))*d-side*w);
+}
 void wall(vec3 q,vec3 w,float top){
  vec3 d=1.414214*polar(a+.785398);
  p=q+vec3(d.x*w.x,v*w.y,d.z*w.z*mix(1.,top,v));
@@ -130,14 +131,16 @@ void main(){
   float h=1.035+.227*r(3.)-.132*layer;
   float curl=(1.47-.29*layer+.23*r(2.))*f;
   float theta=.29+.131*sin(j*5.4)*v+curl*(.51+.9*v)-.58*v*(1.-f);
-  float w=(u-.5)*.392*pow(max(.0,sin(PI*v)),.69);
+  float w=(u-.5)*(.37+.085*r(9.))*pow(max(.0,sin(PI*v)),.69);
   vec3 side=cross(axis,d);
   vec3 base=axis*.81+vec3(0,.145,0);
   p=base+d*(.17+.019*layer+h*v*sin(theta*.76)+w*w*1.7)+axis*(h*v*cos(theta*.67))+w*side;
   float ripple=.018*sin(v*28.+j)+.011*cos(v*53.+j);
-  p+=d*ripple*abs(w)*5.;
+  float lip=sq(u*2.-1.);
+  p+=d*(ripple*abs(w)*5.+lip*.014*sin(45.*v+seed)+v*v*.054*sin(seed));
+  p+=side*w*.046*sin(v*59.+seed);
   p+=side*.045*sin(8.*v+j)*v;
-  n=normalize(-d*cos(theta)+axis*sin(theta)+side*w*2.);
+  n=normalize(-d*cos(theta)+axis*sin(theta)+side*w*3.+d*lip*.21*sin(v*47.+seed)+side*.08*sin(w*96.+v*4.));
   uv.x=w;
  }else if(k>=42&&k<=45){
   vec3 axis=normalize(vec3(-.73,.19,.71)),d=basis(vec3(0),axis,a);
@@ -230,7 +233,7 @@ void main(){
   oval(q+vec3(.62*sin(seed+T*.7),.151*T-8.,0),vec3(.003));
  }else if(k==59){
   vec3 q=rand3(float(i)*1.345)*vec3(13.,5.,1.);
-  oval(q-Z*(2.+r(1.5)*5.),vec3(.012+.083*sq(r(.27))));
+  oval(q-Z*(2.+r(1.5)*5.),vec3(.009+.064*sq(r(.27))));
  }else if(k==0){
   p=land((uv-.5)*vec2(80,64));
  }else if(k==1){
@@ -240,6 +243,9 @@ void main(){
   float y=h.w*pow(max(.0,cos(w))+.00001,.67)-2.;
   q+=vec2(.21,-.16)*y;
   y+=ns(q*.16)*1.31+ns(q*.64)*.63;
+  float fold=ns(q*.082+3.)+.46*ns(q*.25);
+  y*=.72+.43*fold;
+  q+=vec2(1.,-.6)*fold*2.1;
   if(i==0)y-=11.*exp(-.072*sq(q.y+49.+.14*y));
   p=vec3(q.x,y,q.y);
  }else if(k==2){
@@ -253,7 +259,9 @@ void main(){
    d=.16+r(.8)*.48;
   }
   oval(land(q),vec3(d,d*(.21+r(3.)*.56),d*.77));
-  p.y+=.23*d*ns(p.xz/d*2.);
+  vec2 chip=(p.xz+p.y*.47)/d;
+  p.y+=d*(.24*ns(chip*2.)+.115*ns(chip*6.)-.086);
+  p.xz+=d*.096*(ns(chip*3.)-.5);
   n=vec3(0);
  }else if(k==4||k==25){
   vec2 q=(rand3(float(i/9)+19.).xz)*vec2(64,52);
@@ -262,7 +270,9 @@ void main(){
   vec3 o=land(q);
   if(o.y<.49){hide();return;}
   float h=.066+.43*sq(r(.82));
-  rod(o-.07*Y,o+h*(Y+rand3(seed)*1.3+X*sin(3.*T+q.x)*.12),.011,.0002);
+  vec3 lean=rand3(seed)*1.3+X*sin(2.1*T+q.x+q.y)*.14;
+  rod(o-.057*Y,o+h*(Y+lean),.009,.0002);
+  p+=h*sin(v*PI)*(.15*Y-.29*lean);
  }else if(k<=9){
   int j=k==5?i:k==6?i/9:k==7?i/81:k==8?i/162:i*7/162;
   float m=float(j);
@@ -286,8 +296,12 @@ void main(){
    end=prev+h*(.34-.061*l)*normalize(.71*d+rand3(f*3.14)*1.71+.12*Y);
    rad*=.412;
   }
-  if(k==9)oval(end,vec3(.044,.023,.031));
-  else rod(prev,end,h*rad,h*rad*.52);
+  if(k==9)leaf(end,.04+.085*r(.787));
+  else{
+   rod(prev,end,h*rad,h*rad*.48);
+   // Preserve the straight lower half where child branches attach.
+   p+=h*rad*1.53*rand3(seed+7.)*sin(PI*v*2.)*(1.-S(.36,.55,v));
+  }
  }else if(k==10||k==20){
   int j=k==20?0:i/7,t=k==20?0:i%7;
   vec3 o=j==0?land(cactus.xz):land(vec2[](vec2(0),vec2(5,5),vec2(11,-4),vec2(-12,-11),vec2(-2,6),vec2(16,8),vec2(-9,9),vec2(3,-7),vec2(7,6))[j]);
@@ -302,11 +316,12 @@ void main(){
    z=h*max(0.,v-.25)+.24*(1.-cos(elbow));width*=.72;
    n=polar(g);
    vec3 nn=n+(Y*(-cos(elbow))+arm*(sin(elbow)-1.))*dot(n,arm);
+   n=nn;
    p=o+Y*z+nn*width*sqrt(1.-.998*pow(v,24.));
   }
   if(k==10)width*=sqrt(1.-.998*pow(v,32.));
   if(t==0){n=polar(g);p=o+Y*z+n*width;}
-  if(k==10)n=normalize(n+polar(g+1.57)*.56*sin(8.*g));
+  if(k==10)n=normalize(n+polar(g+1.57)*.78*sin(8.*g)+Y*pow(v,36.));
   if(k==20)rod(p,p+normalize(n+rand3(i*1.84)*1.98)*(.018+.041*r(.75)),.0018,.0001);
  }else if(k==11||k==12){
   int j=k==11?i:i/3;
@@ -370,11 +385,12 @@ void main(){
    p=q+d*reach*v+h*(.019+.018*sin(v*PI)+v*(.022+.055*bloom))+.036*sin(v*PI)*cross(d,h)*(u-.5);
   }else if(k==21){
    vec3 h=basis(vec3(0),d,2.4*i);
-   float w=(u-.5)*.044*sin(PI*v);
+   float w=(u-.5)*.069*pow(max(0.,sin(PI*v)),.69);
    float layer=float(i%3);
-   float y=.218-.023*layer;
-   float curl=.14+1.3*bloom+.14*sin(i*2.341);
-   p=bud+d*y*v*cos(curl*v)+h*(.041*sin(PI*v)+.127*v*sin(curl*v)+.009*layer)+cross(d,h)*w;
+   float y=.204-.018*layer+.026*r(3.);
+   float curl=.033+.057*layer+1.3*bloom+.049*sin(i*2.341);
+   p=bud+d*y*v*cos(curl*v)+h*(.052*sin(PI*v)+w*w*11.+.127*v*sin(curl*v)+.009*layer)+cross(d,h)*w;
+   n=normalize(h+cross(d,h)*w*13.+d*(v-.48)*1.6);
   }else rod(bud-.192*d,bud,.019,.029);
  }else if(k==23||k==24){
   // Second growth around the shore
@@ -387,10 +403,7 @@ void main(){
   vec3 d=rand3(seed*1.72);
   vec3 tip=o+h*vec3(d.x,.62+d.y,d.z);
   if(k==23)rod(o-.11*Y,tip,.013,.0001);
-  else{
-   oval(tip,h*vec3(.059,.031,.054));
-   n=vec3(0);
-  }
+  else leaf(tip,.053+h*.095);
  }else if(k==27){
   wall(vec3(13.07,3.424,1.85),vec3(.075,.116,4.31),1.);
  }else if(k==28){
@@ -398,14 +411,21 @@ void main(){
   float g=a+.37;
   vec2 q=polar(g).xz*226.;
   p=vec3(q.x,-4.+v*(8.+12.*ns(q*.021)+5.*ns(q*.068)+2.*ns(q*.31)),q.y);
- }else if(k==29){
+ }else if(k==29||k==39){
   // Extra dry seed heads
   vec2 q=rand3(float(i/18)+29.).xz*vec2(22,14);
   vec3 o=land(q);
   if(o.y<.58||length(q-eye.xz)<1.16){hide();return;}
   vec3 d=rand3(seed);
   vec3 tip=o+vec3(d.x,.55+d.y*.6,d.z)*(.45+.41*r(2.))+X*sin(2.31*T+q.x)*.048;
-  rod(o-.08*Y,tip,.004,.0002);
+  if(k==29){
+   rod(o-.08*Y,tip,.004,.0002);
+   p+=X*.061*sin(v*PI)*d.z;
+  }else{
+   float t=.024+.084*r(3.);
+   vec3 stem=normalize(tip-o);
+   p=tip+t*(stem*v+basis(o,tip,a)*(.083*sin(PI*v)+.029*sin(v*9.42)));
+  }
  }else if(k==30){
   // Moth clears the flower
   float t=T-65.;
