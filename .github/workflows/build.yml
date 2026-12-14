@@ -25,3 +25,24 @@ jobs:
         run: |
           make package
           for archive in ./*/dist/*.zip; do unzip -tq "$archive"; done
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install web build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 nasm clang lld webp
+      - name: Build static web gallery and verify 64 KiB players
+        run: |
+          cd site
+          python3 build.py
+          for player in dist/*.html; do
+            size=$(stat -c%s "$player")
+            echo "$player: $size bytes"
+            test "$size" -le 65536
+          done

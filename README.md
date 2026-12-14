@@ -1,190 +1,334 @@
 # 64kb
 
-A collection of executable demos by [Marcos Saraiva](https://x.com/msaraivaf).
-Each player has **65,536 bytes** to generate its pictures and sound.
+A collection of real-time executable demos by [Marcos Saraiva](https://x.com/msaraivaf).
+Each player has **65,536 bytes (64 KiB)** to generate all of its visuals and stereo sound from scratch — no external art, fonts, models, or audio samples.
 
-[Rendering lab](lab/) · Technical references and reproducible frame comparisons.
+> **▶ [Watch the demos live in your browser at 64kb.msaraiva.org](https://64kb.msaraiva.org/)**
+> Every standalone HTML player (WebGL 2 + WebAssembly synth) also fits in **≤ 64 KiB** and runs completely offline.
+
+[Web gallery (`site/`)](site/) · [Rendering & music lab (`lab/`)](lab/) · [Design roadmap (`ROADMAP.md`)](ROADMAP.md)
+
+---
+
+## Gallery
+
+Click any thumbnail to launch its standalone ≤ 64 KiB WebGL 2 + WASM player in your browser.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://64kb.msaraiva.org/Perihelion.html"><img src="Perihelion/docs/cover.jpg" alt="Perihelion" width="280"/></a><br/>
+      <strong>01 · <a href="https://64kb.msaraiva.org/Perihelion.html">Perihelion</a></strong><br/>
+      <sub>65,528 B native · 48,082 B web · 32s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Perihelion.html">▶ Play</a> · <a href="Perihelion/">Source</a>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://64kb.msaraiva.org/Carillon.html"><img src="Carillon/docs/nave.jpg" alt="Carillon" width="280"/></a><br/>
+      <strong>02 · <a href="https://64kb.msaraiva.org/Carillon.html">Carillon</a></strong><br/>
+      <sub>42,776 B native · 45,399 B web · 48s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Carillon.html">▶ Play</a> · <a href="Carillon/">Source</a>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://64kb.msaraiva.org/Hadal.html"><img src="Hadal/docs/passage.jpg" alt="Hadal" width="280"/></a><br/>
+      <strong>03 · <a href="https://64kb.msaraiva.org/Hadal.html">Hadal</a></strong><br/>
+      <sub>34,608 B native · 37,959 B web · 56s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Hadal.html">▶ Play</a> · <a href="Hadal/">Source</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/LastTrain.html"><img src="LastTrain/docs/midnight.jpg" alt="Last Train" width="280"/></a><br/>
+      <strong>04 · <a href="https://64kb.msaraiva.org/LastTrain.html">Last Train</a></strong><br/>
+      <sub>42,800 B native · 48,889 B web · 60s</sub><br/>
+      <a href="https://64kb.msaraiva.org/LastTrain.html">▶ Play</a> · <a href="LastTrain/">Source</a>
+    </td>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/PaperTiger.html"><img src="PaperTiger/docs/stride.jpg" alt="Paper Tiger" width="280"/></a><br/>
+      <strong>05 · <a href="https://64kb.msaraiva.org/PaperTiger.html">Paper Tiger</a></strong><br/>
+      <sub>38,704 B native · 44,608 B web · 40s</sub><br/>
+      <a href="https://64kb.msaraiva.org/PaperTiger.html">▶ Play</a> · <a href="PaperTiger/">Source</a>
+    </td>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/Palimpsest.html"><img src="Palimpsest/docs/railway.jpg" alt="Palimpsest" width="280"/></a><br/>
+      <strong>06 · <a href="https://64kb.msaraiva.org/Palimpsest.html">Palimpsest</a></strong><br/>
+      <sub>46,872 B native · 54,715 B web · 64s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Palimpsest.html">▶ Play</a> · <a href="Palimpsest/">Source</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/Sertao.html"><img src="Sertao/docs/flower.jpg" alt="Sertão" width="280"/></a><br/>
+      <strong>07 · <a href="https://64kb.msaraiva.org/Sertao.html">Sertão</a></strong><br/>
+      <sub>59,176 B native · 60,954 B web · 80s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Sertao.html">▶ Play</a> · <a href="Sertao/">Source</a>
+    </td>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/LastLighthouse.html"><img src="LastLighthouse/docs/beam.png" alt="The Last Lighthouse" width="280"/></a><br/>
+      <strong>08 · <a href="https://64kb.msaraiva.org/LastLighthouse.html">The Last Lighthouse</a></strong><br/>
+      <sub>34,536 B native · 34,633 B web · 64s · NES</sub><br/>
+      <a href="https://64kb.msaraiva.org/LastLighthouse.html">▶ Play</a> · <a href="LastLighthouse/">Source</a>
+    </td>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/PocketUniverse.html"><img src="PocketUniverse/docs/drop.png" alt="Pocket Universe" width="280"/></a><br/>
+      <strong>09 · <a href="https://64kb.msaraiva.org/PocketUniverse.html">Pocket Universe</a></strong><br/>
+      <sub>38,624 B native · 35,634 B web · 48s · SMS</sub><br/>
+      <a href="https://64kb.msaraiva.org/PocketUniverse.html">▶ Play</a> · <a href="PocketUniverse/">Source</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/Aquarela.html"><img src="Aquarela/docs/rio.png" alt="Aquarela" width="280"/></a><br/>
+      <strong>10 · <a href="https://64kb.msaraiva.org/Aquarela.html">Aquarela</a></strong><br/>
+      <sub>46,824 B native · 51,620 B web · 96s · SNES</sub><br/>
+      <a href="https://64kb.msaraiva.org/Aquarela.html">▶ Play</a> · <a href="Aquarela/">Source</a>
+    </td>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/AfterHours.html"><img src="AfterHours/docs/party.png" alt="After Hours" width="280"/></a><br/>
+      <strong>11 · <a href="https://64kb.msaraiva.org/AfterHours.html">After Hours</a></strong><br/>
+      <sub>46,816 B native · 49,299 B web · 80s · Neo Geo</sub><br/>
+      <a href="https://64kb.msaraiva.org/AfterHours.html">▶ Play</a> · <a href="AfterHours/">Source</a>
+    </td>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/Redline.html"><img src="Redline/docs/coast.png" alt="Redline" width="280"/></a><br/>
+      <strong>12 · <a href="https://64kb.msaraiva.org/Redline.html">Redline</a></strong><br/>
+      <sub>38,616 B native · 38,649 B web · 72s · Mega Drive</sub><br/>
+      <a href="https://64kb.msaraiva.org/Redline.html">▶ Play</a> · <a href="Redline/">Source</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/MemoryCard.html"><img src="MemoryCard/docs/sunset.png" alt="Memory Card" width="280"/></a><br/>
+      <strong>13 · <a href="https://64kb.msaraiva.org/MemoryCard.html">Memory Card</a></strong><br/>
+      <sub>38,624 B native · 36,885 B web · 90s · PS1</sub><br/>
+      <a href="https://64kb.msaraiva.org/MemoryCard.html">▶ Play</a> · <a href="MemoryCard/">Source</a>
+    </td>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/FloatingKingdom.html"><img src="FloatingKingdom/docs/kingdom.png" alt="The Floating Kingdom" width="280"/></a><br/>
+      <strong>14 · <a href="https://64kb.msaraiva.org/FloatingKingdom.html">The Floating Kingdom</a></strong><br/>
+      <sub>34,536 B native · 32,249 B web · 96s · PS1/Saturn</sub><br/>
+      <a href="https://64kb.msaraiva.org/FloatingKingdom.html">▶ Play</a> · <a href="FloatingKingdom/">Source</a>
+    </td>
+    <td align="center">
+      <a href="https://64kb.msaraiva.org/Nocturne.html"><img src="Nocturne/docs/cathedral.png" alt="Nocturne" width="280"/></a><br/>
+      <strong>15 · <a href="https://64kb.msaraiva.org/Nocturne.html">Nocturne</a></strong><br/>
+      <sub>34,520 B native · 35,524 B web · 84s · Saturn</sub><br/>
+      <a href="https://64kb.msaraiva.org/Nocturne.html">▶ Play</a> · <a href="Nocturne/">Source</a>
+    </td>
+  </tr>
+</table>
+
+---
 
 ## 01 · [PERIHELION](Perihelion/)
 
-[![PERIHELION — a ringed planet above a glacial fjord. Watch the 4K capture on X.](Perihelion/docs/cover.jpg)](https://x.com/msaraivaf/status/2131577197903143358)
+[![PERIHELION — a ringed planet above a glacial fjord.](Perihelion/docs/cover.jpg)](https://64kb.msaraiva.org/Perihelion.html)
 
-**65,528 bytes** · 32 seconds · 8 shots · x86-64 assembly · Linux
+**65,528 bytes native** · **48,082 bytes web** · 32 seconds · 8 shots · x86-64 assembly (AVX-512) · Linux
 
 Fly through a debris field, follow a survey ship past a ringed planet and
 watch a mechanical sun rise over the ice. The CPU traces the scene sixteen
 rays at a time and synthesizes the stereo score from scratch.
 
+[▶ Play in browser](https://64kb.msaraiva.org/Perihelion.html) ·
 [Watch in 4K on X](https://x.com/msaraivaf/status/2131577197903143358) ·
 [Build and run](Perihelion/#build-and-run) ·
 [Explore the source](Perihelion/src/)
 
 ## 02 · [CARILLON](Carillon/)
 
-[![Three lanes of brass bells and gears in a clockwork cathedral](Carillon/docs/nave.jpg)](Carillon/)
+[![Three lanes of brass bells and gears in a clockwork cathedral](Carillon/docs/nave.jpg)](https://64kb.msaraiva.org/Carillon.html)
 
-**42,776 bytes** · 48 seconds · 101 strikes · x86-64 assembly and GLSL · Linux
+**42,776 bytes native** · **45,399 bytes web** · 48 seconds · 101 strikes · x86-64 assembly and GLSL · Linux
 
 Follow a brass bead through a cathedral that plays its own score. Every note
 sets the position of a bell, the timing of a bounce and the glow of a pane
 of glass. One executable handles live playback and native 4K60 export.
 
-[Build and run](Carillon/#build-and-play) · [Explore the source](Carillon/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/Carillon.html) ·
+[Build and run](Carillon/#build-and-play) ·
+[Explore the source](Carillon/src/)
 
 ## 03 · [HADAL](Hadal/)
 
-[![A whale crosses the glowing colony](Hadal/docs/passage.jpg)](Hadal/)
+[![A whale crosses the glowing colony](Hadal/docs/passage.jpg)](https://64kb.msaraiva.org/Hadal.html)
 
-**34,608 bytes** · 56 seconds · x86-64 assembly and GLSL · Linux
+**34,608 bytes native** · **37,959 bytes web** · 56 seconds · x86-64 assembly and GLSL · Linux
 
 A pulse of light travels through a colony of drifting animals. A whale
 crosses the light, rolls overhead and leaves two spirals in its wake.
 
-[Build and run](Hadal/#build-and-play) · [Explore the source](Hadal/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/Hadal.html) ·
+[Build and run](Hadal/#build-and-play) ·
+[Explore the source](Hadal/src/)
 
 ## 04 · [LAST TRAIN](LastTrain/)
 
-[![Rain on a carriage window at midnight](LastTrain/docs/midnight.jpg)](LastTrain/)
+[![Rain on a carriage window at midnight](LastTrain/docs/midnight.jpg)](https://64kb.msaraiva.org/LastTrain.html)
 
-**42,800 bytes** · 60 seconds · x86-64 assembly and GLSL · Linux
+**42,800 bytes native** · **48,889 bytes web** · 60 seconds · x86-64 assembly and GLSL · Linux
 
 An empty carriage crosses a city in the rain. The train alongside carries
 a different morning in its windows. When the tracks part, the night goes
 with it.
 
-[Build and run](LastTrain/#build-and-play) · [Explore the source](LastTrain/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/LastTrain.html) ·
+[Build and run](LastTrain/#build-and-play) ·
+[Explore the source](LastTrain/src/)
 
 ## 05 · [PAPER TIGER](PaperTiger/)
 
-[![An articulated tiger running over folded paper](PaperTiger/docs/stride.jpg)](PaperTiger/)
+[![An articulated tiger running over folded paper](PaperTiger/docs/stride.jpg)](https://64kb.msaraiva.org/PaperTiger.html)
 
-**38,704 bytes** · 40 seconds · x86-64 assembly and GLSL · Linux
+**38,704 bytes native** · **44,608 bytes web** · 40 seconds · x86-64 assembly and GLSL · Linux
 
 Three strokes of ink rise from a square sheet. A tiger runs across the
 creases, leaps toward the camera and settles back into a print.
 
-[Build and run](PaperTiger/#build-and-play) · [Explore the source](PaperTiger/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/PaperTiger.html) ·
+[Build and run](PaperTiger/#build-and-play) ·
+[Explore the source](PaperTiger/src/)
 
 ## 06 · [PALIMPSEST](Palimpsest/)
 
-[![A red train crosses a changing city in a three-color woodcut](Palimpsest/docs/railway.jpg)](Palimpsest/)
+[![A red train crosses a changing city in a three-color woodcut](Palimpsest/docs/railway.jpg)](https://64kb.msaraiva.org/Palimpsest.html)
 
-**46,872 bytes** · 64 seconds · 1,000 years · x86-64 assembly and GLSL · Linux
+**46,872 bytes native** · **54,715 bytes web** · 64 seconds · 1,000 years · x86-64 assembly and GLSL · Linux
 
 A white line cuts through a block of wood. It becomes a river, then a
 crossing, then the heart of a city. Watch the same hillside through a
 millennium of building, flooding and rebuilding.
 
-[Build and run](Palimpsest/#build-and-play) · [Explore the source](Palimpsest/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/Palimpsest.html) ·
+[Build and run](Palimpsest/#build-and-play) ·
+[Explore the source](Palimpsest/src/)
 
 ## 07 · [SERTÃO](Sertao/)
 
-[![A hawkmoth at a mandacaru flower in the moonlight](Sertao/docs/flower.jpg)](Sertao/)
+[![A hawkmoth at a mandacaru flower in the moonlight](Sertao/docs/flower.jpg)](https://64kb.msaraiva.org/Sertao.html)
 
-**59,176 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
+**59,176 bytes native** · **60,954 bytes web** · 80 seconds · x86-64 assembly and GLSL · Linux
 
 A night on a small farm in Ceará. The last sunlight leaves the reservoir,
 the stars turn, and a hawkmoth finds a mandacaru flower. Dawn returns
 to the same low waterline.
 
-[Build and run](Sertao/#build-and-play) · [Explore the source](Sertao/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/Sertao.html) ·
+[Build and run](Sertao/#build-and-play) ·
+[Explore the source](Sertao/src/)
 
 ## 08 · [THE LAST LIGHTHOUSE](LastLighthouse/)
 
-[![The lighthouse beam passes over a fleet of small boats](LastLighthouse/docs/beam.png)](LastLighthouse/)
+[![The lighthouse beam passes over a fleet of small boats](LastLighthouse/docs/beam.png)](https://64kb.msaraiva.org/LastLighthouse.html)
 
-**34,536 bytes** · 64 seconds · x86-64 assembly and GLSL · Linux
+**34,536 bytes native** · **34,633 bytes web** · 64 seconds · NES era · x86-64 assembly and GLSL · Linux
 
 A keeper climbs 127 steps while a ship drifts offshore. A four-channel
 chiptune sets the pace. Watch the light cross the sea in 256 × 240 pixel
 art. Contains lightning flashes.
 
-[Build and run](LastLighthouse/#build-and-play) · [Explore the source](LastLighthouse/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/LastLighthouse.html) ·
+[Build and run](LastLighthouse/#build-and-play) ·
+[Explore the source](LastLighthouse/src/)
 
 ## 09 · [POCKET UNIVERSE](PocketUniverse/)
 
-[![A tiny ocean inside a raindrop](PocketUniverse/docs/drop.png)](PocketUniverse/)
+[![A tiny ocean inside a raindrop](PocketUniverse/docs/drop.png)](https://64kb.msaraiva.org/PocketUniverse.html)
 
-**38,624 bytes** · 48 seconds · x86-64 assembly and GLSL · Linux
+**38,624 bytes native** · **35,634 bytes web** · 48 seconds · Master System era · x86-64 assembly and GLSL · Linux
 
 Dive into a raindrop and pass through six worlds. Each descent adds a
 voice to the same melody. Follow the spiral galaxy back to the garden.
 
-[Build and run](PocketUniverse/#build-and-play) · [Explore the source](PocketUniverse/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/PocketUniverse.html) ·
+[Build and run](PocketUniverse/#build-and-play) ·
+[Explore the source](PocketUniverse/src/)
 
 ## 10 · [AQUARELA](Aquarela/)
 
-[![A kite over the rooftops of Rio](Aquarela/docs/rio.png)](Aquarela/)
+[![A kite over the rooftops of Rio](Aquarela/docs/rio.png)](https://64kb.msaraiva.org/Aquarela.html)
 
-**46,824 bytes** · 96 seconds · x86-64 assembly and GLSL · Linux
+**46,824 bytes native** · **51,620 bytes web** · 96 seconds · SNES era · x86-64 assembly and GLSL · Linux
 
 A kite breaks free above Rio and crosses Brazil in seven pixel art
 landscapes. Watch the sun set over the Pantanal and a shooting star
 cross the dunes of Lençóis Maranhenses. Press C to switch to CRT.
 
-[Build and run](Aquarela/#build-and-play) · [Explore the source](Aquarela/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/Aquarela.html) ·
+[Build and run](Aquarela/#build-and-play) ·
+[Explore the source](Aquarela/src/)
 
 ## 11 · [AFTER HOURS](AfterHours/)
 
-[![A dragon, a drummer and a race car in a neon arcade](AfterHours/docs/party.png)](AfterHours/)
+[![A dragon, a drummer and a race car in a neon arcade](AfterHours/docs/party.png)](https://64kb.msaraiva.org/AfterHours.html)
 
-**46,816 bytes** · 80 seconds · x86-64 assembly and GLSL · Linux
+**46,816 bytes native** · **49,299 bytes web** · 80 seconds · Neo Geo era · x86-64 assembly and GLSL · Linux
 
 The owner locks up. At midnight the characters leave their cabinets.
 Watch a robot play drums and a dragon challenge it to table tennis,
 with a jazz fusion score synthesized inside the player.
 
-[Build and run](AfterHours/#build-and-play) · [Explore the source](AfterHours/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/AfterHours.html) ·
+[Build and run](AfterHours/#build-and-play) ·
+[Explore the source](AfterHours/src/)
 
 ## 12 · [REDLINE](Redline/)
 
-[![A red coupe heading down the coast at sunset](Redline/docs/coast.png)](Redline/)
+[![A red coupe heading down the coast at sunset](Redline/docs/coast.png)](https://64kb.msaraiva.org/Redline.html)
 
-**38,616 bytes** · 72 seconds · x86-64 assembly and GLSL · Linux
+**38,616 bytes native** · **38,649 bytes web** · 72 seconds · Mega Drive era · x86-64 assembly and GLSL · Linux
 
 Follow a red coupe through a neon tunnel, under a passing jet and down
 to the coast. Scanline curves and scaled sprites carry the road past
 the camera to an original synthwave score.
 
-[Build and run](Redline/#build-and-play) · [Explore the source](Redline/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/Redline.html) ·
+[Build and run](Redline/#build-and-play) ·
+[Explore the source](Redline/src/)
 
 ## 13 · [MEMORY CARD](MemoryCard/)
 
-[![Memory Card](MemoryCard/docs/sunset.png)](MemoryCard/)
+[![Memory Card](MemoryCard/docs/sunset.png)](https://64kb.msaraiva.org/MemoryCard.html)
 
-**38,624 bytes** · 90 seconds · x86-64 assembly and GLSL · Linux
+**38,624 bytes native** · **36,885 bytes web** · 90 seconds · PlayStation era · x86-64 assembly and GLSL · Linux
 
 Two children play in 1998. Fly through a memory card and come back to the same room thirty years later.
 
-[Build and run](MemoryCard/#build-and-play) · [Explore the source](MemoryCard/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/MemoryCard.html) ·
+[Build and run](MemoryCard/#build-and-play) ·
+[Explore the source](MemoryCard/src/)
 
 ## 14 · [THE FLOATING KINGDOM](FloatingKingdom/)
 
-[![The Floating Kingdom](FloatingKingdom/docs/kingdom.png)](FloatingKingdom/)
+[![The Floating Kingdom](FloatingKingdom/docs/kingdom.png)](https://64kb.msaraiva.org/FloatingKingdom.html)
 
-**34,536 bytes** · 96 seconds · x86-64 assembly and GLSL · Linux
+**34,536 bytes native** · **32,249 bytes web** · 96 seconds · PlayStation / Saturn era · x86-64 assembly and GLSL · Linux
 
 Follow an airship through an eclipse. Below the clouds, the roots of the floating cities have a secret.
 
-[Build and run](FloatingKingdom/#build-and-play) · [Explore the source](FloatingKingdom/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/FloatingKingdom.html) ·
+[Build and run](FloatingKingdom/#build-and-play) ·
+[Explore the source](FloatingKingdom/src/)
 
 ## 15 · [NOCTURNE](Nocturne/)
 
-[![Nocturne](Nocturne/docs/cathedral.png)](Nocturne/)
+[![Nocturne](Nocturne/docs/cathedral.png)](https://64kb.msaraiva.org/Nocturne.html)
 
-**34,520 bytes** · 84 seconds · x86-64 assembly and GLSL · Linux
+**34,520 bytes native** · **35,524 bytes web** · 84 seconds · Saturn era · x86-64 assembly and GLSL · Linux
 
 A black cat leaps across snowy rooftops. Books take flight, stairs turn in midair and a familiar hand waits at dawn.
 
-[Build and run](Nocturne/#build-and-play) · [Explore the source](Nocturne/src/)
+[▶ Play in browser](https://64kb.msaraiva.org/Nocturne.html) ·
+[Build and run](Nocturne/#build-and-play) ·
+[Explore the source](Nocturne/src/)
 
-The [roadmap](ROADMAP.md) records the original plans and size targets.
+---
 
 ## What counts toward 64 KiB?
 
 The limit applies to each complete executable on disk, including its headers,
-code, constants and embedded data. Demos generate their visuals and music at
-runtime. They load no external art, fonts, models or samples.
+code, constants and embedded data — and likewise to each standalone HTML file
+in the [web gallery](site/) before HTTP compression. Demos generate their visuals
+and music at runtime. They load no external art, fonts, models or samples.
 
 Each entry lists its system libraries and hardware requirements. System
 libraries, working memory, screenshots and video captures sit outside the
@@ -196,15 +340,16 @@ Each demo lives in its own directory. Start with its README for dependencies,
 playback controls and export options. To build one entry from the repository
 root, run `make -C Perihelion`.
 
-| Root command | Scope |
+| Command | Scope |
 | --- | --- |
-| `make` | Build each demo's default player. |
-| `make check` | Check executable sizes and run smoke tests on compatible CPUs. |
+| `make` | Build each demo's default Linux player. |
+| `make check` | Check executable sizes (≤ 64 KiB) and run smoke tests on compatible CPUs. |
 | `make package` | Create release archives in each demo's `dist/` directory. |
 | `make clean` | Remove compiled players and objects. Keep exported media and archives. |
+| `cd site && python3 build.py` | Build the static web gallery and all standalone ≤ 64 KiB HTML players into `site/dist/`. |
 
 The root Makefile discovers immediate subdirectories with a Makefile. Each
-entry controls its own toolchain and implements the four targets above.
+entry controls its own toolchain and implements the four native targets above.
 
 ## License
 

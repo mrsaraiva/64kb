@@ -19,7 +19,7 @@
       min-height: 100dvh;
     }
     main {
-      width: min(96vw, calc((100dvh - 130px) * 1.33), 1344px);
+      width: min(96vw, calc((100dvh - 130px) * ASPECT), 1344px);
     }
     header,
     footer {
@@ -40,10 +40,11 @@
     canvas {
       width: 100%;
       display: block;
-      image-rendering: pixelated;
+      image-rendering: SAMPLING;
       cursor: pointer;
     }
-    button {
+    button,
+    select {
       font: inherit;
       border: 1px solid #474752;
       border-radius: 6px;
@@ -78,44 +79,80 @@
         gap: 5px;
       }
     }
+    :fullscreen body {
+      background: black;
+      overflow: hidden;
+    }
+    :fullscreen main {
+      width: min(100vw, calc(100dvh * ASPECT));
+    }
+    :fullscreen header,
+    :fullscreen small {
+      display: none;
+    }
+    :fullscreen nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      padding: 0 3vw env(safe-area-inset-bottom);
+      background: linear-gradient(transparent, #000e);
+      transition: opacity 0.2s;
+    }
+    :fullscreen.idle nav:not(:hover):not(:has(:focus-visible)) {
+      opacity: 0;
+      pointer-events: none;
+    }
+    :fullscreen.idle canvas {
+      cursor: none;
+    }
   </style>
   <main>
     <header>
       <b>64kb</b> / TITLE <span id="backend"></span><output id="stats"></output>
     </header>
-    <canvas id="screenGl"></canvas
-    ><input type="range" aria-label="Time" id="seek" min="0" value="0" />
-    <footer>
-      <button id="play">▶ Play</button
-      ><button id="crt" aria-pressed="false">CRT off</button
-      ><button id="mute" aria-pressed="false">Mute</button
-      ><button id="full" aria-label="Fullscreen">⛶</button
-      ><span id="time"></span>
-    </footer>
+    <canvas id="screenGl"></canvas>
+    <nav>
+      <input type="range" aria-label="Time" id="seek" min="0" value="0" />
+      <footer>
+        <button id="play">▶ Play</button
+        ><button id="crt" aria-pressed="PRESSED">EFFECT</button
+        ><button id="mute" aria-pressed="false">Mute</button
+        ><select id="quality" aria-label="Render resolution" disabled></select
+        ><button id="full" aria-label="Fullscreen">⛶</button
+        ><span id="time"></span>
+      </footer>
+    </nav>
     <output id="errorText"></output>
   </main>
   <script>
-    const [w, h, seconds, cover] = CONFIG,
+    let [w, h, seconds, cover] = CONFIG,
       count = seconds * 60;
     const duration =
       Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-    screenGl.width = w * 3;
-    screenGl.height = h * 3;
+    screenGl.width = w * SCALE;
+    screenGl.height = h * SCALE;
     seek.max = count - 1;
-    backend.textContent = w + "×" + h + " · WebGL 2 + WASM";
+    let resizeTargets,
+      displayed = cover;
+    function label() {
+      backend.textContent =
+        screenGl.width + "×" + screenGl.height + " · WebGL 2 + WASM";
+    }
+    label();
     window.onerror = (msg) => {
       errorText.textContent = msg;
     };
     const g = screenGl.getContext("webgl2", { antialias: false, alpha: false }),
-      [v, f, p] = SHADERS;
+      [v, f, p, geometry] = SHADERS;
     if (!g) {
       play.disabled = true;
       throw Error("Enable WebGL 2 to play this demo.");
     }
-    function prog(s) {
+    function prog(s, vertex = v) {
       let a = g.createProgram();
       for (let [typ, src] of [
-        [g.VERTEX_SHADER, v],
+        [g.VERTEX_SHADER, vertex],
         [g.FRAGMENT_SHADER, s],
       ]) {
         let h = g.createShader(typ);
@@ -130,30 +167,6 @@
         throw Error(g.getProgramInfoLog(a));
       return a;
     }
-    const scene = prog(f),
-      post = prog(p),
-      frame = g.getUniformLocation(scene, "frame"),
-      res = g.getUniformLocation(post, "res");
-    g.useProgram(post);
-    let targets = ["cel", "past"].map((n, i) => {
-      g.activeTexture(g.TEXTURE0 + i);
-      let tex = g.createTexture();
-      g.bindTexture(g.TEXTURE_2D, tex);
-      g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, w, h);
-      for (let key of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T])
-        g.texParameteri(g.TEXTURE_2D, key, g.CLAMP_TO_EDGE);
-      g.uniform1i(g.getUniformLocation(post, n), i);
-      let fb = g.createFramebuffer();
-      g.bindFramebuffer(g.FRAMEBUFFER, fb);
-      g.framebufferTexture2D(
-        g.FRAMEBUFFER,
-        g.COLOR_ATTACHMENT0,
-        g.TEXTURE_2D,
-        tex,
-        0,
-      );
-      return fb;
-    });
     let tube = false,
       current = 0,
       ctx,
@@ -162,7 +175,21 @@
       gain,
       origin,
       running = false;
+    function release(target) {
+      g.bindFramebuffer(g.FRAMEBUFFER, target);
+      for (const slot of [g.COLOR_ATTACHMENT0, g.DEPTH_ATTACHMENT]) {
+        const texture = g.getFramebufferAttachmentParameter(
+          g.FRAMEBUFFER,
+          slot,
+          g.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
+        );
+        if (texture) g.deleteTexture(texture);
+      }
+      g.deleteFramebuffer(target);
+    }
+    RENDERER;
     function draw(n) {
+      displayed = n;
       current = n;
       seek.value = n;
       time.textContent =
@@ -171,25 +198,14 @@
         String(Math.floor(n / 60) % 60).padStart(2, "0") +
         " / " +
         duration;
-      g.useProgram(scene);
-      g.viewport(0, 0, w, h);
-      for (let i = +tube; i >= 0; i--) {
-        g.bindFramebuffer(g.FRAMEBUFFER, targets[i]);
-        g.uniform1i(frame, (n - i + count) % count);
-        g.drawArrays(4, 0, 3);
-      }
-      g.bindFramebuffer(g.FRAMEBUFFER, null);
-      g.viewport(0, 0, w * 3, h * 3);
-      g.useProgram(post);
-      g.uniform3i(res, +tube, w * 3, h * 3);
-      g.drawArrays(4, 0, 3);
+      renderFrame(n);
     }
     function synth() {
       let m = new WebAssembly.Instance(
         new WebAssembly.Module(
           Uint8Array.from(atob("AUDIO64"), (c) => c.charCodeAt(0)),
         ),
-        { env: { sin: Math.sin } },
+        { env: { sin: Math.sin, cos: Math.cos } },
       ).exports;
       let pcm = new Float32Array(
         m.memory.buffer,
@@ -202,7 +218,25 @@
         for (let j = 0; j < b.length; j++) b[j] = pcm[j * 2 + k];
       }
     }
+    // Web Audio advances in blocks. Sampling it with floor() on every
+    // refresh can alternate repeated and skipped frames at 60 Hz.
+    function frameClock() {
+      let anchor,
+        frame = 0;
+      return (stamp, audio) => {
+        const predicted = (stamp - anchor) * 0.06;
+        if (anchor === undefined || Math.abs(predicted - audio) > 1) {
+          frame = Math.max(frame, Math.round(audio));
+          anchor = stamp - frame / 0.06;
+        } else {
+          frame = Math.max(frame, Math.round(predicted));
+        }
+        return frame;
+      };
+    }
+    let clock;
     function start() {
+      clock = frameClock();
       source?.stop();
       source = ctx.createBufferSource();
       source.buffer = track;
@@ -211,10 +245,13 @@
       origin = ctx.currentTime - current / 60;
       source.start(0, current / 60);
     }
-    function tick() {
+    function tick(stamp) {
       if (!running) return;
-      let n = Math.floor((ctx.currentTime - origin) * 60) % count;
-      if (n !== current) {
+      const n =
+        ctx.state === "running"
+          ? clock(stamp, (ctx.currentTime - origin) * 60) % count
+          : current;
+      if (n !== current && ready()) {
         draw(n);
         frames++;
       }
@@ -233,6 +270,7 @@
       last = 0;
     function pause() {
       running = false;
+      reveal();
       source?.stop();
       cancelAnimationFrame(raf);
       play.textContent = "▶ Play";
@@ -254,6 +292,7 @@
         if (!track) synth();
         if (running || ctx.state !== "running") return;
         running = true;
+        reveal();
         start();
         frames = 0;
         last = performance.now();
@@ -268,26 +307,76 @@
       draw(+seek.value);
       if (running) start();
     };
-    crt.onclick = () => {
-      tube = !tube;
-      crt.textContent = tube ? "CRT on" : "CRT off";
-      crt.setAttribute("aria-pressed", tube);
-      draw(current);
-    };
     mute.onclick = () => {
       muted = !muted;
       if (gain) gain.gain.value = +!muted;
       mute.textContent = muted ? "Unmute" : "Mute";
       mute.setAttribute("aria-pressed", muted);
     };
+    let timerId;
+    function reveal() {
+      const root = document.documentElement;
+      root.classList.remove("idle");
+      clearTimeout(timerId);
+      if (document.fullscreenElement && running)
+        timerId = setTimeout(() => root.classList.add("idle"), 2200);
+    }
+    document.onfullscreenchange = () => {
+      reveal();
+      if (!running && !quality.disabled) renderFrame(displayed);
+    };
+    document.onpointermove = document.onkeydown = reveal;
+    const pixel = SCALE !== 1;
+    const limit = Math.min(
+      g.getParameter(g.MAX_TEXTURE_SIZE),
+      g.getParameter(g.MAX_RENDERBUFFER_SIZE),
+    );
+    for (const y of pixel ? [1, 2, 3, 4, 6, 8] : [540, 720, 1080, 1440, 2160]) {
+      if ((pixel ? w * y : (y * 16) / 9) <= limit)
+        quality.add(new Option(pixel ? y + "×" : y + "p", y));
+    }
+    quality.value = pixel ? SCALE : h;
+    function setSize(y) {
+      if (!pixel) {
+        h = y;
+        w = (y * 16) / 9;
+      }
+      screenGl.width = pixel ? w * y : w;
+      screenGl.height = pixel ? h * y : h;
+      resizeTargets?.();
+      if (
+        g.drawingBufferWidth !== screenGl.width ||
+        g.drawingBufferHeight !== screenGl.height
+      )
+        throw Error("Resolution unavailable");
+      label();
+      renderFrame(displayed);
+    }
+    let selected = quality.value;
+    quality.onchange = () => {
+      try {
+        setSize(+quality.value);
+        selected = quality.value;
+        errorText.textContent = "";
+      } catch (error) {
+        quality.value = selected;
+        setSize(+selected);
+        errorText.textContent = error.message;
+      }
+      reveal();
+    };
     full.hidden = !document.fullscreenEnabled;
     full.onclick = () =>
       document.fullscreenElement
         ? document.exitFullscreen()
         : document.documentElement.requestFullscreen();
-    draw(cover);
-    seek.value = current = 0;
-    time.textContent = "0:00 / " + duration;
-    if (location.hash === "#play") play.click();
+    function showCover() {
+      quality.disabled = false;
+      draw(cover);
+      seek.value = current = 0;
+      time.textContent = "0:00 / " + duration;
+      if (location.hash === "#play") play.click();
+    }
+    STARTUP;
   </script>
 </html>

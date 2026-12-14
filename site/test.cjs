@@ -9,6 +9,19 @@ const url = (name) => pathToFileURL(__dirname + "/dist/" + name + ".html").href;
 
 // SHA-256 of each native player's "audio" output, stereo float32 at 48 kHz.
 const reference = {
+  Perihelion:
+    "d102445ebc6034e9ddbdba21576ef5ff9224f037735d9bd57cf7e44945e8f311",
+  Sertao: "cee707a04e8c7893d3be03287d22c24bd9188bebf0da3f7271a2f7417bf94346",
+  Aquarela: "d0e75225eb66761733545d1765af0d8e25e4f2ff058548f518c0bb52c04eaabc",
+  LastLighthouse:
+    "6459b81b5908366df64162dc0e62d48ce980fbb1c6bd1af81f17b2fbed522965",
+  Carillon: "68b1d5669ea70f947d5699466433c6c57dc6d3bdef23e6e5049e51effa5fb482",
+  Palimpsest:
+    "b3e38f665b8a90218c5d42abc48b3e169b13010cc153474b81ee89f7f38148ce",
+  Hadal: "034b8704e24f6ed9db474ff101a45aba323f020c35a18e0564b46e057a6f03b0",
+  LastTrain: "b13032503e00eba84176cdfdcc18e50fbdcee6003ba918fdd9639c8fae1ea8e7",
+  PaperTiger:
+    "fcfb956b0bace6370d540c6c66bb121758c1e1d4e6ee2f42376495ef6ac70b39",
   Nocturne: "4cdb0355b8103d02265827aeb56313dfb4fc903b1fd4ef0f40b928dd7123114e",
   FloatingKingdom:
     "5a3658a9ea885e789fab469e362fc1fddfa52bcd1abd0b316ff9539afc8db5d6",
@@ -20,20 +33,130 @@ const reference = {
   PocketUniverse:
     "8ed624a53a3fefac192916b502b8b36fe8dfcb60fca2126ba7873765b6425167",
 };
+const base = process.env.SITE_URL;
+const target = (name) =>
+  base
+    ? new URL(name === "index" ? "/" : name + ".html", base).href
+    : url(name);
+async function checkClock(page) {
+  const result = await page.evaluate(() => {
+    const rates = [30, 60, 120, 144].map((hz) => {
+      const frameAt = frameClock();
+      let changed = 0,
+        last = 0,
+        worst = 0;
+      for (let i = 0; i <= 180 * hz; i++) {
+        const seconds = i / hz;
+        // Quantize audio in 128-sample blocks with alternating callback delay.
+        const audio =
+          (Math.floor((seconds * 48000 + (i % 2) * 192) / 128) * 128) / 800;
+        const frame = frameAt(1000 * seconds, audio);
+        if (frame !== last) changed++;
+        worst = Math.max(worst, Math.abs(frame - seconds * 60));
+        last = frame;
+      }
+      return [changed, worst <= 0.501];
+    });
+    const frameAt = frameClock();
+    return {
+      rates,
+      // An interrupted callback stream, a clock correction and a fresh seek.
+      jumps: [
+        frameAt(0, 15),
+        frameAt(5000, 315),
+        frameAt(5017, 321),
+        frameClock()(5034, 7),
+      ],
+    };
+  });
+  assert.deepEqual(result.rates, [
+    [5400, true],
+    [10800, true],
+    [10800, true],
+    [10800, true],
+  ]);
+  assert.deepEqual(result.jumps, [15, 315, 321, 7]);
+
+  // Exercise the actual Web Audio source across wrap, pause and a backwards seek.
+  await page.evaluate(() => {
+    seek.value = count - 12;
+    seek.dispatchEvent(new Event("input"));
+    play.click();
+  });
+  await page.waitForFunction(() => running && current < count / 2);
+  await page.click("#play");
+  const frozen = await page.evaluate(() => current);
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+  assert.equal(await page.evaluate(() => current), frozen);
+  await page.click("#play");
+  await page.waitForFunction((n) => current > n, frozen);
+  const positions = await page.evaluate(async () => {
+    const positions = [];
+    for (const n of [900, 60]) {
+      seek.value = n;
+      seek.dispatchEvent(new Event("input"));
+      for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+      positions.push([current, (ctx.currentTime - origin) * 60]);
+    }
+    play.click();
+    return positions;
+  });
+  for (const [frame, audio] of positions) assert(Math.abs(frame - audio) < 3);
+  assert(positions[0][0] > positions[1][0]);
+}
+
+async function checkFullscreen(frame, aspect) {
+  await frame.click("#full");
+  await frame.waitForFunction(() => !!document.fullscreenElement);
+  await frame.waitForFunction((ratio) => {
+    const box = screenGl.getBoundingClientRect();
+    return (
+      Math.abs(box.width - Math.min(innerWidth, innerHeight * ratio)) < 1 &&
+      Math.abs(box.height - Math.min(innerHeight, innerWidth / ratio)) < 1 &&
+      Math.abs(box.x * 2 + box.width - innerWidth) < 1 &&
+      Math.abs(box.y * 2 + box.height - innerHeight) < 1
+    );
+  }, aspect);
+  await frame.click("#full");
+  await frame.waitForFunction(() => !document.fullscreenElement);
+}
+
 async function verify() {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    args: process.env.GPU
+      ? [
+          "--enable-gpu",
+          "--use-angle=vulkan",
+          "--enable-features=Vulkan",
+          "--disable-vulkan-surface",
+          "--ignore-gpu-blocklist",
+        ]
+      : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
   });
   try {
-    const page = await browser.newPage({ offline: true });
+    const page = await browser.newPage({ offline: !base });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => {
-      if (!r.url().startsWith("file:")) errors.push(r.url());
+      if (
+        base
+          ? new URL(r.url()).origin !== new URL(base).origin
+          : !r.url().startsWith("file:")
+      )
+        errors.push(r.url());
     });
-    page.setDefaultTimeout(8000);
-    await page.goto(url("index"));
+    page.setDefaultTimeout(process.env.GPU ? 20000 : 120000);
+    await page.goto(target("index"));
+    await page.waitForFunction(() =>
+      [...document.images].every((img) => img.naturalWidth > 0),
+    );
+    assert.equal(await page.locator(".picture").count(), demos.length);
     await page.selectOption("#sort", "bytes");
     assert.equal(
       await page.locator(".name").first().textContent(),
@@ -49,10 +172,14 @@ async function verify() {
     await page.keyboard.press("Escape");
     await page.click("#launch");
     const frame = page.frameLocator("iframe");
-    await frame.locator("#play").waitFor();
+    await frame.locator("#play:enabled").waitFor();
     if ((await frame.locator("#play").textContent()).includes("Play"))
       await frame.locator("#play").click();
     await frame.locator("#stats:not(:empty)").waitFor();
+    if (process.env.GPU) {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await checkFullscreen(page.frames()[1], 16 / 9);
+    }
     await page.click("#theater button");
     await page.waitForSelector("iframe", { state: "detached" });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -71,7 +198,7 @@ async function verify() {
       const wasm = fs.readFileSync(__dirname + "/build/" + d.dir + ".wasm");
       assert(html.includes(wasm.toString("base64")));
       const m = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
-        env: { sin: Math.sin },
+        env: { sin: Math.sin, cos: Math.cos },
       }).exports;
       const pcm = Buffer.from(
         m.memory.buffer,
@@ -82,9 +209,72 @@ async function verify() {
         createHash("sha256").update(pcm).digest("hex"),
         reference[d.dir],
       );
-      await page.goto(url(d.dir));
+      await page.goto(target(d.dir));
+      if (d.dir === "Sertao" || d.dir === "Perihelion") {
+        await page.waitForFunction(
+          () => !play.disabled || errorText.textContent,
+        );
+        assert.equal(await page.textContent("#errorText"), "");
+        const views = await page.evaluate(
+          (frames) =>
+            frames.map((n) => {
+              draw(n);
+              const pixels = new Uint8Array(256 * 144 * 4);
+              g.readPixels(512, 288, 256, 144, g.RGBA, g.UNSIGNED_BYTE, pixels);
+              return new Set(new Uint32Array(pixels.buffer)).size;
+            }),
+          d.dir === "Sertao"
+            ? [2700, 3900]
+            : [120, 360, 600, 840, 1080, 1320, 1560, 1800],
+        );
+        assert(views.every((count) => count > 100));
+      }
+      if (d.dir === "Carillon") {
+        const rows = await page.evaluate(() =>
+          [scene, post].map((program) =>
+            [8, 24, 32, 88].map(
+              (row, i) =>
+                g.getUniform(program, uniform(program, "score[" + row + "]"))[
+                  i
+                ],
+            ),
+          ),
+        );
+        assert.deepEqual(rows, [
+          [74, 65, 48, 38],
+          [74, 65, 48, 38],
+        ]);
+      }
+      if (process.env.GPU && d.dir === "Aquarela")
+        await checkFullscreen(page, d.grid[0] / d.grid[1]);
       await page.click("#play");
       await page.waitForFunction(() => current > 1);
+      if (process.env.GPU) {
+        const sizes = await page.evaluate((film) => {
+          const audio = source;
+          return (film ? [1080, 540, 720] : [1, 4, 3]).map((y) => {
+            quality.value = y;
+            quality.dispatchEvent(new Event("change"));
+            return [
+              g.drawingBufferWidth,
+              g.drawingBufferHeight,
+              running && source === audio,
+              g.getError(),
+            ];
+          });
+        }, !!d.film);
+        const expected = d.film
+          ? [
+              [1920, 1080],
+              [960, 540],
+              [1280, 720],
+            ]
+          : [1, 4, 3].map((s) => d.grid.map((x) => x * s));
+        assert.deepEqual(
+          sizes,
+          expected.map((pair) => [...pair, true, 0]),
+        );
+      }
       await page.click("#play");
       await page.click("#mute");
       const result = await page.evaluate(() => {
@@ -115,9 +305,39 @@ async function verify() {
           track.length,
         ];
       });
-      assert(result[0] > 5 && result[1] > result[0]);
+      assert(result[0] > 5 && result[1] > 5);
+      if (!d.film) assert(result[1] > result[0]);
+      assert.equal(
+        await page.locator("#crt").textContent(),
+        d.dir === "Palimpsest" ? "Paper off" : d.film ? "Bloom off" : "CRT on",
+      );
       assert.deepEqual(result.slice(2), [0, 600, false, 0, d.seconds * 48000]);
-      console.log(d.title, html.length, "bytes, audio and offline playback OK");
+      if (d.dir === "PocketUniverse") await checkClock(page);
+      console.log(d.title, html.length, "bytes, audio and playback OK");
+    }
+    // Simulate 30 fps across both light handoffs, skipping the exact
+    // transition frame. Texture unit 4 contains the indirect light map.
+    if (!base && process.env.GPU) {
+      await page.goto(target("Sertao") + "?eco");
+      await page.waitForFunction(() => !play.disabled);
+      const refreshes = await page.evaluate(() => {
+        const updated = [];
+        const generate = g.generateMipmap.bind(g);
+        g.generateMipmap = (target) => {
+          if (g.getParameter(g.ACTIVE_TEXTURE) === g.TEXTURE4)
+            updated.push(current);
+          generate(target);
+        };
+        running = true;
+        for (const n of [
+          1609, 1611, 1613, 1615, 1617, 3899, 3901, 3903, 3905, 3907, 3909,
+          3975, 3977, 3979, 3981,
+        ])
+          draw(n);
+        running = false;
+        return updated;
+      });
+      assert.deepEqual(refreshes, [1609, 1615, 3899, 3901, 3909, 3975, 3979]);
     }
     assert.deepEqual(errors, []);
   } finally {

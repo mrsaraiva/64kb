@@ -137,7 +137,7 @@ i {
       90deg,
       #0d0c18 0%,
       #0d0c18 30%,
-      #0d0c18c9 38%,
+      #0d0c18d9 42%,
       transparent 61%
     ),
     linear-gradient(0deg, var(--bg), transparent 18%);
@@ -162,7 +162,7 @@ i {
 }
 h1 {
   font:
-    1000 clamp(66px, 7vw, 122px)/1 Arial,
+    1000 clamp(50px, 7vw, 122px)/1 Arial,
     sans-serif;
   letter-spacing: -0.004em;
   text-transform: uppercase;
@@ -457,7 +457,7 @@ body:has(dialog[open]) {
     display: none;
   }
   h1 {
-    font-size: 15vw;
+    font-size: 14vw;
     margin: 14px 0 16px;
   }
   h1.long {
@@ -508,4 +508,8 @@ body:has(dialog[open]) {
   .picture img {
     transition: none;
   }
+}
+
+#art[src$=".webp"], .picture img[src$=".webp"] {
+  image-rendering: auto;
 }

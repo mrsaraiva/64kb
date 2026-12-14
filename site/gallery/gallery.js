@@ -7,7 +7,7 @@ let active = 0;
 function feature(index) {
   active = (index + demos.length) % demos.length;
   const d = demos[active];
-  $("art").src = d.dir + "-hero.png";
+  $("art").src = d.dir + "-hero" + d.ext;
   $("title").textContent = d.title;
   $("title").classList.toggle("long", d.title.length > 9);
   $("details").innerHTML = [bytes(d), duration(d), d.genre].join("<em></em>");
@@ -21,12 +21,17 @@ const theater = $("theater");
 function play(d) {
   const frame = document.createElement("iframe");
   frame.title = d.title;
-  frame.allow = "autoplay; fullscreen";
+  frame.allow = "autoplay";
+  frame.allowFullscreen = true;
   frame.src = d.dir + ".html#play";
   theater.append(frame);
   theater.showModal();
 }
-theater.onclose = () => theater.querySelector("iframe").remove();
+function closePlayer() {
+  theater.querySelector("iframe")?.remove();
+}
+theater.oncancel = closePlayer;
+theater.querySelector("form").onsubmit = closePlayer;
 $("launch").onclick = () => play(demos[active]);
 $("info").onclick = () => $("about").showModal();
 $("next").onclick = () => feature(active + 1);
@@ -44,7 +49,7 @@ function collection() {
   $("cards").replaceChildren(
     ...list.map((d) => {
       const el = $("card").content.cloneNode(true);
-      el.querySelector("img").src = d.dir + "-thumb.png";
+      el.querySelector("img").src = d.dir + "-thumb" + d.ext;
       el.querySelector(".length").textContent = duration(d);
       el.querySelector(".name").textContent = d.title;
       el.querySelector(".picture").setAttribute(
@@ -56,6 +61,11 @@ function collection() {
       link.href = d.dir + ".html";
       link.setAttribute("aria-label", "Download " + d.title);
       el.querySelector(".meta").innerHTML = bytes(d) + "<em></em>" + d.genre;
+      if (d.warning) {
+        const warning = document.createElement("small");
+        warning.textContent = d.warning;
+        el.querySelector("article").append(warning);
+      }
       return el;
     }),
   );
