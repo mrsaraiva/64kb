@@ -1,6 +1,6 @@
 """Build offline players and the static gallery from native demo sources."""
 
-import base64, gzip, json, re, shutil, struct, subprocess, sys, zipfile
+import base64, gzip, importlib.util, json, re, shutil, struct, subprocess, sys, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -211,6 +211,16 @@ def sertao(src, shaders):
     )
 
 
+def load_web_plugin(root):
+    path = root / "web" / "web.py"
+    if not path.exists():
+        return None
+    spec = importlib.util.spec_from_file_location(f"web_{root.name}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def build():
     for folder in [OUT, WORK]:
         folder.mkdir(exist_ok=True)
@@ -218,8 +228,9 @@ def build():
     terrain = None
     for item in entries:
         demo = item["dir"]
-        root = HERE.parent / demo
+        root = ROOT / demo
         src = root / "src"
+        plugin = load_web_plugin(root)
         cinematic = item.get("film", False)
         files = ["screen.vert", "shade.frag", "finish.frag"]
         if demo == "Perihelion":
@@ -253,12 +264,19 @@ def build():
             ).replace("ADDITIVE", json.dumps(demo == "Hadal"))
         else:
             renderer = (ENGINES / "pixel.js").read_text()
-            if demo == "Aquarela":
+            if plugin and hasattr(plugin, "prepare_music"):
+                music = compile_music(src, plugin.prepare_music(src, WORK))
+            elif demo == "Aquarela":
                 film.score(src, WORK, item["seconds"])
                 music = compile_music(src, ENGINES / "film.c")
             else:
                 music = synth(src, item["seconds"], demo == "PocketUniverse")
-        shaders = [shader(src, demo, file) for file in files]
+        shaders = [
+            plugin.adapt_shader(shader(src, demo, file), file)
+            if plugin and hasattr(plugin, "adapt_shader")
+            else shader(src, demo, file)
+            for file in files
+        ]
         template = (GALLERY / "player.html").read_text()
         if demo == "Sertao":
             renderer = sertao(src, shaders)
@@ -314,22 +332,31 @@ def build():
             image = root / "docs" / (item[key] + (".jpg" if cinematic else ".png"))
             dest = OUT / (demo + "-" + key + item["ext"])
             if cinematic:
-                width = "1280" if key == "hero" else "640"
-                subprocess.run(
-                    [
-                        "cwebp",
-                        "-quiet",
-                        "-q",
-                        "85",
-                        "-resize",
-                        width,
-                        "0",
-                        image,
-                        "-o",
-                        dest,
-                    ],
-                    check=True,
-                )
+                width = 1280 if key == "hero" else 640
+                if shutil.which("cwebp"):
+                    subprocess.run(
+                        [
+                            "cwebp",
+                            "-quiet",
+                            "-q",
+                            "85",
+                            "-resize",
+                            str(width),
+                            "0",
+                            image,
+                            "-o",
+                            dest,
+                        ],
+                        check=True,
+                    )
+                else:
+                    from PIL import Image
+
+                    with Image.open(image) as im:
+                        height = round(im.height * width / im.width)
+                        im.resize((width, height), Image.Resampling.LANCZOS).save(
+                            dest, "WEBP", quality=85
+                        )
             else:
                 shutil.copy(image, dest)
 

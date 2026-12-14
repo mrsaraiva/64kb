@@ -32,6 +32,13 @@ const reference = {
     "ceed972ef5a38ffd53a377d536a3ee534d06655a0d08c76586825b137c8ad29a",
   PocketUniverse:
     "8ed624a53a3fefac192916b502b8b36fe8dfcb60fca2126ba7873765b6425167",
+  "6502":
+    "5891ffdeaf87b50c7ce2271d754e37b0d85c2d0d3d3ee1fcfa404bb6af8a044e",
+  Z80: "688b4239510b94f0160c0fa871b93bf7bbd7d41bfa6cbd873dbd0b885d763f09",
+  "68000":
+    "b6b47c830076ae66c4ebf5a2b2cc692695b0e49d0418cbc2872134085c2af2fb",
+  "65816":
+    "f95e50128b59442e503358d9aa307d539985f536011346716c8ad6d178162399",
 };
 const base = process.env.SITE_URL;
 const target = (name) =>

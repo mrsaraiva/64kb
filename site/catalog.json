@@ -186,5 +186,53 @@
     "cover": 600,
     "genre": "Chiptune",
     "description": "Dive into a single raindrop. Six tiny worlds unfold in a seamless musical loop."
+  },
+  {
+    "dir": "6502",
+    "title": "6502",
+    "id": "16",
+    "hero": "die",
+    "thumb": "registers",
+    "seconds": 64,
+    "grid": [256, 240],
+    "cover": 420,
+    "genre": "NES 2C02 / 2A03",
+    "description": "Inside a 6502 cartridge and silicon die, copper traces unfold into a nocturnal circuit-city, register castles (A, X, Y, PC), and a multi-band raster-split horizon driven by a 2A03 chiptune fugue."
+  },
+  {
+    "dir": "Z80",
+    "title": "Z80",
+    "id": "17",
+    "hero": "neon",
+    "thumb": "factory",
+    "seconds": 64,
+    "grid": [256, 192],
+    "cover": 1440,
+    "genre": "Master System",
+    "description": "A nocturnal clockwork factory driven by 3.58 MHz T-states. Palette-cycled 1986 Tokyo neon, interlocking tile gears, and a horizontal sync sweep revealing the Z80 register die."
+  },
+  {
+    "dir": "68000",
+    "title": "68000",
+    "id": "18",
+    "hero": "corridor",
+    "thumb": "finale",
+    "seconds": 72,
+    "grid": [320, 224],
+    "cover": 222,
+    "genre": "16-bit Mega Drive",
+    "description": "A Sega Mega Drive tribute to the Motorola 68000, YM7101 VDP and YM2612 FM synth. Four acts drive line-scroll corridors, rippled neon waterlines, chrome spheres in Shadow/Highlight mode and a blazing 68000 silicon bus finale."
+  },
+  {
+    "dir": "65816",
+    "title": "65816",
+    "id": "19",
+    "hero": "astrolabe",
+    "thumb": "observatory",
+    "seconds": 72,
+    "grid": [256, 224],
+    "cover": 1620,
+    "genre": "SNES Mode 7",
+    "description": "A floating observatory drifts above a Mode 7 sunset cloud sea, opens its crystal dome with additive Color Math, and dives through a Mosaic dissolve into a caustic-lit sunken temple."
   }
 ]

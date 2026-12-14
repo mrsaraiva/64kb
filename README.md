@@ -117,30 +117,30 @@ Click any thumbnail to launch its standalone ≤ 64 KiB WebGL 2 + WASM player in
   </tr>
   <tr>
     <td align="center">
-      <a href="6502/"><img src="6502/docs/die.png" alt="6502" width="280"/></a><br/>
-      <strong>16 · <a href="6502/">6502</a></strong><br/>
-      <sub>55,000 B native · 64s · NES (2C02 / 2A03)</sub><br/>
-      <a href="6502/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/6502.html"><img src="6502/docs/die.png" alt="6502" width="280"/></a><br/>
+      <strong>16 · <a href="https://64kb.msaraiva.org/6502.html">6502</a></strong><br/>
+      <sub>55,000 B native · 41,575 B web · 64s · NES</sub><br/>
+      <a href="https://64kb.msaraiva.org/6502.html">▶ Play</a> · <a href="6502/">Source</a>
     </td>
     <td align="center">
-      <a href="Z80/"><img src="Z80/docs/neon.png" alt="Z80" width="280"/></a><br/>
-      <strong>17 · <a href="Z80/">Z80</a></strong><br/>
-      <sub>59,120 B native · 64s · Master System (VDP / PSG)</sub><br/>
-      <a href="Z80/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/Z80.html"><img src="Z80/docs/neon.png" alt="Z80" width="280"/></a><br/>
+      <strong>17 · <a href="https://64kb.msaraiva.org/Z80.html">Z80</a></strong><br/>
+      <sub>59,120 B native · 50,325 B web · 64s · SMS</sub><br/>
+      <a href="https://64kb.msaraiva.org/Z80.html">▶ Play</a> · <a href="Z80/">Source</a>
     </td>
     <td align="center">
-      <a href="68000/"><img src="68000/docs/corridor.png" alt="68000" width="280"/></a><br/>
-      <strong>18 · <a href="68000/">68000</a></strong><br/>
-      <sub>50,904 B native · 72s · Mega Drive (YM7101 / YM2612)</sub><br/>
-      <a href="68000/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/68000.html"><img src="68000/docs/corridor.png" alt="68000" width="280"/></a><br/>
+      <strong>18 · <a href="https://64kb.msaraiva.org/68000.html">68000</a></strong><br/>
+      <sub>50,904 B native · 42,196 B web · 72s · Mega Drive</sub><br/>
+      <a href="https://64kb.msaraiva.org/68000.html">▶ Play</a> · <a href="68000/">Source</a>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <a href="65816/"><img src="65816/docs/astrolabe.png" alt="65816" width="280"/></a><br/>
-      <strong>19 · <a href="65816/">65816</a></strong><br/>
-      <sub>46,824 B native · 72s · SNES (Mode 7 / Color Math / SPC700)</sub><br/>
-      <a href="65816/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/65816.html"><img src="65816/docs/astrolabe.png" alt="65816" width="280"/></a><br/>
+      <strong>19 · <a href="https://64kb.msaraiva.org/65816.html">65816</a></strong><br/>
+      <sub>46,824 B native · 41,027 B web · 72s · SNES</sub><br/>
+      <a href="https://64kb.msaraiva.org/65816.html">▶ Play</a> · <a href="65816/">Source</a>
     </td>
     <td></td>
     <td></td>
@@ -353,45 +353,49 @@ A black cat leaps across snowy rooftops. Books take flight, stairs turn in midai
 
 ## 16 · [6502](6502/)
 
-[![6502 — Cartridge cutaway and silicon die on NES 2C02 palette](6502/docs/die.png)](6502/)
+[![6502 — Cartridge cutaway and silicon die on NES 2C02 palette](6502/docs/die.png)](https://64kb.msaraiva.org/6502.html)
 
-**55,000 bytes native** · 64 seconds · NES / Famicom (256 × 240 · 54-color 2C02 · 16×16 attrs · 2A03 APU) · Linux
+**55,000 bytes native** · **41,575 bytes web** · 64 seconds · NES / Famicom (256 × 240 · 54-color 2C02 · 16×16 attrs · 2A03 APU) · Linux
 
 A journey inside a 6502 cartridge and silicon die whose copper traces unfold into a nocturnal circuit-city, byte-bridges, register castles (`A`, `X`, `Y`, `PC`), and a multi-band MMC3 raster-split horizon pulsing to a 2A03 chiptune fugue.
 
+[▶ Play in browser](https://64kb.msaraiva.org/6502.html) ·
 [Build and run](6502/#build-and-play) ·
 [Explore the source](6502/src/)
 
 ## 17 · [Z80](Z80/)
 
-[![Z80 — 1986 Tokyo neon district in strict 6-bit Master System RGB](Z80/docs/neon.png)](Z80/)
+[![Z80 — 1986 Tokyo neon district in strict 6-bit Master System RGB](Z80/docs/neon.png)](https://64kb.msaraiva.org/Z80.html)
 
-**59,120 bytes native** · 64 seconds · Master System (256 × 192 · 6-bit RGB · 16 BG + 16 SPR · SN76489 PSG) · Linux
+**59,120 bytes native** · **50,325 bytes web** · 64 seconds · Master System (256 × 192 · 6-bit RGB · 16 BG + 16 SPR · SN76489 PSG) · Linux
 
 A nocturnal 3.58 MHz clockwork foundry, 1986 Tokyo neon reflections, interlocking T-state gears, and a DIP-40 Z80 silicon floorplan swept by an H-Sync raster beam — strictly in the 64-color Master System palette with SN76489 PSG audio.
 
+[▶ Play in browser](https://64kb.msaraiva.org/Z80.html) ·
 [Build and run](Z80/#build-and-play) ·
 [Explore the source](Z80/src/)
 
 ## 18 · [68000](68000/)
 
-[![68000 — Blast Corridor in strict 9-bit Mega Drive palette](68000/docs/corridor.png)](68000/)
+[![68000 — Blast Corridor in strict 9-bit Mega Drive palette](68000/docs/corridor.png)](https://64kb.msaraiva.org/68000.html)
 
-**50,904 bytes native** · 72 seconds · Mega Drive / Genesis (320 × 224 · 9-bit RGB · ≤61 colors · Shadow/Highlight · YM2612 FM) · Linux
+**50,904 bytes native** · **42,196 bytes web** · 72 seconds · Mega Drive / Genesis (320 × 224 · 9-bit RGB · ≤61 colors · Shadow/Highlight · YM2612 FM) · Linux
 
 High-speed blast processing through metallic line-scroll corridors, scanline-rippled neon waterlines, Shadow/Highlight chrome spheres with checkerboard dithering, and a 24-bit/16-bit 68000 bus finale driven by YM2612 FM slap bass and brass.
 
+[▶ Play in browser](https://64kb.msaraiva.org/68000.html) ·
 [Build and run](68000/#build-and-play) ·
 [Explore the source](68000/src/)
 
 ## 19 · [65816](65816/)
 
-[![65816 — Celestial Astrolabe Hall in SNES Mode 7 and Color Math](65816/docs/astrolabe.png)](65816/)
+[![65816 — Celestial Astrolabe Hall in SNES Mode 7 and Color Math](65816/docs/astrolabe.png)](https://64kb.msaraiva.org/65816.html)
 
-**46,824 bytes native** · 72 seconds · SNES / Super Famicom (256 × 224 · 15-bit BGR · Mode 7 · Color Math · Mosaic · SPC700) · Linux
+**46,824 bytes native** · **41,027 bytes web** · 72 seconds · SNES / Super Famicom (256 × 224 · 15-bit BGR · Mode 7 · Color Math · Mosaic · SPC700) · Linux
 
 A celestial observatory above a Mode 7 cloud sea opens its additive Color Math crystal dome, spins golden astrolabes in HDMA perspective, and dissolves via `$2106` Mosaic into a sunken temple scored with SPC700-style harp, choir, and warm stereo echo.
 
+[▶ Play in browser](https://64kb.msaraiva.org/65816.html) ·
 [Build and run](65816/#build-and-play) ·
 [Explore the source](65816/src/)
 
