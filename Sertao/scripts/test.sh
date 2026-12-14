@@ -41,7 +41,10 @@ def energy(start, end):
     return sum(x*x for x in window)/len(window)
 
 assert energy(0, 4) > 0.0001
-assert min(energy(32, 44), energy(65, 74)) > 2 * energy(58, 63)
+# Guitar alone after the brass cut. The percussion bridge keeps moving.
+assert min(energy(24, 28), energy(32, 40)) > 3 * energy(29, 31)
+assert energy(58, 63) > 2 * energy(29, 31)
+assert energy(70, 75) > 5 * energy(78, 80)
 
 def red(frame, w=1280):
     pixels = (root / str(frame)).read_bytes()

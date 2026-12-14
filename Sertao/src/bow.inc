@@ -1,20 +1,22 @@
 ; Two travelling-wave delay lines meet at the hair. The bridge end
 ; reflects with a two-tap loss and the finger end moves continuously.
 section .rodata
-contact dd 0.132
+contact dd 0.115,0.144,0.132,0.157
+tuning dd 0.9981,1.0025,1.0016,0.9978
+bowL dd 0.082,0.027,0.047,0.022
+bowR dd 0.025,0.074,0.023,0.049
 loss dd -0.987
 finger dd -0.999
 friction dd 3.1
 stick dd 0.75
 speed dd 0.208
 vib dd 0.0074
-slide dd 0.021
-settle dd 0.99918
+slide dd 0.045
+settle dd 0.99956
 grow dd 0.000045
 rise dd 0.000138
 fall dd 0.000135
 rosin dd 0.0000000000017
-bowLevel dd 0.074
 pressure dd 0.25
 span dd 4.0
 swelling dd 0.47
@@ -22,7 +24,8 @@ soft dd 0.53
 section .bss
 bridge resd 512
 neck resd 512
-soloBus resd N
+bowLeft resd N
+bowRight resd N
 durationInv resd 1
 slope resd 1
 section .text
@@ -33,8 +36,9 @@ bowed:
  divss xmm8,[ratio]
  dec edx
  jnz .pitch
+ mulss xmm8,[tuning+rbx*4]
  movaps xmm0,xmm8
- mulss xmm0,[contact]
+ mulss xmm0,[contact+rbx*4]
  cvtss2si r8d,xmm0
  cvtsi2ss xmm0,r8d
  subss xmm8,xmm0
@@ -168,9 +172,13 @@ bowed:
  mulss xmm3,[toneRate]
  addss xmm14,xmm3
  mulss xmm15,xmm14
- mulss xmm15,[bowLevel]
- addss xmm15,[soloBus+rdi*4]
- movss [soloBus+rdi*4],xmm15
+ movaps xmm0,xmm15
+ mulss xmm0,[bowL+rbx*4]
+ addss xmm0,[bowLeft+rdi*4]
+ movss [bowLeft+rdi*4],xmm0
+ mulss xmm15,[bowR+rbx*4]
+ addss xmm15,[bowRight+rdi*4]
+ movss [bowRight+rdi*4],xmm15
  inc edi
  cmp edi,r9d
  jb .loop
@@ -207,9 +215,11 @@ woodModes:
 dryBow dd 0.65
 section .text
 body:
- mov esi,soloBus
+ mov esi,bowLeft
  mov edi,modes
  movss xmm10,[dryBow]
+ call resonate
+ mov esi,bowRight
  call resonate
  mov esi,woodBus
  mov edi,woodModes

@@ -2,55 +2,56 @@
 <html lang="pt-BR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sertão · Terra de Dentro</title>
+<title>Sertão · Chão de Espera</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#181c20;color:#fff0d4;font:16px/1.5 system-ui}
 main{width:min(92%,960px);margin:5vh auto}h1{font:italic clamp(36px,6vw,64px) Georgia;margin:0 0 16px}
 small{color:#f1b774;letter-spacing:.16em}header,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 nav{justify-content:start}button{font:inherit;cursor:pointer;border:1px solid #ffffff30;background:none;color:#f5e9dc;padding:8px 14px;border-radius:5px}
 button:hover{background:#413930}button[aria-pressed=true]{background:#ffc680;color:#251811}
-figure{margin:25px 0 16px}canvas{display:block;width:100%;height:278px;cursor:pointer}audio{width:100%;margin:12px 0}
+figure{margin:25px 0 16px}canvas{display:block;width:100%;height:336px;cursor:pointer}audio{width:100%;margin:12px 0}
 p,figcaption{color:#c0c4c4;font-size:14px}figcaption{padding-top:9px}
 </style>
 <main>
-<header><small>64KB &nbsp; / &nbsp; SERTÃO</small><small>ESTUDO 02</small></header>
-<h1>Terra de Dentro</h1>
+<header><small>64KB &nbsp; / &nbsp; SERTÃO</small><small>ESTUDO 03</small></header>
+<h1>Chão de Espera</h1>
 <nav id="mix" aria-label="Versões"></nav>
-<figure><canvas id="map" aria-label="Notas de Terra de Dentro. Clique para ouvir."></canvas>
+<figure><canvas id="map" aria-label="Notas de Chão de Espera. Clique para ouvir."></canvas>
 <figcaption id="caption"></figcaption></figure>
 <audio controls id="player" preload="auto"></audio>
 <nav id="cues" aria-label="Trechos"></nav>
-<p>Troque de faixa durante a reprodução para comparar o mesmo instante. A base reúne baixo, tambores, chocalho e escovas. O violino faz pausas longas entre as frases.</p>
+<p>Troque de faixa durante a reprodução para comparar o mesmo instante. Os botões abaixo do áudio levam às entradas de cada seção. As faixas isoladas preservam as pausas da composição.</p>
 </main>
 <script>
 const tracks=/*AUDIO*/, events=/*SCORE*/;
 const player=document.getElementById('player'), canvas=document.getElementById('map'), ctx=canvas.getContext('2d');
-const lanes=[[7,'Violino','#ffb86e'],[2,'Cordas','#d3a4a2'],[3,'Flauta','#c4d0dd'],[0,'Violão','#c3cda6'],[1,'Baixo','#75c6be'],[5,'Chocalho','#ffc87d'],[4,'Tambores','#ce947b'],[6,'Escovas','#bfada5']];
+const groups=/*GROUPS*/;
+const lanes=[[8,'Metais','#f3af72'],[7,'Oitavas','#ffb86e'],[2,'Apoio','#d3a4a2'],[3,'Flauta','#c4d0dd'],[0,'Violão','#c3cda6'],[1,'Baixo','#75c6be'],[5,'Chocalho','#ffc87d'],[4,'Tambores','#ce947b'],[9,'Caixa','#98bdc9'],[6,'Chimbal','#bfada5'],[10,'Congas','#dd9e86']];
 let selected=0, width=0;
 const left=79, span=()=>width-left-7;
 function draw(){
- ctx.clearRect(0,0,width,278);
+ ctx.clearRect(0,0,width,336);
  ctx.font='13px system-ui';
  for(let i=0;i<=80;i+=width<540?20:10){
   const x=left+span()*i/80;
-  ctx.fillStyle='#ffffff12';ctx.fillRect(x,23,1,251);
+  ctx.fillStyle='#ffffff12';ctx.fillRect(x,23,1,309);
   ctx.fillStyle='#c6b9a7';ctx.fillText(i+'s',x-14,14);
  }
  lanes.forEach(([id,name,color],row)=>{
-  const y=26+row*31;
-  ctx.globalAlpha=(selected===2&&id!==7||selected===3&&![1,4,5,6].includes(id)||selected===1)?.32:1;
-  ctx.fillStyle='#ffffff0b';ctx.fillRect(left,y,span(),29);
+  const y=26+row*28;
+  ctx.globalAlpha=selected===0 || (selected>=2 && groups[selected-2][1].includes(id)) ? 1 : .28;
+  ctx.fillStyle='#ffffff0b';ctx.fillRect(left,y,span(),26);
   ctx.fillStyle=color;ctx.fillText(name,0,y+19);
   const notes=events.filter(e=>e[4]===id), pitches=notes.map(e=>e[1]),lo=Math.min(...pitches),hi=Math.max(...pitches);
   for(const [t,p,g,v] of notes){
    const dy=hi===lo?12:22-(p-lo)*19/(hi-lo);
-   ctx.fillRect(left+span()*t/384,y+dy,Math.max(2,span()*g/384-.8),1+v/30);
+   ctx.fillRect(left+span()*t/496,y+dy,Math.max(2,span()*g/496-.8),1+v/30);
   }
   ctx.globalAlpha=1;
  });
- ctx.fillStyle='#fff';ctx.fillRect(left+span()*player.currentTime/80,22,2,254);
+ ctx.fillStyle='#fff';ctx.fillRect(left+span()*player.currentTime/80,22,2,312);
 }
-function resize(){width=canvas.clientWidth;canvas.width=width*2;canvas.height=556;ctx.scale(2,2);draw()}
+function resize(){width=canvas.clientWidth;canvas.width=width*2;canvas.height=672;ctx.scale(2,2);draw()}
 function button(parent,name,fn){
  const node=document.createElement('button');node.textContent=name;node.onclick=fn;
  document.getElementById(parent).append(node);
@@ -59,12 +60,12 @@ function choose(i){
  const t=player.currentTime, play=!player.paused;
  selected=i;
  document.querySelectorAll('#mix button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
- document.getElementById('caption').textContent=i===1?'Você está ouvindo Vento de Dentro. O mapa ao fundo mostra a nova composição.':'Mapa de Terra de Dentro · notas escritas, antes das variações de execução.';
+ document.getElementById('caption').textContent=i===1?'Você está ouvindo Terra de Dentro. O mapa ao fundo mostra a nova composição.':'Mapa de Chão de Espera · notas escritas, antes das variações de execução.';
  player.src='data:audio/mpeg;base64,'+tracks[i];player.currentTime=t;if(play)player.play();draw();
 }
 function seek(t){player.currentTime=Math.min(79.95,Math.max(0,t));player.play()}
-;['Terra de Dentro','Vento de Dentro','Violino solo','Base rítmica'].forEach((name,i)=>button('mix',name,()=>choose(i)));
-for(const [t,label] of [[0,'Açude'],[18.3,'Primeiro arco'],[32.8,'Interlúdio'],[38.7,'Retorno'],[48,'Flor'],[64.5,'Amanhecer']])
+;['Chão de Espera','Terra de Dentro',...groups.map(g=>g[0])].forEach((name,i)=>button('mix',name,()=>choose(i)));
+for(const [t,label] of [[0,'Violão'],[5.7,'Pulso'],[14.8,'Metais'],[27.4,'Corte'],[31.6,'Cordas'],[44.4,'Retorno'],[56.5,'Ponte'],[63.6,'Flauta'],[75.4,'Coda']])
  button('cues',label,()=>seek(t));
 canvas.onclick=e=>seek(80*(e.offsetX-left)/span());
 window.onresize=resize;player.ontimeupdate=draw;resize();choose(0);

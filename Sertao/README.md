@@ -9,7 +9,7 @@ Outside, a mandacaru is about to flower.
 
 80 seconds · 4,800 frames · 60 fps · 48 kHz stereo · Linux x86-64
 
-**50,984 bytes** on both Fedora and Ubuntu 24.04. The
+**59,176 bytes** on both Fedora and Ubuntu 24.04. The
 stripped ELF includes the player, GLSL shaders, score, synthesizer and
 hand-drawn lettering. Everything in the film comes from code. The JPEGs
 here are stills from the 4K renderer and the player never reads them.
@@ -139,33 +139,39 @@ of nearby depth samples. It filters the HDR image for defocus,
 bloom and grain, then adds the [title](src/lettering.glsl). UHD capture
 averages three samples per frame at different times and pixel offsets.
 
-## Terra de Dentro
+## Chão de Espera
 
-The [score](src/part.inc) has 473 events over 24 bars of 4/4 at 72 BPM.
-A low D keeps returning under the guitar. The bass often groups eight
-eighth notes as 3 + 3 + 2. A cattle bell answers off the beat and the toms
-cut across both patterns. The guitar leaves its top strings ringing even
-as the inner voices move.
+The [score](src/part.inc) runs for 31 bars of 4/4 at 93 BPM. Its 1,132
+events fit exactly into 80 seconds. The player computes each boundary as
+`floor(t * 240000 / 31)` samples before adding small timing offsets.
+The guitar repeats a two-beat figure with a moving inner voice. The
+arrangement grew out of the [listening study](../lab/music/).
 
-Listen for the first violin entrance at 18.75 seconds. The melody drops
-out around 32 seconds, returns in a higher register near 39 and reaches
-E flat against a sustained D as the flower opens. Only a few instruments
-remain for the moth. The last chord leaves out the third. The
-[listening study](../lab/music/references/sylvia.md) informed this new
-composition. All the sounds come from the player.
+| Time | Listen for |
+| --- | --- |
+| 0:00 | A metallic fingerpicked pattern over an open D |
+| 0:06 | Bass, cattle bell and a drum kit crossing the guitar accents |
+| 0:15 | Staggered brass entrances building to E against F |
+| 0:28 | A sudden cut back to the opening guitar |
+| 0:32 | The strings in octaves, with room for a drum response at 0:41 |
+| 0:45 | The return of the melody and the rise to E flat over D |
+| 0:57 | Toms and hand drums take the foreground |
+| 1:04 | A flute pickup followed by the returning strings and brass |
+| 1:16 | The band keeps playing through the four-second fade |
 
-The [bow model](src/bow.inc) splits a string into two delay lines at the
-point where the hair meets it. A nonlinear friction curve models sticking
-and slipping. A moving fractional delay gives each attack a small pitch
-approach. The vibrato builds with the stroke, whose pressure and amplitude
-rise and fall together. Eight resonances colour the output. The lower
-strings use detuned partials.
+The [bow model](src/bow.inc) splits each string into two delay lines at
+the point where the hair meets it. A nonlinear friction curve models
+sticking and slipping. Four players share the melody, two an octave
+lower. Each has its own timing, tuning, vibrato, bow position and stereo
+placement. Both channels pass through eight body resonances. Supporting
+chords use detuned partials.
 
-The [synthesizer](src/score.asm) also applies a separate bank of eight
-wood resonances to the guitar and bass. The latter combines a damped
-plucked string with a longer harmonic decay. The bell uses inharmonic
-modes and a short noisy impact. The drumheads drop in pitch after each
-strike. These are procedural approximations. No samples are embedded.
+The [synthesizer](src/score.asm) adds a short burst of finger noise to
+each plucked string. The guitar and bass share a bank of eight wood
+resonances. The bell uses inharmonic modes, the snare combines noise
+and pitched modes, and the hi-hat uses differentiated noise. Upper brass
+harmonics grow faster than the fundamentals during each swell.
+All instruments are procedural approximations. No samples are embedded.
 The music-only export omits the environmental sounds.
 
 ![The waterline at dawn](docs/dawn.jpg)
@@ -189,7 +195,7 @@ build/sertao 3633 4k | ffmpeg -v error -f rawvideo -pix_fmt bgra -s 3840x2160 -i
 build/sertao 165 > sunset.bgra       # one 1280 × 720 frame, index 0–4799
 build/sertao video | ffplay -f rawvideo -pixel_format bgra -video_size 1280x720 -framerate 60 -
 build/sertao audio > score.f32le     # full mix, interleaved stereo
-build/sertao music | ffmpeg -f f32le -ar 48000 -ac 2 -i - -c:a pcm_s24le Terra-de-Dentro.wav
+build/sertao music | ffmpeg -f f32le -ar 48000 -ac 2 -i - -c:a pcm_s24le Chao-de-Espera.wav
 ```
 
 [Collection](../README.md) · [Roadmap](../ROADMAP.md) · [MIT license](../LICENSE)

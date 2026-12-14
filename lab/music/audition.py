@@ -12,6 +12,12 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE.parents[1] / "Sertao"
 
 
+GROUPS = [
+    ("Cordas", (2, 7)), ("Base rítmica", (1, 4, 5, 6, 9, 10)),
+    ("Metais", (8,)), ("Flauta", (3,)), ("Violão", (0,))
+]
+
+
 def render(player):
     pcm = check_output([player, "music"])
     assert len(pcm) == 48000 * 80 * 8
@@ -36,7 +42,7 @@ def main(previous, target):
         asm = work/"src/score.asm"
         text = asm.read_text()
         assert text.count(" je .outside") == 1
-        for voices in ((7,), (1, 4, 5, 6)):
+        for _, voices in GROUPS:
             mask = sum(1 << v for v in voices)
             selection = f" movzx eax,byte [r13+5]\n mov ecx,{mask}\n bt ecx,eax\n jnc .advance"
             asm.write_text(text.replace(" je .outside", " je .outside\n"+selection))
@@ -44,6 +50,7 @@ def main(previous, target):
             audio.append(render(work/"build/sertao"))
     view = (HERE/"audition.html").read_text()
     Path(target).write_text(view.replace("/*SCORE*/", json.dumps(events))
+                               .replace("/*GROUPS*/", json.dumps(GROUPS))
                                .replace("/*AUDIO*/", json.dumps(audio)))
 
 

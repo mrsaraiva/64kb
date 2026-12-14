@@ -1,4 +1,4 @@
-; Terra de Dentro
+; Chão de Espera
 section .rodata
 %include "part.inc"
 align 4
@@ -29,11 +29,10 @@ frequency dd 0.0010701989
 ratio dd 1.059463094
 unit dd 1.
 release dd 0.00005208333
-fadeRate dd 0.00001041667
-gain dd 4.42
+fadeRate dd 0.00000520833333
+gain dd 4.12
 feedback dd 0.71,0.68,0.62,0.57
-bowPan dd 0.84
-wet dd 0.111
+wet dd 0.089
 left dd 1.0,0.44,0.81,0.64
 right dd 0.49,1.,0.82,0.94
 ; Samples, attack length, filter coefficient, level, fall per sample.
@@ -46,21 +45,23 @@ drumDrop dd 0.999943
 sweep dd 0.999974
 tau dd 6.283185
 half dd 0.5
-mainvol dd 0.029
-second dd 0.014
-third dd 0.006
+mainvol dd 0.025
+second dd 0.012
+third dd 0.007
+steel dd 0.004
+seven dd 7.
 five dd 5.
-damp dd 0.494
+damp dd 0.492
 bassDamp dd 0.473
-bassPick dd 0.52
-bassGain dd 0.9
+bassPick dd 0.43
+bassGain dd 0.81
 woodPan dd 0.62
-nail dd 0.0000000000025
+nail dd 0.000000000004
 ; Each partial has its own tuning, level and loss per sample.
 bass:
- dd 710,124800
+ dd 196,124800
  dd 1.,0.066,0.999984
- dd 2.001,0.032,0.999963
+ dd 2.001,0.036,0.999976
  dd 3.006,0.011,0.99991
  dd 4.01,0.011,0.99981
  dd 5.,0.009,0.99972
@@ -68,25 +69,25 @@ bass:
  dd 0
 strings:
  dd 14400,176000
- dd 1.,0.013,0.999998
- dd 0.994,0.010,0.999998
- dd 1.005,0.011,0.999998
- dd 1.997,0.008,0.999997
- dd 2.008,0.007,0.999997
- dd 2.991,0.005,0.999996
- dd 3.013,0.005,0.999996
- dd 4.002,0.003,0.999997
- dd 5.013,0.0027,0.999996
- dd 5.976,0.0024,0.999995
- dd 7.024,0.0016,0.999995
- dd 8.008,0.001,0.999994
+ dd 1.,0.01625,0.999998
+ dd 0.994,0.0125,0.999998
+ dd 1.005,0.01375,0.999998
+ dd 1.997,0.01,0.999997
+ dd 2.008,0.00875,0.999997
+ dd 2.991,0.00625,0.999996
+ dd 3.013,0.00625,0.999996
+ dd 4.002,0.00375,0.999997
+ dd 5.013,0.003375,0.999996
+ dd 5.976,0.003,0.999995
+ dd 7.024,0.002,0.999995
+ dd 8.008,0.00125,0.999994
  dd 0
 flute:
- dd 2750,145000
- dd 1.,0.047,0.999992
- dd 2.001,0.012,0.999987
- dd 3.002,0.005,0.999984
- dd 4.,0.0016,0.999966
+ dd 1150,145000
+ dd 1.,0.07285,0.999992
+ dd 2.001,0.02635,0.999987
+ dd 3.002,0.01085,0.999984
+ dd 4.,0.00248,0.999966
  dd 0
 skin:
  dd 58,25100
@@ -98,8 +99,8 @@ skin:
  dd 0
 tip dd 1860,18,0.57,0.000000000009,0.994
 fret dd 3700,160,0.41,0.0000000000026,0.9983
-shaker dd 4200,430,0.91,0.000000000017,0.99938
-breath dd 6420,730,0.21,0.000000000007,0.99968
+shaker dd 5800,92,0.83,0.000000000018,0.99936
+breath dd 6420,730,0.29,0.000000000012,0.99968
 ; Two close shell modes beat against the tongue. The high, short
 ; components supply the clapper attack.
 iron:
@@ -113,12 +114,42 @@ iron:
  dd 4.93,0.007,0.9987
  dd 6.45,0.005,0.998
  dd 0
-voices dd 0,bass,strings,flute,skin,iron,0,0
+; Upper partials bloom later than the fundamental as the chord opens.
+brass:
+ dd 40500,300000
+ dd 1.,0.0132,0.9999996
+ dd 2.002,0.0162,0.9999994
+ dd 2.998,0.0114,0.9999995
+ dd 4.001,0.0096,0.9999991
+ dd 4.999,0.0078,0.999999
+ dd 6.002,0.0066,0.999999
+ dd 6.999,0.0054,0.999998
+ dd 8.001,0.0042,0.999998
+ dd 9.,0.0024,0.999998
+ dd 10.,0.0018,0.999998
+ dd 0
+snare:
+ dd 34,8200
+ dd 1.88,0.037,0.99922
+ dd 3.09,0.022,0.99917
+ dd 5.18,0.017,0.9989
+ dd 7.13,0.012,0.9985
+ dd 0
+hand:
+ dd 87,14600
+ dd 0.78,0.06068,0.99958
+ dd 1.23,0.03936,0.9994
+ dd 1.64,0.02788,0.99927
+ dd 2.73,0.01804,0.99903
+ dd 0
+wires dd 7220,42,0.76,0.000000000038,0.99932
+voices dd 0,bass,strings,flute,skin,iron,0,0,brass,snare,hand
 velocityScale dd 0.01
 phaseScale dd 683565275.576
 vibratoDepth dd 0.0045
 scoop dd 0.011
 glide dd 0.99885
+brassOut dd 0.00065
 fastOut dd 0.00091
 outsideLevel dd 0.66
 slowOut dd 0.0000400
@@ -207,6 +238,14 @@ note:
  mulss xmm5,[tailGain]
  minss xmm4,xmm5
  minss xmm4,[unit]
+ cmp r11d,brass
+ jne .bowOrAir
+ cmp dword [rsi],0x40800000
+ jb .vibrato
+ mulss xmm4,xmm4
+ mulss xmm4,[dynamic]
+ jmp .vibrato
+.bowOrAir:
  cmp r11d,strings
  je .vibrato
  cmp r11d,flute
@@ -241,6 +280,8 @@ note:
  addss xmm5,[music+rax*8+4]
  movss [music+rax*8],xmm4
  movss [music+rax*8+4],xmm5
+ cmp r11d,brass
+ je .bow
  cmp r11d,strings
  je .bow
  cmp r11d,flute
@@ -290,9 +331,12 @@ note:
 
 ; Explicitly band-limit the wind and wings, with separate noise per side.
 noise:
+ xorps xmm6,xmm6
  mov eax,edi
  add eax,[rsi]
- mov ecx,eax
+ mov ecx,N
+ cmp eax,ecx
+ cmovb ecx,eax
  mov edx,edi
  lea r10d,[music]
  xorps xmm0,xmm0
@@ -318,7 +362,17 @@ noise:
  cvtsi2ss xmm5,r8d
  mulss xmm5,[tailGain]
  minss xmm5,xmm1
+ cmp esi,shaker
+ jne .low
+ ; Differentiate the hat to keep it above the hand drums.
+ movaps xmm4,xmm0
+ subss xmm4,xmm6
+ movaps xmm6,xmm0
+ mulss xmm5,xmm4
+ jmp .store
+.low:
  mulss xmm5,xmm0
+.store:
  addss xmm5,[r10+rax*8]
  movss [r10+rax*8],xmm5
  mulss xmm2,[rsi+16]
@@ -328,6 +382,7 @@ noise:
  cmp r10d,music
  jne .end
  add r10d,4
+ xorps xmm6,xmm6
  mov eax,edi
  xorps xmm0,xmm0
  xorps xmm1,xmm1
@@ -399,6 +454,11 @@ pluck:
  fmul dword [five]
  fsin
  fmul dword [third]
+ faddp
+ fld dword [rsp-8]
+ fmul dword [seven]
+ fsin
+ fmul dword [steel]
  faddp
  ; A different, short burst of finger noise circulates with the string.
  imul r10d,1664525
@@ -476,10 +536,19 @@ synth:
  movzx r12d,word [r13]
  cmp r12d,65535
  je .outside
- movzx ecx,byte [r13+3]
- imul ecx,10000
- mov [gate],ecx
- imul r12d,10000
+ ; floor(t * 240000 / 31) at both ends of every note.
+ movzx eax,byte [r13+3]
+ add eax,r12d
+ imul eax,240000
+ xor edx,edx
+ mov ecx,31
+ div ecx
+ mov [gate],eax
+ imul eax,r12d,240000
+ xor edx,edx
+ div ecx
+ mov r12d,eax
+ sub [gate],eax
  ; A small deterministic offset for each player's timing.
  mov eax,r13d
  sub eax,score
@@ -489,7 +558,7 @@ synth:
  ; Relax the offbeats. The bass anticipates the guitar.
  test byte [r13],1
  jz .even
- add r12d,496
+ add r12d,204
 .even:
  cmp byte [r13+5],1
  jne .onset
@@ -507,10 +576,27 @@ synth:
  movss xmm0,[release]
  cmp r14d,7
  jne .other
+ ; Two fiddles and two lower strings. Each has a different finger
+ ; position, bow contact point, vibrato phase and starting time.
+ xor ebx,ebx
+.desk:
  movzx edx,byte [r13+2]
+ cmp ebx,2
+ jb .play
+ sub edx,12
+.play:
  call bowed
+ add r12d,377
+ inc ebx
+ cmp ebx,4
+ jb .desk
  jmp .advance
 .other:
+ cmp r14d,8
+ jne .short
+ movss xmm0,[brassOut]
+ jmp .set
+.short:
  cmp r14d,4
  jb .sustain
  movss xmm0,[fastOut]
@@ -531,6 +617,11 @@ synth:
  movss [dynamic],xmm0
  jmp .tone
 .percussion:
+ cmp r14d,9
+ jne .hat
+ fx 0,wires
+ jmp .tone
+.hat:
  cmp r14d,6
  je .brush
  cmp r14d,4
@@ -632,10 +723,8 @@ synth:
  addss xmm0,xmm7
  mulss xmm7,[woodPan]
  addss xmm1,xmm7
- movss xmm7,[soloBus+rax*4]
- addss xmm0,xmm7
- mulss xmm7,[bowPan]
- addss xmm1,xmm7
+ addss xmm0,[bowLeft+rax*4]
+ addss xmm1,[bowRight+rax*4]
  movaps xmm7,xmm0
  addss xmm7,xmm1
 %assign lane 0
