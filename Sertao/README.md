@@ -139,26 +139,34 @@ of nearby depth samples. It filters the HDR image for defocus,
 bloom and grain, then adds the [title](src/lettering.glsl). UHD capture
 averages three samples per frame at different times and pixel offsets.
 
-## Vento de Dentro
+## Terra de Dentro
 
-The [score](src/part.inc) has 789 events across 30 bars of 4/4. The
-guitar leaves the upper strings ringing while the inner voice changes.
-A flute calls over E minor. Four brass voices answer as the window lights
-up. Listen for the B and C rubbing against each other in the low strings.
-The percussion falls away near the moth and the guitar settles on E6/9
-at sunrise.
+The [score](src/part.inc) has 473 events over 24 bars of 4/4 at 72 BPM.
+A low D keeps returning under the guitar. The bass often groups eight
+eighth notes as 3 + 3 + 2. A cattle bell answers off the beat and the toms
+cut across both patterns. The guitar leaves its top strings ringing even
+as the inner voices move.
 
-The tempo rises from about 85 to 96 BPM. Sixteenth note `t` starts at
-sample `t * (8480 - t)` before small offsets for each player. Tick 480
-lands exactly at 80 seconds. The bass leans ahead and the offbeats sit
-slightly behind. The [listening study](../lab/music/) describes how the
-recording of *Sylvia* informed these choices.
+Listen for the first violin entrance at 18.75 seconds. The melody drops
+out around 32 seconds, returns in a higher register near 39 and reaches
+E flat against a sustained D as the flower opens. Only a few instruments
+remain for the moth. The last chord leaves out the third. The
+[listening study](../lab/music/references/sylvia.md) informed this new
+composition. All the sounds come from the player.
 
-The [NASM synthesizer](src/score.asm) uses two fractional delay lines per
-plucked note and detuned partials for the strings. Filtered air and a short
-pitch glide shape the flute attacks. Brass harmonics above the third grow
-brighter at higher velocities. Music and environmental sounds share the
-same stereo space. The music-only export omits the field sounds.
+The [bow model](src/bow.inc) splits a string into two delay lines at the
+point where the hair meets it. A nonlinear friction curve models sticking
+and slipping. A moving fractional delay gives each attack a small pitch
+approach. The vibrato builds with the stroke, whose pressure and amplitude
+rise and fall together. Eight resonances colour the output. The lower
+strings use detuned partials.
+
+The [synthesizer](src/score.asm) also applies a separate bank of eight
+wood resonances to the guitar and bass. The latter combines a damped
+plucked string with a longer harmonic decay. The bell uses inharmonic
+modes and a short noisy impact. The drumheads drop in pitch after each
+strike. These are procedural approximations. No samples are embedded.
+The music-only export omits the environmental sounds.
 
 ![The waterline at dawn](docs/dawn.jpg)
 
@@ -181,7 +189,7 @@ build/sertao 3633 4k | ffmpeg -v error -f rawvideo -pix_fmt bgra -s 3840x2160 -i
 build/sertao 165 > sunset.bgra       # one 1280 × 720 frame, index 0–4799
 build/sertao video | ffplay -f rawvideo -pixel_format bgra -video_size 1280x720 -framerate 60 -
 build/sertao audio > score.f32le     # full mix, interleaved stereo
-build/sertao music | ffmpeg -f f32le -ar 48000 -ac 2 -i - -c:a pcm_s24le Luz-de-Dentro.wav
+build/sertao music | ffmpeg -f f32le -ar 48000 -ac 2 -i - -c:a pcm_s24le Terra-de-Dentro.wav
 ```
 
 [Collection](../README.md) · [Roadmap](../ROADMAP.md) · [MIT license](../LICENSE)

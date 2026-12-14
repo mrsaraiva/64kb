@@ -1,4 +1,4 @@
-; Vento de Dentro
+; Terra de Dentro
 section .rodata
 %include "part.inc"
 align 4
@@ -32,6 +32,7 @@ release dd 0.00005208333
 fadeRate dd 0.00001041667
 gain dd 4.42
 feedback dd 0.71,0.68,0.62,0.57
+bowPan dd 0.84
 wet dd 0.111
 left dd 1.0,0.44,0.81,0.64
 right dd 0.49,1.,0.82,0.94
@@ -39,7 +40,9 @@ right dd 0.49,1.,0.82,0.94
 wind dd 449999,143000,0.009,0.000000000137,0.999995
 grass dd 191240,71530,0.135,0.000000000020,0.99999
 flutter dd 2070,745,0.18,0.00000000035,0.99972
-detune dd 1.0018,0.9982
+detune dd 1.0018,0.9982,1.0,1.0
+headPitch dd 1.111
+drumDrop dd 0.999943
 sweep dd 0.999974
 tau dd 6.283185
 half dd 0.5
@@ -48,13 +51,20 @@ second dd 0.014
 third dd 0.006
 five dd 5.
 damp dd 0.494
+bassDamp dd 0.473
+bassPick dd 0.52
+bassGain dd 0.9
+woodPan dd 0.62
+nail dd 0.0000000000025
 ; Each partial has its own tuning, level and loss per sample.
 bass:
- dd 435,96000
- dd 1.,0.056,0.999978
- dd 2.001,0.023,0.999955
+ dd 710,124800
+ dd 1.,0.066,0.999984
+ dd 2.001,0.032,0.999963
  dd 3.006,0.011,0.99991
- dd 5.,0.007,0.99972
+ dd 4.01,0.011,0.99981
+ dd 5.,0.009,0.99972
+ dd 7.012,0.005,0.99954
  dd 0
 strings:
  dd 14400,176000
@@ -79,35 +89,31 @@ flute:
  dd 4.,0.0016,0.999966
  dd 0
 skin:
- dd 95,14800
- dd 1.,0.060,0.99969
- dd 1.33,0.042,0.99922
- dd 2.5,0.029,0.9988
+ dd 58,25100
+ dd 1.,0.065,0.99978
+ dd 1.52,0.034,0.99963
+ dd 2.07,0.024,0.99958
+ dd 2.82,0.017,0.99935
+ dd 3.82,0.009,0.99921
  dd 0
-rim:
- dd 18,3400
- dd 1.,0.029,0.9989
- dd 1.71,0.024,0.99863
- dd 2.36,0.016,0.99826
- dd 4.12,0.012,0.99722
- dd 0
-shaker dd 4200,430,0.91,0.000000000005,0.99919
+tip dd 1860,18,0.57,0.000000000009,0.994
+fret dd 3700,160,0.41,0.0000000000026,0.9983
+shaker dd 4200,430,0.91,0.000000000017,0.99938
 breath dd 6420,730,0.21,0.000000000007,0.99968
-; Cup-muted brass. Upper harmonics brighten with pressure.
-brass:
- dd 2410,113000
- dd 1.,0.018,0.999994
- dd 2.001,0.025,0.999993
- dd 3.002,0.023,0.999991
- dd 4.,0.016,0.999989
- dd 5.003,0.012,0.999985
- dd 6.,0.011,0.99998
- dd 7.002,0.007,0.999978
- dd 8.,0.006,0.999971
- dd 9.,0.003,0.999962
- dd 10.,0.002,0.999951
+; Two close shell modes beat against the tongue. The high, short
+; components supply the clapper attack.
+iron:
+ dd 20,43400
+ dd 1.,0.033,0.999911
+ dd 1.029,0.017,0.999874
+ dd 1.519,0.021,0.999796
+ dd 2.077,0.021,0.99978
+ dd 2.604,0.011,0.99968
+ dd 3.714,0.009,0.99962
+ dd 4.93,0.007,0.9987
+ dd 6.45,0.005,0.998
  dd 0
-voices dd 0,bass,strings,flute,skin,rim,0,brass
+voices dd 0,bass,strings,flute,skin,iron,0,0
 velocityScale dd 0.01
 phaseScale dd 683565275.576
 vibratoDepth dd 0.0045
@@ -122,7 +128,8 @@ gate dd N
 tailGain dd 0.00005208333
 section .bss
 sines resd 4096
-line resd 1024
+line resd 2048
+woodBus resd N
 alignb 16
 echoes resd N*4
 section .text
@@ -136,6 +143,10 @@ note:
  mulss xmm10,[ratio]
  dec edx
  jnz .hz
+ cmp esi,skin
+ jne .tuned
+ mulss xmm10,[headPitch]
+.tuned:
  mov eax,[rsi+4]
  cmp eax,[gate]
  cmova eax,[gate]
@@ -196,14 +207,6 @@ note:
  mulss xmm5,[tailGain]
  minss xmm4,xmm5
  minss xmm4,[unit]
- cmp r11d,brass
- jne .bowOrAir
- cmp dword [rsi],0x40800000 ; fourth harmonic and above
- jb .vibrato
- mulss xmm4,[dynamic]
- mulss xmm4,xmm4
- jmp .vibrato
-.bowOrAir:
  cmp r11d,strings
  je .vibrato
  cmp r11d,flute
@@ -238,8 +241,6 @@ note:
  addss xmm5,[music+rax*8+4]
  movss [music+rax*8],xmm4
  movss [music+rax*8+4],xmm5
- cmp r11d,brass
- je .bow
  cmp r11d,strings
  je .bow
  cmp r11d,flute
@@ -256,10 +257,20 @@ note:
  mulss xmm5,xmm3
  addss xmm0,xmm5
  subss xmm1,xmm4
+ cmp r11d,skin
+ jne .ambient
+ mov edx,eax
+ sub edx,edi
+ cmp edx,1870
+ jae .same
+ mulss xmm3,[drumDrop]
+ jmp .cosine
+.ambient:
  cmp r11d,bird
  jne .same
  ; Sweep the frequency during the call.
  mulss xmm3,[sweep]
+.cosine:
  movss xmm5,[unit]
  movaps xmm4,xmm3
  mulss xmm4,xmm4
@@ -358,6 +369,14 @@ pluck:
  divss xmm2,xmm9
  movss xmm3,[left+rbx*4]
  movss xmm4,[right+rbx*4]
+ movss xmm10,[damp]
+ movss xmm11,[dynamic]
+ cmp r14d,1
+ jne .nylon
+ movss xmm10,[bassDamp]
+ mulss xmm11,[bassPick]
+.nylon:
+ mov r10d,edi
  mov r8d,edi
  add r8d,[gate]
  mov eax,N
@@ -381,6 +400,13 @@ pluck:
  fsin
  fmul dword [third]
  faddp
+ ; A different, short burst of finger noise circulates with the string.
+ imul r10d,1664525
+ add r10d,1013904223
+ mov [rsp-8],r10d
+ fild dword [rsp-8]
+ fmul dword [nail]
+ faddp
  fstp dword [line+rdx*4]
  inc edx
  cmp edx,ecx
@@ -398,7 +424,7 @@ pluck:
  movaps xmm9,xmm1
  addss xmm1,xmm6
  movaps xmm6,xmm9
- mulss xmm1,[damp]
+ mulss xmm1,xmm10
  movss [line+rdx*4],xmm1
  mov eax,r8d
  sub eax,edi
@@ -406,7 +432,10 @@ pluck:
  mulss xmm1,[release]
  minss xmm1,[unit]
  mulss xmm0,xmm1
- mulss xmm0,[dynamic]
+ mulss xmm0,xmm11
+ movaps xmm1,xmm0
+ addss xmm1,[woodBus+rdi*4]
+ movss [woodBus+rdi*4],xmm1
  movaps xmm1,xmm0
  mulss xmm0,xmm3
  mulss xmm1,xmm4
@@ -424,6 +453,7 @@ pluck:
  jb .run
  ret
 
+%include "bow.inc"
 ; Precompute one sine period for the wind and string oscillators.
 synth:
  xor eax,eax
@@ -446,17 +476,10 @@ synth:
  movzx r12d,word [r13]
  cmp r12d,65535
  je .outside
- ; Sample clock f(t) = t * (8480 - t). Exactly 80 s at tick 480.
- ; Gates follow the same curve, f(t+g)-f(t) = g*(8480-2t-g).
  movzx ecx,byte [r13+3]
- mov eax,8480
- sub eax,r12d
- mov edx,eax
- sub edx,r12d
- sub edx,ecx
- imul edx,ecx
- mov [gate],edx
- imul r12d,eax
+ imul ecx,10000
+ mov [gate],ecx
+ imul r12d,10000
  ; A small deterministic offset for each player's timing.
  mov eax,r13d
  sub eax,score
@@ -471,6 +494,8 @@ synth:
  cmp byte [r13+5],1
  jne .onset
  sub r12d,328
+ jnc .onset
+ xor r12d,r12d
 .onset:
  movzx eax,byte [r13+4]
  cvtsi2ss xmm0,eax
@@ -481,7 +506,11 @@ synth:
  mov edi,r12d
  movss xmm0,[release]
  cmp r14d,7
- je .sustain
+ jne .other
+ movzx edx,byte [r13+2]
+ call bowed
+ jmp .advance
+.other:
  cmp r14d,4
  jb .sustain
  movss xmm0,[fastOut]
@@ -493,8 +522,22 @@ synth:
  movss [tailGain],xmm0
  test r14d,r14d
  jz .guitar
+ cmp r14d,1
+ jne .percussion
+ movzx edx,byte [r13+2]
+ call pluck
+ movss xmm0,[dynamic]
+ mulss xmm0,[bassGain]
+ movss [dynamic],xmm0
+ jmp .tone
+.percussion:
  cmp r14d,6
  je .brush
+ cmp r14d,4
+ jb .wind
+ fx 0,tip
+ jmp .tone
+.wind:
  cmp r14d,3
  jne .tone
  fx 0,breath
@@ -508,6 +551,8 @@ synth:
  fx 0,shaker
  jmp .advance
 .guitar:
+ fx 0,fret
+ mov edi,r12d
  movzx edx,byte [r13+2]
  call pluck
  lea edi,[r12+293]
@@ -578,10 +623,19 @@ synth:
  cmp r12d,48000*78
  jb .calls
 .mix:
+ call body
  xor eax,eax
 .room:
  movss xmm0,[music+rax*8]
  movss xmm1,[music+rax*8+4]
+ movss xmm7,[woodBus+rax*4]
+ addss xmm0,xmm7
+ mulss xmm7,[woodPan]
+ addss xmm1,xmm7
+ movss xmm7,[soloBus+rax*4]
+ addss xmm0,xmm7
+ mulss xmm7,[bowPan]
+ addss xmm1,xmm7
  movaps xmm7,xmm0
  addss xmm7,xmm1
 %assign lane 0

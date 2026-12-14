@@ -12,15 +12,34 @@ From the collection root, with NASM, Python 3, mido and FFmpeg installed:
 
 ```sh
 make -C Sertao
-Sertao/build/sertao music | ffmpeg -f f32le -ar 48000 -ac 2 -i - -c:a pcm_s24le Vento-de-Dentro.wav
-python3 lab/music/vento.py
+Sertao/build/sertao music | ffmpeg -f f32le -ar 48000 -ac 2 -i - -c:a pcm_s24le Terra-de-Dentro.wav
+python3 lab/music/terra.py
 ```
 
-[Vento](vento.py) assembles the actual event table and writes a rehearsal
-MIDI with eight parts and a tempo map. It uses General MIDI instruments,
+[Terra](terra.py) assembles the actual event table and writes a rehearsal
+MIDI with eight parts at 72 BPM. It uses General MIDI instruments,
 maps the synthesized percussion to nearby drum keys and preserves the
 written grid. The player adds timing offsets, pan, articulation and room
 sound. The WAV is the reference for how the piece sounds.
+
+## Compare the two Sertão scores
+
+To hear *Terra de Dentro* against *Vento de Dentro*, build the previous
+player in a temporary directory. From the collection root, run
+
+```sh
+old=$(mktemp -d)
+git archive 2948a66 Sertao | tar -x -C "$old"
+make -C "$old/Sertao"
+python3 lab/music/audition.py "$old/Sertao/build/sertao" /tmp/escuta.html
+```
+
+Open the HTML file locally. The [comparison](audition.py) includes both
+scores, the new solo violin and the new rhythm section. It builds two
+temporary players that skip the other instruments while preserving event
+timing. Each pass has its own reverb and limiter, so adding stems will
+not reconstruct the mix. The timeline always shows the new score.
+The HTML contains MP3 previews. Use the WAV for listening at full quality.
 
 ## Reproduce the listening study
 
