@@ -382,3 +382,57 @@ cat curls up beside an elderly woman.
 Start with a single leap from a snowy roof into a warm window. Give the
 cat a fluid silhouette, separate snow planes and palette changes under
 each lamp. Turn a music-box tune into a waltz for piano, cello and clarinet.
+
+---
+
+## Season 2 · Demos 16–30
+
+Each new Linux x86-64 executable keeps the same **65,536-byte (64 KiB)** ceiling
+and strict runtime generation rule (zero external art, fonts, models or samples).
+
+### Silicon series (16–19) · Strict hardware tributes
+
+| ID | Demo | Target Hardware | Native Grid | Length | Status |
+| --- | --- | --- | --- | ---: | --- |
+| 16 | [6502](6502/) | NES / Famicom (Ricoh 2A03 + 2C02 PPU) | 256 × 240 | 64 s | Built (55,000 B) |
+| 17 | [Z80](Z80/) | Master System (Z80 + VDP 315-5124 + SN76489) | 256 × 192 | 64 s | Built (59,120 B) |
+| 18 | [68000](68000/) | Mega Drive / Genesis (68k + VDP YM7101 + YM2612) | 320 × 224 | 72 s | Built (50,904 B) |
+| 19 | [65816](65816/) | SNES / Super Famicom (5A22 + S-PPU + SPC700) | 256 × 224 | 72 s | Built (46,824 B) |
+
+#### 16 · 6502 (NES)
+Strict 2C02 PPU rules: 256 × 240, authentic 54-color NES master palette, 16 × 16 attribute-cell color constraints (3 colors + universal background per cell), 8 × 8 tile/sprite grammar, and scanline IRQ / Sprite-0 raster splits. Audio: 2A03 (2 pulse channels with duty-cycle shifts, 1 quantized triangle bass, LFSR noise percussion, and DPCM accents).
+*Concept:* A journey inside a 6502 cartridge and silicon die whose copper traces unfold into streets, byte-bridges, and register castles (`A`, `X`, `Y`, `PC`), culminating in a multi-band raster-split horizon pulsing with a 2A03 fugue.
+
+#### 17 · Z80 (Master System)
+Strict VDP 315-5124 rules: 256 × 192, authentic 6-bit RGB palette (64 possible colors; 16 BG + 16 sprite colors), crisp 8 × 8 tiles with H/V flip, saturated flat shading, and per-row horizontal scroll. Audio: SN76489 PSG (3 square waves + 1 noise channel).
+*Concept:* A nocturnal clockwork and geometric-neon factory driven by 3.58 MHz T-states — interlocking tile gears, palette-cycled 1986 Tokyo signage, and a horizontal sync sweep revealing the Z80 architecture in stark silhouette.
+
+#### 18 · 68000 (Mega Drive)
+Strict YM7101 VDP rules: 320 × 224, authentic 9-bit RGB palette (512 colors, 4 × 16-color sub-palettes = 61 simultaneous colors), dual scroll planes (Plane A/B) with per-scanline horizontal scroll and per-column vertical scroll, Shadow/Highlight mode, and checkerboard/vertical dithering for CRT translucency. Audio: 6-channel YM2612 FM synthesis (slap bass, brass, metallic leads) + PSG percussion.
+*Concept:* High-speed "blast processing" demoscene showcase — metallic line-scroll corridors, scanline-rippled water reflections, chrome spheres shaded via Shadow/Highlight, and a driving 60 fps YM2612 FM bass/brass arrangement.
+
+#### 19 · 65816 (SNES)
+Strict S-PPU rules: 256 × 224, 15-bit BGR palette (32,768 colors), Mode 7 affine plane rotation & perspective via HDMA, HDMA per-scanline sky/color gradients, hardware additive/subtractive Color Math translucency, and Mosaic transitions. Audio: SPC700-inspired 8-channel sampled voices with signature warm hardware echo/reverb.
+*Concept:* A celestial observatory floating above a Mode 7 sea of clouds; a crystal dome opens with additive Color Math, astrolabes spin in HDMA perspective, and the camera dives through cloud layers into a sunken temple filled with lush SPC700 harp, choir and strings.
+
+### Hardware museum (20–24)
+
+| ID | Demo | Target Hardware | Native Grid | Status |
+| --- | --- | --- | --- | --- |
+| 20 | Copperlist | Amiga 500 (OCS · 12-bit · Copper bars · Dual Playfield · Paula 4ch) | 320 × 256 | Planned |
+| 21 | Dot Matrix | Game Boy DMG-01 (4 olive LCD shades + ghosting + Bayer dither) | 160 × 144 | Planned |
+| 22 | Shibuya 1994 | NEC PC-9801 (640 × 400 · 16 of 4,096 colors · OPNA YM2608 FM) | 640 × 400 | Planned |
+| 23 | SID & Raster | Commodore 64 (VIC-II 16-color palette · border sprites · SID 6581) | 320 × 200 | Planned |
+| 24 | Oscilloscope | Vectrex / XY Phosphor Monitor (pure vectors + XY audio Lissajous) | Vector XY | Planned |
+
+### Cinematic & experimental shorts (25–30)
+
+| ID | Demo | Signature Technique | Concept | Status |
+| --- | --- | --- | --- | --- |
+| 25 | Glassworks | Spectral refraction & real caustics | Molten glass blown and cooled into crystal casting caustics across dark wood. | Planned |
+| 26 | Mangue | Brackish water, aerial roots & dusk fog | Rising tide in a Brazilian mangrove at sunset with heron and crabs. | Planned |
+| 27 | Solaris | Architectural volumetric light timelapse | Brutalist desert monolith acting as a living sundial from dawn to night. | Planned |
+| 28 | Kintsugi | Rigid fracture & liquid gold veins | Black ceramic bowl shatters in slow motion and mends midair in glowing gold. | Planned |
+| 29 | Thermocline | Volumetric cloud raymarching & lightning | Flight up through an oceanic supercell into the quiet stratosphere. | Planned |
+| 30 | Infinite Press | Swiss graphic design & kinetic typography | Grids, circles and primary colors dancing to synthesized acoustic jazz drums. | Planned |
+
