@@ -429,10 +429,10 @@ Strict S-PPU rules: 256 × 224, 15-bit BGR palette (32,768 colors), Mode 7 affin
 
 | ID | Demo | Signature Technique | Concept | Status |
 | --- | --- | --- | --- | --- |
-| 25 | Glassworks | Spectral refraction & real caustics | Molten glass blown and cooled into crystal casting caustics across dark wood. | Planned |
-| 26 | Mangue | Brackish water, aerial roots & dusk fog | Rising tide in a Brazilian mangrove at sunset with heron and crabs. | Planned |
-| 27 | Solaris | Architectural volumetric light timelapse | Brutalist desert monolith acting as a living sundial from dawn to night. | Planned |
-| 28 | Kintsugi | Rigid fracture & liquid gold veins | Black ceramic bowl shatters in slow motion and mends midair in glowing gold. | Planned |
-| 29 | Thermocline | Volumetric cloud raymarching & lightning | Flight up through an oceanic supercell into the quiet stratosphere. | Planned |
-| 30 | Infinite Press | Swiss graphic design & kinetic typography | Grids, circles and primary colors dancing to synthesized acoustic jazz drums. | Planned |
+| 25 | [Glassworks](Glassworks/) | Spectral refraction & real caustics | Molten glass blown and cooled into crystal casting caustics across dark wood. | Built (40,152 B) |
+| 26 | [Mangue](Mangue/) | Brackish water, aerial roots & dusk fog | Rising tide in a Brazilian mangrove at sunset with heron and crabs. | Built (43,776 B) |
+| 27 | [Solaris](Solaris/) | Architectural volumetric light timelapse | Brutalist desert monolith acting as a living sundial from dawn to night. | Built (48,568 B) |
+| 28 | [Kintsugi](Kintsugi/) | Rigid fracture & liquid gold veins | Black ceramic bowl shatters in slow motion and mends midair in glowing gold. | Built (59,400 B) |
+| 29 | [Thermocline](Thermocline/) | Volumetric cloud raymarching & lightning | Flight up through an oceanic supercell into the quiet stratosphere. | Built (52,536 B) |
+| 30 | [Infinite Press](InfinitePress/) | Swiss graphic design & kinetic typography | Grids, circles and primary colors dancing to synthesized acoustic jazz drums. | Built (52,416 B) |
 
