@@ -126,12 +126,16 @@ def _adapt_post_frag(raw: str) -> str:
         "vec3 col = unpackHDR(texture(u_scene, uv).rgb);",
     )
     s = s.replace(
-        "vec3 s = texture(u_scene, clamp(uv + off, vec2(0.001), vec2(0.999))).rgb;",
-        "vec3 s = unpackHDR(texture(u_scene, clamp(uv + off, vec2(0.001), vec2(0.999))).rgb);",
+        "vec3 bloom = vec3(0.0);",
+        "if (u_bloom != 0) {\n    vec3 bloom = vec3(0.0);",
     )
     s = s.replace(
-        "col += (bloom / wSum) * 0.45;",
-        "if (u_bloom != 0) col += (bloom / wSum) * 0.45;",
+        "vec3 s = texture(u_scene, clamp(uv + taps[i].xy * texel, vec2(0.001), vec2(0.999))).rgb;",
+        "vec3 s = unpackHDR(texture(u_scene, clamp(uv + taps[i].xy * texel, vec2(0.001), vec2(0.999))).rgb);",
+    )
+    s = s.replace(
+        "col += (bloom / 6.411) * 0.45;",
+        "col += (bloom / 6.411) * 0.45;\n    }",
     )
     return _minify_glsl(s)
 

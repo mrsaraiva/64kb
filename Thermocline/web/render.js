@@ -2,8 +2,7 @@ const options = new URLSearchParams(location.search);
 const compact = options.has("eco");
 let pending, previous;
 function ready() {
-  const wait = compact ? previous : pending;
-  return !wait || g.getSyncParameter(wait, g.SYNC_STATUS) === g.SIGNALED;
+  return !previous || g.getSyncParameter(previous, g.SYNC_STATUS) === g.SIGNALED;
 }
 let renderFrame;
 async function loadDemo() {
@@ -148,6 +147,7 @@ async function prepare() {
   renderFrame = (n) => {
     const t = n / 60;
     g.bindFramebuffer(fb, cloudTarget);
+    g.invalidateFramebuffer(fb, [g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1]);
     g.viewport(0, 0, cw, ch);
     g.useProgram(cloudProg);
     g.uniform2f(uResCloud, w, h);
@@ -156,6 +156,7 @@ async function prepare() {
     g.drawArrays(g.TRIANGLES, 0, 3);
 
     g.bindFramebuffer(fb, sceneTarget);
+    g.invalidateFramebuffer(fb, [g.COLOR_ATTACHMENT0]);
     g.viewport(0, 0, w, h);
     g.useProgram(mainProg);
     g.uniform2f(uResMain, w, h);
@@ -172,10 +173,8 @@ async function prepare() {
     g.uniform1i(uLdrPost, ldr);
     g.drawArrays(g.TRIANGLES, 0, 3);
 
-    if (compact) {
-      if (previous) g.deleteSync(previous);
-      previous = pending;
-    } else if (pending) g.deleteSync(pending);
+    if (previous) g.deleteSync(previous);
+    previous = pending;
     pending = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
     g.flush();
   };

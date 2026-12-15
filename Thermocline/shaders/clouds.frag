@@ -140,7 +140,7 @@ void getCamera(float t, out vec3 pos, out vec3 target, out float roll, out float
 }
 
 /* ---------------- Supercell Macro Envelope & Density ---------------- */
-float macroCloud(vec3 p, float time, vec3 camPos, out float hOut, out float interiorMask, out float isSea) {
+float macroCloud(vec3 p, float time, vec3 camPos, float seaFade, float act3Seal, out float hOut, out float interiorMask, out float isSea) {
     vec3 rel = p - EARTH_C;
     float rLen = length(rel);
     float h = rLen - R_E;
@@ -150,72 +150,115 @@ float macroCloud(vec3 p, float time, vec3 camPos, out float hOut, out float inte
     if (h < 0.75 || h > 14.8) return 0.0;
 
     vec2 xz = rel.xz * (R_E / max(rLen, 1.0));
-    vec2 q = xz - vec2(-0.24, 0.18) * max(h - 3.0, 0.0);
-    float r = length(q);
+    float dist2 = dot(xz, xz);
+    float distCenter = sqrt(dist2);
 
-    float ang = 1.55 * exp(-r * 0.10) + 0.09 * h + time * 0.032;
-    float cs = cos(ang), sn = sin(ang);
-    vec2 qr = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y);
-    float theta = atan(qr.y, qr.x);
+    float storm = 0.0;
+    if (distCenter < 20.0) {
+        vec2 q = xz - vec2(-0.24, 0.18) * max(h - 3.0, 0.0);
+        float r = length(q);
 
-    float wallShelf = smoothstep(13.5, 3.2, r) * smoothstep(0.78, 1.32, h) * (1.0 - smoothstep(2.5, 3.8, h));
-    float wallCollar = exp(-pow((r - 3.8) / 3.8, 2.0)) * smoothstep(0.88, 1.40, h) * (1.0 - smoothstep(2.6, 3.8, h));
-    float wall = max(wallShelf * 0.96, wallCollar * 0.98);
+        if (h < 3.8 && r < 15.5) {
+            float wallShelf = smoothstep(13.5, 3.2, r) * smoothstep(0.78, 1.32, h) * (1.0 - smoothstep(2.5, 3.8, h));
+            float wallCollar = exp(-pow((r - 3.8) / 3.8, 2.0)) * smoothstep(0.88, 1.40, h) * (1.0 - smoothstep(2.6, 3.8, h));
+            storm = max(wallShelf * 0.96, wallCollar * 0.98);
+        }
 
-    float spiralFlute = 0.5 + 0.5 * cos(theta * 3.0 + h * 0.58 - r * 0.24);
-    float upRad = mix(7.6, 12.2, smoothstep(2.0, 10.5, h)) + 1.4 * spiralFlute;
-    float updraft = smoothstep(upRad + 1.4, upRad - 3.8, r)
-                  * smoothstep(1.35, 2.3, h)
-                  * (1.0 - smoothstep(12.2, 13.8, h));
+        if (h > 1.35 && h < 13.8 && r < 15.0) {
+            float ang = 1.55 * exp(-r * 0.10) + 0.09 * h + time * 0.032;
+            float cs = cos(ang), sn = sin(ang);
+            vec2 qr = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y);
+            float theta = atan(qr.y, qr.x);
+            float spiralFlute = 0.5 + 0.5 * cos(theta * 3.0 + h * 0.58 - r * 0.24);
+            float upRad = mix(7.6, 12.2, smoothstep(2.0, 10.5, h)) + 1.4 * spiralFlute;
+            float updraft = smoothstep(upRad + 1.4, upRad - 3.8, r)
+                          * smoothstep(1.35, 2.3, h)
+                          * (1.0 - smoothstep(12.2, 13.8, h));
+            storm = max(storm, updraft);
+        }
 
-    vec2 f1 = xz - vec2(-5.2, -3.5);
-    float feeder1 = smoothstep(3.6, 0.9, length(f1)) * smoothstep(1.4, 2.5, h) * (1.0 - smoothstep(7.6, 9.2, h));
-    vec2 f2 = xz - vec2(-8.6,  1.8);
-    float feeder2 = smoothstep(3.4, 0.8, length(f2)) * smoothstep(2.2, 3.5, h) * (1.0 - smoothstep(8.4, 10.0, h));
+        if (h > 1.4 && h < 9.2 && distCenter < 10.0) {
+            vec2 f1 = xz - vec2(-5.2, -3.5);
+            float d1 = dot(f1, f1);
+            if (d1 < 12.96) {
+                float feeder1 = smoothstep(3.6, 0.9, sqrt(d1)) * smoothstep(1.4, 2.5, h) * (1.0 - smoothstep(7.6, 9.2, h));
+                storm = max(storm, feeder1);
+            }
+        }
 
-    vec2 anvC = xz - vec2(-1.6, 2.0);
-    float anvDist = length(anvC);
-    float anvLobes = 0.5 + 0.5 * cos(atan(anvC.y, anvC.x) * 5.0 + 0.7);
-    float anvRad = 26.0 + 4.8 * anvLobes;
-    float anvil = smoothstep(anvRad, 7.5, anvDist)
-                * smoothstep(7.4, 8.8, h)
-                * (1.0 - smoothstep(12.5, 14.2, h));
+        if (h > 2.2 && h < 10.0 && distCenter < 12.5) {
+            vec2 f2 = xz - vec2(-8.6, 1.8);
+            float d2 = dot(f2, f2);
+            if (d2 < 11.56) {
+                float feeder2 = smoothstep(3.4, 0.8, sqrt(d2)) * smoothstep(2.2, 3.5, h) * (1.0 - smoothstep(8.4, 10.0, h));
+                storm = max(storm, feeder2);
+            }
+        }
 
-    float overDome = smoothstep(7.4, 1.5, r)
-                   * smoothstep(10.8, 12.2, h)
-                   * (1.0 - smoothstep(13.3, 14.7, h));
+        if (h > 10.8 && h < 14.7 && r < 7.4) {
+            float overDome = smoothstep(7.4, 1.5, r)
+                           * smoothstep(10.8, 12.2, h)
+                           * (1.0 - smoothstep(13.3, 14.7, h));
+            storm = max(storm, overDome);
+        }
+    }
 
-    float distCenter = length(xz);
-    float seaFade = smoothstep(28.0, 41.0, time);
-    float seaRad = smoothstep(5.0, 14.0, distCenter) * (1.0 - smoothstep(182.0, 238.0, distCenter));
-    float seaBand = 0.88 + 0.12 * sin(xz.x * 0.055 + xz.y * 0.042 + fbm2(xz * 0.03) * 3.5);
-    float seaH = smoothstep(2.6, 3.8, h) * (1.0 - smoothstep(5.8, 8.4, h));
-    float cloudSea = seaRad * seaH * seaBand * seaFade;
+    if (h > 7.4 && h < 14.2 && distCenter < 34.0) {
+        vec2 anvC = xz - vec2(-1.6, 2.0);
+        float anvDist2 = dot(anvC, anvC);
+        if (anvDist2 < 950.0) {
+            float anvDist = sqrt(anvDist2);
+            float anvLobes = 0.5 + 0.5 * cos(atan(anvC.y, anvC.x) * 5.0 + 0.7);
+            float anvRad = 26.0 + 4.8 * anvLobes;
+            float anvil = smoothstep(anvRad, 7.5, anvDist)
+                        * smoothstep(7.4, 8.8, h)
+                        * (1.0 - smoothstep(12.5, 14.2, h));
+            storm = max(storm, anvil);
+        }
+    }
 
-    float storm = max(max(wall, updraft), max(max(feeder1, feeder2), max(anvil, overDome)));
-    float m = max(storm, cloudSea);
+    float cloudSea = 0.0;
+    if (seaFade > 0.001 && h > 2.6 && h < 8.4 && distCenter > 5.0 && distCenter < 238.0) {
+        float seaRad = smoothstep(5.0, 14.0, distCenter) * (1.0 - smoothstep(182.0, 238.0, distCenter));
+        float seaBand = 0.88 + 0.12 * sin(xz.x * 0.055 + xz.y * 0.042 + fbm2(xz * 0.03) * 3.5);
+        float seaH = smoothstep(2.6, 3.8, h) * (1.0 - smoothstep(5.8, 8.4, h));
+        cloudSea = seaRad * seaH * seaBand * seaFade;
+    }
 
-    float act3Seal = smoothstep(32.0, 39.0, time) * (1.0 - smoothstep(52.0, 57.0, time));
-    float coreFloor = act3Seal * smoothstep(24.0, 8.0, distCenter) * smoothstep(1.0, 2.2, h) * (1.0 - smoothstep(7.8, 8.9, h));
-    m = max(m, coreFloor * 0.90);
+    float coreFloor = 0.0;
+    if (act3Seal > 0.001 && h > 1.0 && h < 8.9 && distCenter < 24.0) {
+        coreFloor = act3Seal * smoothstep(24.0, 8.0, distCenter) * smoothstep(1.0, 2.2, h) * (1.0 - smoothstep(7.8, 8.9, h));
+    }
 
-    vec3 cavCenter = vec3(0.0, 10.5, 1.4);
-    vec3 cavRel = (p - cavCenter) * vec3(1.0 / 3.0, 1.0 / 1.45, 1.0 / 3.2);
-    float cavDist = length(cavRel);
-    float cavern = smoothstep(1.12, 0.76, cavDist);
+    float m = max(max(storm, cloudSea), coreFloor * 0.90);
+    if (m <= 0.0015) return 0.0;
 
-    vec3 entryA = vec3(-5.0, 9.2, -4.2);
-    vec3 abE = cavCenter - entryA;
-    float uE = clamp(dot(p - entryA, abE) / dot(abE, abE), 0.0, 1.0);
-    float entryDist = length(p - mix(entryA, cavCenter, uE));
-    float entryRift = smoothstep(2.4, 1.1, entryDist) * smoothstep(7.5, 1.5, length(p - cavCenter));
-    cavern = max(cavern, entryRift * 0.92);
+    if (h > 6.8 && h < 13.5 && distCenter < 13.0) {
+        vec3 cavCenter = vec3(0.0, 10.5, 1.4);
+        vec3 dcav = p - cavCenter;
+        vec3 cavRel = dcav * vec3(1.0 / 3.0, 1.0 / 1.45, 1.0 / 3.2);
+        float cavDist = length(cavRel);
+        float cavern = smoothstep(1.12, 0.76, cavDist);
 
-    float camClear = smoothstep(0.18, 0.45, length(p - camPos));
-    m = clamp(m - cavern, 0.0, 1.0) * camClear;
+        vec3 entryA = vec3(-5.0, 9.2, -4.2);
+        vec3 abE = cavCenter - entryA;
+        float uE = clamp(dot(p - entryA, abE) / dot(abE, abE), 0.0, 1.0);
+        float entryDist = length(p - mix(entryA, cavCenter, uE));
+        float entryRift = smoothstep(2.4, 1.1, entryDist) * smoothstep(7.5, 1.5, length(dcav));
+        cavern = max(cavern, entryRift * 0.92);
+        m = clamp(m - cavern, 0.0, 1.0);
+    }
+
+    vec3 dcam = p - camPos;
+    float dcam2 = dot(dcam, dcam);
+    if (dcam2 < 0.2025) {
+        m *= smoothstep(0.18, 0.45, sqrt(dcam2));
+    }
 
     isSea = clamp((cloudSea - storm) * 2.0, 0.0, 1.0);
-    interiorMask = smoothstep(16.0, 6.0, distCenter) * smoothstep(5.0, 7.6, h) * (1.0 - smoothstep(12.2, 13.6, h));
+    if (distCenter < 16.0 && h > 5.0 && h < 13.6) {
+        interiorMask = smoothstep(16.0, 6.0, distCenter) * smoothstep(5.0, 7.6, h) * (1.0 - smoothstep(12.2, 13.6, h));
+    }
     if (coreFloor > 0.01) isSea = -coreFloor;
     return m;
 }
@@ -227,8 +270,12 @@ float sampleCloudDensity(vec3 p, float time, float macro, float h, float isSea, 
     vec3 wind = vec3(-time * 0.015, -time * 0.008, -time * 0.010);
 
     vec4 b1 = texture(u_baseNoise, p * 0.115 + wind);
-    vec4 b2 = texture(u_baseNoise, p * 0.035 - wind * 0.5 + vec3(0.27, 0.61, 0.13));
-    float mixR = mix(b1.r, b2.r, smoothstep(18.0, 55.0, length(p.xz)));
+    float mixR = b1.r;
+    float r2 = dot(p.xz, p.xz);
+    if (r2 > 324.0 && distCam >= 0.0) {
+        vec4 b2 = texture(u_baseNoise, p * 0.035 - wind * 0.5 + vec3(0.27, 0.61, 0.13));
+        mixR = mix(b1.r, b2.r, smoothstep(18.0, 55.0, sqrt(r2)));
+    }
     float wfbm = b1.g * 0.625 + b1.b * 0.25 + b1.a * 0.125;
 
     float baseShape = clamp((mixR - (1.0 - wfbm) * 0.28) / 0.76, 0.0, 1.0);
@@ -238,10 +285,13 @@ float sampleCloudDensity(vec3 p, float time, float macro, float h, float isSea, 
     float cloud = clamp((baseShape - (1.0 - macro) * fillFactor) / max(macro * fillFactor, 0.08), 0.0, 1.0);
     if (cloud <= 0.001) return 0.0;
 
+    float scale = mix(3.0, 4.0, smoothstep(2.0, 9.0, h)) * mix(1.0, 0.90, smoothstep(12.0, 14.2, h));
+    if (cloud > 0.66) return scale;
+
     if (highDetail) {
         vec4 d = texture(u_detailNoise, p * 0.46 + wind * 2.0);
         float dFbm = d.r * 0.625 + d.g * 0.25 + d.b * 0.125;
-        if (distCam < 20.0) {
+        if (distCam >= 0.0 && distCam < 20.0) {
             vec4 dHi = texture(u_detailNoise, p * 0.96 + wind * 2.4);
             dFbm = mix(dFbm, dHi.r * 0.6 + dHi.g * 0.4, (1.0 - smoothstep(4.0, 20.0, distCam)) * 0.55);
         }
@@ -250,9 +300,7 @@ float sampleCloudDensity(vec3 p, float time, float macro, float h, float isSea, 
         float erodeAmt = mix(0.32, 0.10, seaFlag) * (1.0 - coreFloor * 0.65);
         cloud = clamp((cloud - (1.0 - erode) * erodeAmt) / max(1.0 - erodeAmt, 0.1), 0.0, 1.0);
     }
-    cloud = smoothstep(0.02, 0.46, cloud);
-    float scale = mix(3.0, 4.0, smoothstep(2.0, 9.0, h)) * mix(1.0, 0.90, smoothstep(12.0, 14.2, h));
-    return cloud * scale;
+    return smoothstep(0.02, 0.46, cloud) * scale;
 }
 
 float oceanHeight(vec2 xz, float time) {
@@ -288,6 +336,14 @@ void main() {
 
     Strike strikes[4];
     getStrikes(t, strikes);
+    float seaFade = smoothstep(28.0, 41.0, t);
+    float act3Seal = smoothstep(32.0, 39.0, t) * (1.0 - smoothstep(52.0, 57.0, t));
+    vec3 lMids[4];
+    bool anyStrike = false;
+    for (int k = 0; k < 4; k++) {
+        lMids[k] = mix(strikes[k].a, strikes[k].b, 0.45);
+        if (strikes[k].env > 0.01) anyStrike = true;
+    }
 
     vec2 hitE = raySphere(camPos, rd, EARTH_C, R_E);
     bool hitsOcean = (hitE.x > 0.0);
@@ -355,39 +411,44 @@ void main() {
         for (int i = 0; i < MAX_STEPS; i++) {
             if (tCur >= tEnd || transmittance < 0.015) break;
 
-            float dt = min(0.36, 0.045 + tCur * 0.0028);
+            float dtBase = min(0.36, 0.045 + tCur * 0.0028);
+            float dt = dtBase * mix(1.75, 1.0, smoothstep(0.04, 0.32, transmittance));
             float jitStep = fract(jitter + float(i) * 0.61803398875);
             float tSample = tCur + (jitStep - 0.5) * dt * 0.85;
             tSample = clamp(tSample, tStart, tEnd);
             vec3 p = camPos + rd * tSample;
 
             float h, interiorMask, isSea;
-            float macro = macroCloud(p, t, camPos, h, interiorMask, isSea);
+            float macro = macroCloud(p, t, camPos, seaFade, act3Seal, h, interiorMask, isSea);
 
             if (macro <= 0.0015) {
-                lastSkip = max(dt * 2.2, tCur * 0.018);
+                lastSkip = max(dtBase * 2.5, tCur * 0.020);
                 tCur += lastSkip;
                 prevEmpty = true;
                 continue;
             }
             if (prevEmpty) {
                 tCur = max(tCur - lastSkip * 0.85, tStart);
+                dtBase = min(0.36, 0.045 + tCur * 0.0028);
+                dt = dtBase * mix(1.75, 1.0, smoothstep(0.04, 0.32, transmittance));
                 tSample = clamp(tCur + (jitStep - 0.5) * dt * 0.85, tStart, tEnd);
                 p = camPos + rd * tSample;
-                macro = macroCloud(p, t, camPos, h, interiorMask, isSea);
+                macro = macroCloud(p, t, camPos, seaFade, act3Seal, h, interiorMask, isSea);
                 prevEmpty = false;
             }
 
             float macroSoft = macro * smoothstep(0.0015, 0.032, macro);
-            float dens = sampleCloudDensity(p, t, macroSoft, h, isSea, tSample, tSample < 60.0);
+            float distArg = (transmittance > 0.22) ? tSample : 99.0;
+            float dens = sampleCloudDensity(p, t, macroSoft, h, isSea, distArg, tSample < 60.0);
             if (dens > 0.003) {
                 float sunOD = mix(interiorMask * 6.5, 24.0, smoothstep(0.75, 0.88, interiorMask));
                 if (interiorMask <= 0.85) {
-                    float lSteps[5] = float[](0.14, 0.36, 0.85, 1.90, 4.00);
-                    for (int l = 0; l < 5; l++) {
+                    float lSteps[4] = float[](0.16, 0.48, 1.35, 3.80);
+                    for (int l = 0; l < 4; l++) {
+                        if (sunOD > 15.0) break;
                         vec3 lp = p + sunDir * lSteps[l];
                         float lh, li, ls;
-                        float lm = macroCloud(lp, t, camPos, lh, li, ls);
+                        float lm = macroCloud(lp, t, camPos, seaFade, act3Seal, lh, li, ls);
                         if (lm > 0.005) {
                             float ld = sampleCloudDensity(lp, t, lm, lh, ls, tSample, false);
                             float lWeight = (l == 0) ? 0.25 : (lSteps[l] - lSteps[l - 1]);
@@ -417,25 +478,27 @@ void main() {
                 vec3 ambient = mix(skyAmbBot, skyAmbTop, hNorm) * (0.24 + 0.76 * exp(-sunOD * 0.22));
 
                 vec3 lightningScatter = vec3(0.0);
-                for (int k = 0; k < 4; k++) {
-                    if (strikes[k].env > 0.01) {
-                        vec3 lMid = mix(strikes[k].a, strikes[k].b, 0.45);
-                        vec3 toL = lMid - p;
-                        float d2 = dot(toL, toL);
-                        if (d2 < 85.0) {
-                            float ld = sqrt(d2);
-                            vec3 lDir = toL / max(ld, 1e-4);
-                            float lOD = 0.0;
-                            for (int ls = 1; ls <= 3; ls++) {
-                                vec3 sp = p + lDir * (ld * (float(ls) * 0.26));
-                                float sh, si, ss;
-                                float sm = macroCloud(sp, t, camPos, sh, si, ss);
-                                if (sm > 0.005) lOD += sampleCloudDensity(sp, t, sm, sh, ss, tSample, false) * (ld * 0.24);
-                            }
+                if (anyStrike) {
+                    for (int k = 0; k < 4; k++) {
+                        if (strikes[k].env > 0.01) {
+                            vec3 toL = lMids[k] - p;
+                            float d2 = dot(toL, toL);
                             float invSq = 1.0 / (0.85 + d2 * 0.55);
-                            float lScatter = exp(-lOD * 0.50) + 0.30 * exp(-lOD * 0.15);
-                            float lPhase = mix(0.35, hg(dot(rd, lDir), 0.45), 0.50);
-                            lightningScatter += strikes[k].col * strikes[k].env * invSq * lScatter * lPhase * 2.4;
+                            if (d2 < 85.0 && strikes[k].env * invSq >= 0.018) {
+                                float ld = sqrt(d2);
+                                vec3 lDir = toL / max(ld, 1e-4);
+                                vec3 sp = p + lDir * (ld * 0.42);
+                                float sh, si, ss;
+                                float sm = macroCloud(sp, t, camPos, seaFade, act3Seal, sh, si, ss);
+                                float lOD = 0.0;
+                                if (sm > 0.005) {
+                                    float lDens = (transmittance > 0.14) ? sampleCloudDensity(sp, t, sm, sh, ss, -1.0, false) : sm * 2.2;
+                                    lOD = lDens * (ld * 0.62);
+                                }
+                                float lScatter = exp(-lOD * 0.50) + 0.30 * exp(-lOD * 0.15);
+                                float lPhase = mix(0.35, hg(dot(rd, lDir), 0.45), 0.50);
+                                lightningScatter += strikes[k].col * strikes[k].env * invSq * lScatter * lPhase * 2.4;
+                            }
                         }
                     }
                 }

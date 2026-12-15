@@ -99,24 +99,21 @@ void main() {
     vec2 texel = 1.0 / u_res;
     vec3 col = texture(u_scene, uv).rgb;
 
-    /* Progressive multi-radius bloom (no ring gap around thin bolts or stars!) */
+    /* 12-tap precomputed golden-spiral multi-ring bloom (zero trig ops, half bandwidth) */
     vec3 bloom = vec3(0.0);
-    float wSum = 0.0;
-    float radii[4] = float[](1.0, 2.4, 4.8, 8.5);
-    for (int r = 0; r < 4; r++) {
-        float rad = radii[r];
-        float rw = 1.0 / (1.0 + float(r) * 0.6);
-        for (int i = 0; i < 6; i++) {
-            float ang = (float(i) + float(r) * 0.5) * (6.2831853 / 6.0);
-            vec2 off = vec2(cos(ang), sin(ang)) * rad * texel;
-            vec3 s = texture(u_scene, clamp(uv + off, vec2(0.001), vec2(0.999))).rgb;
-            float lum = dot(s, vec3(0.2126, 0.7152, 0.0722));
-            vec3 bright = max(s - vec3(0.75), vec3(0.0)) / (1.0 + lum * 0.30);
-            bloom += bright * rw;
-            wSum += rw;
-        }
+    vec3 taps[12] = vec3[](
+        vec3( 1.529,  0.000, 0.887), vec3(-1.812,  1.660, 0.741), vec3( 0.280, -3.196, 0.654),
+        vec3( 2.361,  3.080, 0.591), vec3(-4.435, -0.784, 0.543), vec3( 4.296, -2.733, 0.505),
+        vec3(-1.468,  5.459, 0.472), vec3(-2.854, -5.496, 0.445), vec3( 6.307,  2.303, 0.422),
+        vec3(-6.674,  2.755, 0.401), vec3( 3.269, -6.985, 0.383), vec3( 2.452,  7.818, 0.367)
+    );
+    for (int i = 0; i < 12; i++) {
+        vec3 s = texture(u_scene, clamp(uv + taps[i].xy * texel, vec2(0.001), vec2(0.999))).rgb;
+        float lum = dot(s, vec3(0.2126, 0.7152, 0.0722));
+        vec3 bright = max(s - vec3(0.75), vec3(0.0)) / (1.0 + lum * 0.30);
+        bloom += bright * taps[i].z;
     }
-    col += (bloom / wSum) * 0.45;
+    col += (bloom / 6.411) * 0.45;
 
     /* Exposure + ACES filmic tone map + subtle cinematic vignette */
     col *= 1.08;
