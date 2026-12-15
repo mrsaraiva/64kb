@@ -142,8 +142,38 @@ Click any thumbnail to launch its standalone ≤ 64 KiB WebGL 2 + WASM player in
       <sub>46,824 B native · 41,027 B web · 72s · SNES</sub><br/>
       <a href="https://64kb.msaraiva.org/65816.html">▶ Play</a> · <a href="65816/">Source</a>
     </td>
-    <td></td>
-    <td></td>
+    <td align="center">
+      <a href="Copperlist/"><img src="Copperlist/docs/boing.png" alt="Copperlist" width="280"/></a><br/>
+      <strong>20 · <a href="Copperlist/">Copperlist</a></strong><br/>
+      <sub>55,008 B native · 72s · Amiga 500 OCS</sub><br/>
+      <a href="Copperlist/">Build &amp; Source</a>
+    </td>
+    <td align="center">
+      <a href="DotMatrix/"><img src="DotMatrix/docs/station.png" alt="Dot Matrix" width="280"/></a><br/>
+      <strong>21 · <a href="DotMatrix/">Dot Matrix</a></strong><br/>
+      <sub>50,912 B native · 64s · Game Boy DMG</sub><br/>
+      <a href="DotMatrix/">Build &amp; Source</a>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="Shibuya1994/"><img src="Shibuya1994/docs/scramble.png" alt="Shibuya 1994" width="280"/></a><br/>
+      <strong>22 · <a href="Shibuya1994/">Shibuya 1994</a></strong><br/>
+      <sub>55,016 B native · 72s · NEC PC-9801</sub><br/>
+      <a href="Shibuya1994/">Build &amp; Source</a>
+    </td>
+    <td align="center">
+      <a href="SIDRaster/"><img src="SIDRaster/docs/rasters.png" alt="SID &amp; Raster" width="280"/></a><br/>
+      <strong>23 · <a href="SIDRaster/">SID &amp; Raster</a></strong><br/>
+      <sub>42,720 B native · 64s · Commodore 64</sub><br/>
+      <a href="SIDRaster/">Build &amp; Source</a>
+    </td>
+    <td align="center">
+      <a href="Oscilloscope/"><img src="Oscilloscope/docs/symphony.png" alt="Oscilloscope" width="280"/></a><br/>
+      <strong>24 · <a href="Oscilloscope/">Oscilloscope</a></strong><br/>
+      <sub>42,720 B native · 64s · Vectrex / XY</sub><br/>
+      <a href="Oscilloscope/">Build &amp; Source</a>
+    </td>
   </tr>
 </table>
 
@@ -398,6 +428,61 @@ A celestial observatory above a Mode 7 cloud sea opens its additive Color Math c
 [▶ Play in browser](https://64kb.msaraiva.org/65816.html) ·
 [Build and run](65816/#build-and-play) ·
 [Explore the source](65816/src/)
+
+## 20 · [COPPERLIST](Copperlist/)
+
+[![Copperlist — Amiga 500 OCS Boing Sphere and Copper bars](Copperlist/docs/boing.png)](Copperlist/)
+
+**55,008 bytes native** · 72 seconds · Amiga 500 OCS (320 × 256 · 12-bit RGB · Copper · Dual Playfield · Paula 4ch) · Linux
+
+A European demoscene tribute to the Amiga 500: per-scanline Copper skies, a spinning checkered Boing sphere, 3+3 bitplane Dual Playfield parallax, 24 depth-sorted 3D Blitter bobs, and a hard-panned L-R-R-L Paula 4-channel ProTracker score.
+
+[Build and run](Copperlist/#build-and-play) ·
+[Explore the source](Copperlist/src/)
+
+## 21 · [DOT MATRIX](DotMatrix/)
+
+[![Dot Matrix — Rain-streaked station in exact 4-shade Game Boy DMG olive LCD](DotMatrix/docs/station.png)](DotMatrix/)
+
+**50,912 bytes native** · 64 seconds · Game Boy DMG-01 (160 × 144 · exact 4 olive LCD shades · DMG 4ch APU) · Linux
+
+A silent storm on a pocket night train — pouring rain, swaying carriage straps, a coastal viaduct illuminated by BGP-inverting lightning, and a quiet sunrise over rice fields, rendered strictly in the 4 canonical 1989 DMG-01 olive shades.
+
+[Build and run](DotMatrix/#build-and-play) ·
+[Explore the source](DotMatrix/src/)
+
+## 22 · [SHIBUYA 1994](Shibuya1994/)
+
+[![Shibuya 1994 — Rainy Shibuya Crossing in 640×400 16-color NEC PC-9801 pixel art](Shibuya1994/docs/scramble.png)](Shibuya1994/)
+
+**55,016 bytes native** · 72 seconds · NEC PC-9801 (640 × 400 · ≤16 colors of 12-bit RGB · OPNA YM2608 FM) · Linux
+
+Rain falls over Shibuya Scramble and a warm 5th-floor kissaten while a vinyl record spins and the Yamanote Line glides past the neon viaduct — rendered at high-res 640 × 400 in strictly 16 simultaneous colors to an OPNA YM2608 city-pop FM score.
+
+[Build and run](Shibuya1994/#build-and-play) ·
+[Explore the source](Shibuya1994/src/)
+
+## 23 · [SID & RASTER](SIDRaster/)
+
+[![SID & Raster — Woven 3D VIC-II rasterbars and DYCP scrolltext on Commodore 64](SIDRaster/docs/rasters.png)](SIDRaster/)
+
+**42,720 bytes native** · 64 seconds · Commodore 64 (320 × 200 · 16 VIC-II colors · open borders · SID 6581) · Linux
+
+`SYS 2064` shatters the C64 BASIC border into parallax stars, 6 depth-sorted 3D rasterbars, elastic DYCP scrolltext, 2×1 multicolor plasma, and a 3-voice SID 6581 score with sweeping PWM, 50 Hz chord arpeggios, ring-mod, and resonant filter sweeps.
+
+[Build and run](SIDRaster/#build-and-play) ·
+[Explore the source](SIDRaster/src/)
+
+## 24 · [OSCILLOSCOPE](Oscilloscope/)
+
+[![Oscilloscope — Dual-trace P31 green and P3 amber pure vector symphony](Oscilloscope/docs/symphony.png)](Oscilloscope/)
+
+**42,720 bytes native** · 64 seconds · Vectrex / Tektronix XY Monitor (320 × 240 · pure vectors · P31/P3 phosphor) · Linux
+
+Zero filled polygons or bitmap sprites: morphing phase-locked Lissajous figures, a 3D wireframe Vectrex trench and starfighter, a Tektronix P3 amber torus harmonograph, and a dual-beam P31/P3 geodesic symphony synced to quadrature XY audio.
+
+[Build and run](Oscilloscope/#build-and-play) ·
+[Explore the source](Oscilloscope/src/)
 
 ---
 
