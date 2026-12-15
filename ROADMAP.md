@@ -419,11 +419,11 @@ Strict S-PPU rules: 256 × 224, 15-bit BGR palette (32,768 colors), Mode 7 affin
 
 | ID | Demo | Target Hardware | Native Grid | Status |
 | --- | --- | --- | --- | --- |
-| 20 | Copperlist | Amiga 500 (OCS · 12-bit · Copper bars · Dual Playfield · Paula 4ch) | 320 × 256 | Planned |
-| 21 | Dot Matrix | Game Boy DMG-01 (4 olive LCD shades + ghosting + Bayer dither) | 160 × 144 | Planned |
-| 22 | Shibuya 1994 | NEC PC-9801 (640 × 400 · 16 of 4,096 colors · OPNA YM2608 FM) | 640 × 400 | Planned |
-| 23 | SID & Raster | Commodore 64 (VIC-II 16-color palette · border sprites · SID 6581) | 320 × 200 | Planned |
-| 24 | Oscilloscope | Vectrex / XY Phosphor Monitor (pure vectors + XY audio Lissajous) | Vector XY | Planned |
+| 20 | [Copperlist](Copperlist/) | Amiga 500 (OCS · 12-bit · Copper bars · Dual Playfield · Paula 4ch) | 320 × 256 | Built (55,008 B) |
+| 21 | [Dot Matrix](DotMatrix/) | Game Boy DMG-01 (4 olive LCD shades + ghosting + Bayer dither) | 160 × 144 | Built (50,912 B) |
+| 22 | [Shibuya 1994](Shibuya1994/) | NEC PC-9801 (640 × 400 · 16 of 4,096 colors · OPNA YM2608 FM) | 640 × 400 | Built (55,016 B) |
+| 23 | [SID & Raster](SIDRaster/) | Commodore 64 (VIC-II 16-color palette · border sprites · SID 6581) | 320 × 200 | Built (42,720 B) |
+| 24 | [Oscilloscope](Oscilloscope/) | Vectrex / XY Phosphor Monitor (pure vectors + XY audio Lissajous) | 320 × 240 XY | Built (42,720 B) |
 
 ### Cinematic & experimental shorts (25–30)
 
