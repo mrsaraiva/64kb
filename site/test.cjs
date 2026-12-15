@@ -39,6 +39,16 @@ const reference = {
     "b6b47c830076ae66c4ebf5a2b2cc692695b0e49d0418cbc2872134085c2af2fb",
   "65816":
     "f95e50128b59442e503358d9aa307d539985f536011346716c8ad6d178162399",
+  Copperlist:
+    "1aaf0009baa6006c78e112310ca9a13ba44899bf52881fefe85faa1780090006",
+  DotMatrix:
+    "e44a0743be10ee0f1d99177865371a23527603b9f0497a7256cf214589fa1fd6",
+  Shibuya1994:
+    "0953e00457f4e21805416994e9f74da1108377e12e0ab7bbd2e5e6044001591a",
+  SIDRaster:
+    "1ad975632eac3c49d73aea609deb71fcb28470cb67a90f500083c06826ce1250",
+  Oscilloscope:
+    "c847c9ce6d83c948194775bac8017658e172626f0cc0336f855ccb5428282026",
 };
 const base = process.env.SITE_URL;
 const target = (name) =>
@@ -312,7 +322,11 @@ async function verify() {
           track.length,
         ];
       });
-      assert(result[0] > 5 && result[1] > 5);
+      assert(
+        (d.dir === "DotMatrix"
+          ? result[0] >= 3 && result[0] <= 4
+          : result[0] > 5) && result[1] > 5,
+      );
       if (!d.film) assert(result[1] > result[0]);
       assert.equal(
         await page.locator("#crt").textContent(),

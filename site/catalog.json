@@ -234,5 +234,66 @@
     "cover": 1620,
     "genre": "SNES Mode 7",
     "description": "A floating observatory drifts above a Mode 7 sunset cloud sea, opens its crystal dome with additive Color Math, and dives through a Mosaic dissolve into a caustic-lit sunken temple."
+  },
+  {
+    "dir": "Copperlist",
+    "title": "Copperlist",
+    "id": "20",
+    "hero": "boing",
+    "thumb": "bobs",
+    "seconds": 72,
+    "grid": [320, 256],
+    "cover": 310,
+    "genre": "Amiga 500 OCS",
+    "description": "Per-scanline Copper bars, a spinning Boing sphere, Dual Playfield citadel parallax and 3D Blitter bobs in strict 12-bit RGB with Paula 4-channel ProTracker stereo."
+  },
+  {
+    "dir": "DotMatrix",
+    "title": "Dot Matrix",
+    "id": "21",
+    "hero": "viaduct",
+    "thumb": "station",
+    "seconds": 64,
+    "grid": [160, 144],
+    "cover": 640,
+    "genre": "DMG-01 · 4-shade LCD",
+    "warning": "Lightning flashes",
+    "description": "A silent storm on a pocket night train in native 160×144 and strictly four olive DMG-01 LCD shades, scored on a 4-channel Game Boy APU. Contains lightning flashes."
+  },
+  {
+    "dir": "Shibuya1994",
+    "title": "Shibuya 1994",
+    "id": "22",
+    "hero": "scramble",
+    "thumb": "cafe",
+    "seconds": 72,
+    "grid": [640, 400],
+    "cover": 360,
+    "genre": "PC-9801 city-pop",
+    "description": "Neon rain over Shibuya Crossing rises to a warm 5th-floor kissaten. Vinyl turns beside a steaming cup as the Yamanote Line glides past in 16 colors and OPNA FM."
+  },
+  {
+    "dir": "SIDRaster",
+    "title": "SID & Raster",
+    "id": "23",
+    "hero": "plasma",
+    "thumb": "finale",
+    "seconds": 64,
+    "grid": [320, 200],
+    "cover": 480,
+    "genre": "Commodore 64 · VIC-II + SID",
+    "description": "SYS 2064 slices the light-blue BASIC border wide open into parallax starfields, 3D woven rasterbars, bouncing DYCP scrolltext, 2×1 multicolor filter plasma and a 6581 PWM, arpeggio and ring-mod synth."
+  },
+  {
+    "dir": "Oscilloscope",
+    "title": "Oscilloscope",
+    "id": "24",
+    "hero": "lissajous",
+    "thumb": "symphony",
+    "seconds": 64,
+    "grid": [320, 240],
+    "cover": 660,
+    "genre": "XY Vector CRT",
+    "description": "Pure XY electron-beam vector graphics on a P31 green and Tektronix P3 amber phosphor CRT: phase-locked Lissajous knots, a 3D wireframe starfighter trench, an amber harmonograph torus and a dual-trace geodesic symphony."
   }
 ]
