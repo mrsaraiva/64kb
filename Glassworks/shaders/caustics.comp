@@ -1,0 +1,165 @@
+#version 450 core
+#include "common.glsl"
+
+layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+layout(rgba32f, binding = 0) uniform writeonly image2DArray uPhotonGrid;
+
+uniform float uTime;
+
+const float LAMBDAS[6] = float[6](430.0, 470.0, 512.0, 558.0, 604.0, 652.0);
+
+void main() {
+    ivec3 gid = ivec3(gl_GlobalInvocationID);
+    if (gid.x >= 256 || gid.y >= 256 || gid.z >= 6) return;
+
+    float t = uTime;
+    float skyI = getSkylightIntensity(t);
+    if (skyI < 0.02) {
+        imageStore(uPhotonGrid, gid, vec4(0.0));
+        return;
+    }
+
+    vec3 basePos;
+    mat3 rotMat, invRotMat;
+    vec4 params;
+    vec3 pipeTip, pipeCollar;
+    getVesselState(t, basePos, rotMat, invRotMat, params, pipeTip, pipeCollar);
+
+    float cool = params.z;
+    float clarity = qstep(0.28, 0.95, cool);
+    if (clarity < 0.005) {
+        imageStore(uPhotonGrid, gid, vec4(0.0));
+        return;
+    }
+
+    vec3 center;
+    float radius;
+    getVesselBounds(basePos, rotMat, params, center, radius);
+
+    vec3 lightDir = getSkylightDir(t);
+    vec3 rd0 = -lightDir;
+    vec3 lRight = normalize(cross(vec3(0.0, 1.0, 0.0), rd0));
+    vec3 lUp = cross(lRight, rd0);
+
+    // Coherent regular grid in [-1, 1]^2 (crucial for continuous Jacobian mesh splatting!)
+    vec2 gridUV = (vec2(gid.xy) / 255.0) * 2.0 - 1.0;
+    float boundR = radius * 1.04;
+    vec3 ro0 = center - rd0 * (boundR + 0.35) + (lRight * gridUV.x + lUp * gridUV.y) * boundR;
+
+    vec2 hitSph = intersectSphere(ro0, rd0, center, radius);
+    if (hitSph.y < 0.0) {
+        imageStore(uPhotonGrid, gid, vec4(0.0));
+        return;
+    }
+
+    float tCur = max(hitSph.x, 0.0);
+    float tMax = hitSph.y;
+    bool hit = false;
+    float prevT = tCur;
+    for (int i = 0; i < 72; i++) {
+        vec3 p = ro0 + rd0 * tCur;
+        float d = sdVesselWorld(p, basePos, invRotMat, params);
+        if (d < 0.0) {
+            hit = true;
+            break;
+        }
+        prevT = tCur;
+        tCur += clamp(d * 0.50, 0.0012, 0.024);
+        if (tCur > tMax) break;
+    }
+    if (!hit) {
+        imageStore(uPhotonGrid, gid, vec4(0.0));
+        return;
+    }
+
+    float a = prevT, b = tCur;
+    for (int i = 0; i < 4; i++) {
+        float m = 0.5 * (a + b);
+        if (sdVesselWorld(ro0 + rd0 * m, basePos, invRotMat, params) < 0.0) b = m;
+        else a = m;
+    }
+    vec3 pEntry = ro0 + rd0 * 0.5 * (a + b);
+    vec3 nEntry = vesselNormalWorld(pEntry, basePos, invRotMat, params);
+
+    float ior = glassIOR(LAMBDAS[gid.z], cool);
+    vec3 rdK;
+    float cosI = clamp(dot(-rd0, nEntry), 0.0, 1.0);
+    float Fr0 = fresnelDielectric(cosI, 1.0 / ior, rdK, rd0, nEntry);
+    if (Fr0 >= 0.999) {
+        imageStore(uPhotonGrid, gid, vec4(0.0));
+        return;
+    }
+
+    float trans = (1.0 - Fr0);
+    vec3 p = pEntry + rdK * 0.0015;
+    float medium = -1.0;
+    float glassDist = 0.0;
+    int bounces = 0;
+    bool exited = false;
+
+    for (int s = 0; s < 8; s++) {
+        float segT = 0.001;
+        float prevSegT = 0.0;
+        bool crossed = false;
+        for (int mStep = 0; mStep < 80; mStep++) {
+            vec3 pm = p + rdK * segT;
+            vec3 dc = pm - center;
+            if (dot(dc, dc) > radius * radius * 1.15) {
+                if (medium > 0.0) {
+                    p = pm;
+                    exited = true;
+                }
+                break;
+            }
+            float d = sdVesselWorld(pm, basePos, invRotMat, params);
+            if (medium * d < 0.0) {
+                crossed = true;
+                break;
+            }
+            prevSegT = segT;
+            segT += clamp(abs(d) * 0.48, 0.0012, 0.022);
+        }
+        if (exited || !crossed) break;
+
+        float ba = prevSegT, bb = segT;
+        for (int bi = 0; bi < 4; bi++) {
+            float bm = 0.5 * (ba + bb);
+            float dm = sdVesselWorld(p + rdK * bm, basePos, invRotMat, params);
+            if (medium * dm < 0.0) bb = bm;
+            else ba = bm;
+        }
+        float hitT = 0.5 * (ba + bb);
+        if (medium < 0.0) glassDist += hitT;
+
+        vec3 pHit = p + rdK * hitT;
+        vec3 nOut = vesselNormalWorld(pHit, basePos, invRotMat, params);
+        vec3 nFace = (medium > 0.0) ? nOut : -nOut;
+        float eta = (medium > 0.0) ? (1.0 / ior) : ior;
+
+        vec3 rdNext;
+        float Fr = fresnelDielectric(clamp(dot(-rdK, nFace), 0.0, 1.0), eta, rdNext, rdK, nFace);
+        if (Fr >= 0.999) {
+            rdK = reflect(rdK, nFace);
+            p = pHit + rdK * 0.0018;
+        } else {
+            trans *= (1.0 - Fr);
+            rdK = rdNext;
+            medium = -medium;
+            p = pHit + rdK * 0.0018;
+            bounces++;
+        }
+        if (trans < 0.015) break;
+    }
+
+    if (exited && medium > 0.0 && bounces >= 1 && rdK.y < -0.02 && p.y > -0.005) {
+        float tBench = max(-p.y / rdK.y, 0.0);
+        vec2 hitXZ = p.xz + rdK.xz * tBench;
+        float beer = exp(-0.045 * glassDist);
+        float weight = trans * beer * clarity * skyI;
+        // Encode hitXZ, flux weight, and bounce signature to prevent bridging discontinuous ray paths
+        float sig = float(bounces);
+        imageStore(uPhotonGrid, gid, vec4(hitXZ, weight, sig));
+    } else {
+        imageStore(uPhotonGrid, gid, vec4(0.0));
+    }
+}
