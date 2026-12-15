@@ -1,23 +1,18 @@
-CC := gcc
+NASM := nasm
+LD := ld
 PYTHON := python3
 FFMPEG := ffmpeg
 
-CFLAGS := -Os -Wall -Wextra -std=c11 -ffunction-sections -fdata-sections \
-          -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-ident -Ibuild -Isrc
-LDFLAGS := -s -Wl,--gc-sections -Wl,-z,noexecstack -Wl,-z,noseparate-code \
-           -Wl,--hash-style=gnu -Wl,--build-id=none -Wl,--as-needed
-LIBS := -l:libSDL2-2.0.so.0 -lEGL -lGL -lm
-
 SHADERS := shaders/quad.vert shaders/raymarch.frag shaders/particles.vert \
            shaders/particles.frag shaders/bloom.frag shaders/post.frag
-SRCS := src/main.c src/scene.c src/audio.c
+ASMS := src/main.asm src/math.asm src/scene.asm src/score.asm src/gpu.asm
 TARGET := build/kintsugi
 
 .PHONY: all run check test movie uhd package clean stills
 
 all: $(TARGET)
 
-build/shaders.h: $(SHADERS) scripts/pack_shaders.py | build
+build/shaders.inc: $(SHADERS) scripts/pack_shaders.py | build
 	$(PYTHON) scripts/pack_shaders.py $@ $(SHADERS)
 
 build:
@@ -26,9 +21,12 @@ build:
 dist:
 	mkdir -p dist
 
-$(TARGET): $(SRCS) src/kintsugi.h build/shaders.h | build
-	$(CC) $(CFLAGS) $(SRCS) -o $@ $(LDFLAGS) $(LIBS)
-	strip --strip-all -R .comment -R .note.gnu.property -R .note.ABI-tag -R .gnu.build.attributes -R .annobin.notes -R .eh_frame -R .eh_frame_hdr $@
+$(TARGET).o: $(ASMS) build/shaders.inc | build
+	$(NASM) -Isrc/ -Ibuild/ -felf64 src/main.asm -o $@
+
+$(TARGET): $(TARGET).o
+	$(LD) -s -z noexecstack --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2 \
+		-o $@ $< -l:libSDL2-2.0.so.0 -l:libEGL.so.1 -l:libGL.so.1 -lc
 	@size=$$(stat -c%s $@); echo "Built $@: $$size bytes (limit 65536)"
 
 run: $(TARGET)
@@ -40,8 +38,8 @@ check: $(TARGET)
 	test $$size -le 65536 || { echo "FAIL: exceeds 64 KiB limit"; exit 1; }
 	@file $(TARGET) | grep -q "ELF 64-bit LSB" || { echo "FAIL: not ELF64"; exit 1; }
 	@file $(TARGET) | grep -q "stripped" || { echo "FAIL: not stripped"; exit 1; }
-	@readelf -l $(TARGET) | grep -q "GNU_STACK.*RW " || true
 	@! readelf -l $(TARGET) | grep -q "RWE" || { echo "FAIL: executable stack"; exit 1; }
+	@! readelf -d $(TARGET) | grep -q "libm.so.6" || { echo "FAIL: libm linked"; exit 1; }
 	@./$(TARGET) -1 2>/dev/null && exit 1 || true
 	@./$(TARGET) 4320 2>/dev/null && exit 1 || true
 	@./$(TARGET) bogus 2>/dev/null && exit 1 || true
