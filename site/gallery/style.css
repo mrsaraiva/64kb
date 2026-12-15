@@ -648,6 +648,54 @@ button.chip:hover {
 #empty p {
   margin: 0 0 18px;
 }
+
+/* Phase 3: Live voting & ranking controls */
+.card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.vote-btn {
+  height: 28px;
+  padding: 0 9px;
+  gap: 5px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #10111a;
+  color: #c8cad6;
+  font: 600 12px monospace;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    background 0.15s;
+}
+.vote-btn[hidden] {
+  display: none;
+}
+.vote-btn:hover:not(:disabled) {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.vote-btn.voted {
+  border-color: #c0ff4966;
+  background: #c0ff491a;
+  color: var(--lime);
+}
+.vote-btn.busy {
+  opacity: 0.55;
+  cursor: wait;
+}
+.vote-arrow {
+  font-size: 9px;
+  line-height: 1;
+}
+#turnstile-host {
+  position: fixed;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
 @media (max-width: 700px) {
   .controls {
     width: 100%;

@@ -91,6 +91,7 @@
             >Sort by
             <select aria-label="Sort collection" id="sort">
               <option value="id">Newest</option>
+              <option value="votes">Top voted</option>
               <option value="bytes">Smallest</option>
               <option value="nativeBytes">Smallest ELF</option>
               <option value="seconds">Shortest</option>
@@ -132,6 +133,7 @@
   <dialog id="theater">
     <form method="dialog"><button aria-label="Close player">×</button></form>
   </dialog>
+  <div id="turnstile-host" aria-hidden="true"></div>
   <template id="card">
     <article>
       <button class="picture">
@@ -139,10 +141,15 @@
         ><svg><use href="#play" /></svg>
       </button>
       <div class="row">
-        <button class="name"></button
-        ><a download
-          ><svg><use href="#down" /></svg
-        ></a>
+        <button class="name"></button>
+        <div class="card-actions">
+          <button type="button" class="vote-btn" hidden>
+            <span class="vote-arrow">▲</span><span class="vote-count">0</span>
+          </button>
+          <a download
+            ><svg><use href="#down" /></svg
+          ></a>
+        </div>
       </div>
       <div class="meta"></div>
       <div class="chips"></div></article

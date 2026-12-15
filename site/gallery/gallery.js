@@ -21,6 +21,142 @@ let active = 0;
 let activeCategory = "all";
 let activeTrack = "all";
 let searchQuery = "";
+let apiEnabled = false;
+let turnstileSiteKey = "";
+const statsMap = new Map();
+const votedSet = new Set();
+
+try {
+  const saved = JSON.parse(localStorage.getItem("64kb_voted") || "[]");
+  if (Array.isArray(saved)) saved.forEach((id) => votedSet.add(id));
+} catch {}
+
+function saveVoted() {
+  try {
+    localStorage.setItem("64kb_voted", JSON.stringify([...votedSet]));
+  } catch {}
+}
+
+let turnstileScriptPromise = null;
+function loadTurnstile() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  if (!turnstileScriptPromise) {
+    turnstileScriptPromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src =
+        "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true;
+      s.onload = () => resolve(window.turnstile);
+      s.onerror = () => reject(new Error("Turnstile load failed"));
+      document.head.append(s);
+    });
+  }
+  return turnstileScriptPromise;
+}
+
+async function getTurnstileToken() {
+  if (!turnstileSiteKey) return "";
+  const ts = await loadTurnstile();
+  const host = $("turnstile-host");
+  return new Promise((resolve, reject) => {
+    host.replaceChildren();
+    const box = document.createElement("div");
+    host.append(box);
+    const widgetId = ts.render(box, {
+      sitekey: turnstileSiteKey,
+      execution: "execute",
+      appearance: "interaction-only",
+      callback: (token) => {
+        try {
+          ts.remove(widgetId);
+        } catch {}
+        resolve(token);
+      },
+      "error-callback": () => {
+        try {
+          ts.remove(widgetId);
+        } catch {}
+        reject(new Error("Turnstile verification failed"));
+      },
+    });
+    ts.execute(box);
+  });
+}
+
+async function fetchRanking() {
+  if (!location.protocol.startsWith("http")) return;
+  try {
+    const res = await fetch("/api/ranking", {
+      headers: { accept: "application/json" },
+    });
+    if (!res.ok) return;
+    const ct = res.headers.get("content-type") || "";
+    if (!ct.includes("application/json")) return;
+    const data = await res.json();
+    if (!data || !Array.isArray(data.items)) return;
+    apiEnabled = true;
+    turnstileSiteKey = data.turnstileSiteKey || "";
+    for (const row of data.items) {
+      statsMap.set(row.demo_id, {
+        votes: Number(row.votes) || 0,
+        plays: Number(row.plays) || 0,
+      });
+    }
+    collection();
+  } catch {}
+}
+
+function recordPlay(d) {
+  if (!apiEnabled) return;
+  const cur = statsMap.get(d.dir) || { votes: 0, plays: 0 };
+  cur.plays += 1;
+  statsMap.set(d.dir, cur);
+  const payload = JSON.stringify({ demoId: d.dir });
+  try {
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(
+        "/api/play",
+        new Blob([payload], { type: "application/json" }),
+      );
+      return;
+    }
+  } catch {}
+  fetch("/api/play", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: payload,
+    keepalive: true,
+  }).catch(() => {});
+}
+
+async function submitVote(d, btn) {
+  if (!apiEnabled || btn.disabled) return;
+  if (votedSet.has(d.dir)) return;
+  btn.disabled = true;
+  btn.classList.add("busy");
+  try {
+    const turnstileToken = await getTurnstileToken();
+    const res = await fetch("/api/vote", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ demoId: d.dir, turnstileToken }),
+    });
+    if (!res.ok) throw new Error("Vote failed");
+    const data = await res.json();
+    if (data && data.ok) {
+      votedSet.add(d.dir);
+      saveVoted();
+      statsMap.set(d.dir, {
+        votes: Number(data.votes) || 0,
+        plays: Number(data.plays) || 0,
+      });
+      collection();
+    }
+  } catch {
+    btn.disabled = false;
+    btn.classList.remove("busy");
+  }
+}
 
 try {
   const params = new URLSearchParams(location.search);
@@ -63,6 +199,7 @@ function feature(index) {
 
 const theater = $("theater");
 function play(d) {
+  recordPlay(d);
   const frame = document.createElement("iframe");
   frame.title = d.title;
   frame.allow = "autoplay";
@@ -155,13 +292,16 @@ function collection() {
       (activeTrack === "all" || d.track === activeTrack) &&
       matchesQuery(d, searchQuery),
   );
-  const list = filtered.sort((a, b) =>
-    key === "title"
-      ? a.title.localeCompare(b.title)
-      : key === "id"
-        ? Number(b.id) - Number(a.id)
-        : (a[key] || 0) - (b[key] || 0),
-  );
+  const list = filtered.sort((a, b) => {
+    if (key === "title") return a.title.localeCompare(b.title);
+    if (key === "id") return Number(b.id) - Number(a.id);
+    if (key === "votes") {
+      const sa = statsMap.get(a.dir) || { votes: 0, plays: 0 };
+      const sb = statsMap.get(b.dir) || { votes: 0, plays: 0 };
+      return sb.votes - sa.votes || sb.plays - sa.plays || Number(b.id) - Number(a.id);
+    }
+    return (a[key] || 0) - (b[key] || 0);
+  });
 
   const isFiltered =
     activeCategory !== "all" || activeTrack !== "all" || searchQuery.length > 0;
@@ -186,7 +326,27 @@ function collection() {
       const link = el.querySelector("a");
       link.href = d.dir + ".html";
       link.setAttribute("aria-label", "Download " + d.title);
-      el.querySelector(".meta").innerHTML = bytes(d) + "<em></em>" + d.genre;
+
+      const st = statsMap.get(d.dir) || { votes: 0, plays: 0 };
+      const voteBtn = el.querySelector(".vote-btn");
+      if (apiEnabled && voteBtn) {
+        voteBtn.hidden = false;
+        voteBtn.querySelector(".vote-count").textContent = String(st.votes);
+        const isVoted = votedSet.has(d.dir);
+        voteBtn.classList.toggle("voted", isVoted);
+        voteBtn.setAttribute("aria-pressed", String(isVoted));
+        voteBtn.setAttribute(
+          "aria-label",
+          (isVoted ? "Voted for " : "Vote for ") + d.title,
+        );
+        voteBtn.onclick = () => submitVote(d, voteBtn);
+      }
+
+      const metaParts = [bytes(d), d.genre];
+      if (apiEnabled && st.plays > 0) {
+        metaParts.push(st.plays.toLocaleString("en-US") + " plays");
+      }
+      el.querySelector(".meta").innerHTML = metaParts.join("<em></em>");
 
       const chips = el.querySelector(".chips");
       if (d.category && CATEGORY_LABEL[d.category]) {
@@ -255,3 +415,4 @@ $("sort").onchange = collection;
 feature(0);
 renderFilterBars();
 collection();
+fetchRanking();
