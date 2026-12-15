@@ -1,0 +1,74 @@
+name: Submission Judge
+
+on:
+  pull_request:
+    paths:
+      - "site/catalog.json"
+      - "*/src/**"
+      - "*/shaders/**"
+      - "*/web/**"
+      - "*/docs/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  judge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y make nasm binutils clang lld webp libc6-dev libgomp1 libsdl2-2.0-0 libegl1 libgl1 libgl1-mesa-dri python3 python3-pil
+
+      - name: Build web gallery (site/dist)
+        run: |
+          cd site
+          python3 build.py
+
+      - name: Run 64 KiB Submission Judge
+        id: judge
+        continue-on-error: true
+        run: |
+          python3 site/judge.py --pr-base origin/main --build-native --scorecard scorecard.md
+
+      - name: Post or update PR scorecard comment
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const marker = "<!-- 64kb-submission-judge -->";
+            const body = marker + "\n" + fs.readFileSync("scorecard.md", "utf8");
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+      - name: Enforce judge verdict
+        if: steps.judge.outcome != 'success'
+        run: exit 1

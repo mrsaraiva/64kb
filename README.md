@@ -627,9 +627,14 @@ root, run `make -C Perihelion`.
 | `make package` | Create release archives in each demo's `dist/` directory. |
 | `make clean` | Remove compiled players and objects. Keep exported media and archives. |
 | `cd site && python3 build.py` | Build the static web gallery and all standalone ≤ 64 KiB HTML players into `site/dist/`. |
+| `python3 site/judge.py --demo <Demo>` | Run the automated 64 KiB submission judge locally before opening a PR. |
 
 The root Makefile discovers immediate subdirectories with a Makefile. Each
 entry controls its own toolchain and implements the four native targets above.
+
+## Submitting a demo
+
+Want to submit your own ≤ 64 KiB procedural demo to [64kb.msaraiva.org](https://64kb.msaraiva.org/)? Read [CONTRIBUTING.md](CONTRIBUTING.md) for the tracks (`pure-asm`, `native-64k`, `web-64k`), rules, and PR workflow — GitHub Actions automatically validates your build, byte budget, and catalog entry and posts a scorecard on your Pull Request.
 
 ## License
 
