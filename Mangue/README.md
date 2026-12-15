@@ -1,6 +1,12 @@
 # MANGUE
 
-A self-contained **64 KiB** Linux x86-64 executable procedural demo (*Brazilian Mangrove at Dusk*, 72 seconds / 4,320 frames @ 60 fps, 1280×720 & 4K UHD) with zero external assets.
+A self-contained **64 KiB** Linux x86-64 executable procedural demo (*Brazilian Mangrove at Dusk*, 72 seconds / 4,320 frames @ 60 fps, 1280×720 & 4K UHD) written in **100% pure x86-64 NASM assembly + `ld`** (zero C/H files in `src/`, zero `libm`, zero external assets).
+
+## Architecture
+- **Entry, CLI & EGL/SDL2 Runtime (`src/main.asm`)**: Direct `_start` -> `__libc_start_main` entry, strict CLI argument handling, headless EGL surfaceless/pbuffer offscreen rendering + RGBA8 streaming, and live SDL2+OpenGL 4.5 playback with streaming audio.
+- **GPU Pipeline & LZSS Unpacker (`src/gpu.asm`)**: In-memory LZSS decompressor for packed GLSL 4.50 core shaders (`build/shaders.bin` + `build/shaders.inc`), cubic Hermite camera/environment keyframes, and a 5-pass HDR pipeline (raymarched scene, 1/2-res volumetric fog & rays, separable bloom, bokeh DoF & ACES filmic post-process).
+- **Audio Synthesizer (`src/score.asm`)**: Zero-`libm` x87/SSE2 audio synthesis engine (`fsin`/`fcos`/`f2xm1`/`fscale`) driving all musical voices and estuarine ambience.
+- **Linked Libraries**: Only `libSDL2-2.0.so.0`, `libEGL.so.1`, `libGL.so.1`, and `libc.so.6` (`-lc`).
 
 ## Acts (72s)
 1. **Act I — Low Tide & Aerial Roots (`0–18s`)**: Golden-hour low sun over glistening wet estuarine mudflats, dendritic tidal drainage rills, bifurcating *Rhizophora* prop roots with intertidal barnacles, and waving fiddler crabs (*chama-maré*).

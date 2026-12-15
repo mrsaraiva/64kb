@@ -1,25 +1,30 @@
-CC       := gcc
-CFLAGS   := -Os -std=c11 -Wall -Wextra -fno-asynchronous-unwind-tables -fno-unwind-tables -fno-ident -ffunction-sections -fdata-sections
-LDFLAGS  := -Wl,-s,-z,noexecstack,--hash-style=gnu,--gc-sections,--build-id=none
-LIBS     := -l:libSDL2-2.0.so.0 -lEGL -lGL -lm
+ASM      := nasm
+ASMFLAGS := -Isrc/ -Ibuild/ -felf64
+LD       := ld
+LDFLAGS  := -s -z noexecstack --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2
+LIBS     := -l:libSDL2-2.0.so.0 -l:libEGL.so.1 -l:libGL.so.1 -lc
 
 TARGET   := build/mangue
+OBJ      := $(TARGET).o
 SHADERS  := shaders/common.glsl shaders/quad.vert shaders/scene.frag shaders/volumetric.frag shaders/blur.frag shaders/post.frag
-HDR      := build/shaders.h
-SRCS     := src/main.c src/audio.c
+SH_INC   := build/shaders.inc
+SH_BIN   := build/shaders.bin
+SRCS     := src/main.asm src/gpu.asm src/score.asm
 
 .PHONY: all run check test stills movie uhd package clean
 
 all: $(TARGET)
 
-$(HDR): $(SHADERS) shaders/common.glsl tools/pack_shaders.py
+$(SH_INC) $(SH_BIN): $(SHADERS) tools/pack_shaders.py
 	@mkdir -p build
-	python3 tools/pack_shaders.py $(HDR) $(SHADERS)
+	python3 tools/pack_shaders.py $(SH_INC) $(SH_BIN) $(SHADERS)
 
-$(TARGET): $(SRCS) src/gl_api.h src/audio.h $(HDR)
+$(OBJ): $(SRCS) $(SH_INC) $(SH_BIN)
 	@mkdir -p build
-	$(CC) $(CFLAGS) -Ibuild -Isrc $(SRCS) -o $(TARGET) $(LDFLAGS) $(LIBS)
-	@strip -s -R .comment $(TARGET)
+	$(ASM) $(ASMFLAGS) src/main.asm -o $(OBJ)
+
+$(TARGET): $(OBJ)
+	$(LD) $(LDFLAGS) -o $@ $@.o $(LIBS)
 	@SZ=$$(stat -c%s $(TARGET)); \
 	echo "Built $(TARGET): $$SZ bytes (limit 65536, $$((65536 - $$SZ)) bytes spare)"; \
 	test $$SZ -le 65536
