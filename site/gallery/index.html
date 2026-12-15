@@ -28,6 +28,10 @@
       <symbol id="code" viewBox="0 0 24 24">
         <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
       </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </symbol>
     </defs>
   </svg>
   <header>
@@ -70,19 +74,40 @@
       </div>
     </section>
     <section id="collection" class="wrap">
-      <div class="row">
+      <div class="row head-row">
         <h2>Collection <small id="total"></small></h2>
-        <label
-          >Sort by
-          <select aria-label="Sort collection" id="sort">
-            <option value="id">Newest</option>
-            <option value="bytes">Smallest</option>
-            <option value="seconds">Shortest</option>
-            <option value="title">Name</option>
-          </select></label
-        >
+        <div class="controls">
+          <div class="search-box">
+            <svg><use href="#icon-search" /></svg>
+            <input
+              id="search"
+              type="search"
+              placeholder="Search demos, tags…"
+              aria-label="Search demos"
+              autocomplete="off"
+            />
+          </div>
+          <label
+            >Sort by
+            <select aria-label="Sort collection" id="sort">
+              <option value="id">Newest</option>
+              <option value="bytes">Smallest</option>
+              <option value="nativeBytes">Smallest ELF</option>
+              <option value="seconds">Shortest</option>
+              <option value="title">Name</option>
+            </select></label
+          >
+        </div>
+      </div>
+      <div class="filters">
+        <div id="categories" class="pills" role="group" aria-label="Filter by category"></div>
+        <div id="tracks" class="pills tracks" role="group" aria-label="Filter by track"></div>
       </div>
       <div id="cards"></div>
+      <div id="empty" hidden>
+        <p>No demos match your current filter.</p>
+        <button id="reset-filters" class="secondary">Reset filters</button>
+      </div>
     </section>
   </main>
   <footer class="wrap">
@@ -119,7 +144,8 @@
           ><svg><use href="#down" /></svg
         ></a>
       </div>
-      <div class="meta"></div></article
+      <div class="meta"></div>
+      <div class="chips"></div></article
   ></template>
   <script>
     const demos = CATALOG_DATA;

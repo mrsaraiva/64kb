@@ -6,11 +6,25 @@
     "hero": "cover",
     "thumb": "cover",
     "seconds": 32,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 120,
     "genre": "Orbital flight",
     "description": "A survey ship skims the rings of a gas giant. Across a frozen inlet, a machine turns around a captive star.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "orbital",
+      "space",
+      "rings",
+      "3d"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 65528
   },
   {
     "dir": "Sertao",
@@ -19,11 +33,25 @@
     "hero": "sunset",
     "thumb": "flower",
     "seconds": 80,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 260,
     "genre": "Terra de Dentro",
     "description": "The sun sets over a shrinking reservoir. A light comes on in a mud house. By moonlight, a mandacaru opens its flower.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "brazil",
+      "terrain",
+      "sunset",
+      "3d"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 59176
   },
   {
     "dir": "Aquarela",
@@ -32,10 +60,24 @@
     "hero": "rio",
     "thumb": "lencois",
     "seconds": 96,
-    "grid": [320, 224],
+    "grid": [
+      320,
+      224
+    ],
     "cover": 570,
     "genre": "Brazilian journey",
-    "description": "A girl loses her kite over Rio. The wind carries it across Brazil, from the golden ipês of the Cerrado to the moonlit dunes of Lençóis Maranhenses."
+    "description": "A girl loses her kite over Rio. The wind carries it across Brazil, from the golden ipês of the Cerrado to the moonlit dunes of Lençóis Maranhenses.",
+    "category": "pixel-worlds",
+    "track": "pure-asm",
+    "tags": [
+      "brazil",
+      "pixel",
+      "kite",
+      "journey"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 46824
   },
   {
     "dir": "LastLighthouse",
@@ -44,11 +86,25 @@
     "hero": "beam",
     "thumb": "stairs",
     "seconds": 64,
-    "grid": [256, 240],
+    "grid": [
+      256,
+      240
+    ],
     "cover": 3520,
     "genre": "Chiptune",
     "warning": "Lightning flashes",
-    "description": "A keeper climbs the tower with a single lantern. As the beam sweeps the waves, he sees who was waiting. Contains lightning flashes."
+    "description": "A keeper climbs the tower with a single lantern. As the beam sweeps the waves, he sees who was waiting. Contains lightning flashes.",
+    "category": "pixel-worlds",
+    "track": "pure-asm",
+    "tags": [
+      "chiptune",
+      "ocean",
+      "storm",
+      "pixel"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 34536
   },
   {
     "dir": "Carillon",
@@ -57,11 +113,25 @@
     "hero": "nave",
     "thumb": "strike",
     "seconds": 48,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 930,
     "genre": "Bell tower",
     "description": "Follow a brass bead down a cathedral of bells. Three paths weave a melody before the great bell rings.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "cathedral",
+      "bells",
+      "3d",
+      "shadows"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 42776
   },
   {
     "dir": "Palimpsest",
@@ -70,11 +140,25 @@
     "hero": "railway",
     "thumb": "ferry",
     "seconds": 64,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 2200,
     "genre": "Woodcut",
     "description": "A river is carved into wood. A village grows around it, the railway arrives and a flood washes the print away.",
-    "film": true
+    "film": true,
+    "category": "graphic-art",
+    "track": "pure-asm",
+    "tags": [
+      "woodcut",
+      "print",
+      "paper",
+      "river"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 46872
   },
   {
     "dir": "Hadal",
@@ -83,11 +167,25 @@
     "hero": "passage",
     "thumb": "colony",
     "seconds": 56,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 1230,
     "genre": "Deep ocean",
     "description": "A pulse of light travels through a colony of drifting animals. A whale rolls overhead, leaving two glowing spirals in its wake.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "ocean",
+      "bioluminescence",
+      "whale",
+      "3d"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 34608
   },
   {
     "dir": "LastTrain",
@@ -96,11 +194,25 @@
     "hero": "midnight",
     "thumb": "passing",
     "seconds": 60,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 1040,
     "genre": "Night journey",
     "description": "Rain runs down the carriage window. A second train draws alongside, carrying a different morning through the night.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "train",
+      "rain",
+      "night",
+      "3d"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 42800
   },
   {
     "dir": "PaperTiger",
@@ -109,11 +221,25 @@
     "hero": "stride",
     "thumb": "leap",
     "seconds": 40,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 1010,
     "genre": "Origami",
     "description": "Three ink strokes rise from a sheet of paper. A tiger runs across the folds, leaps toward you and lands back on the page.",
-    "film": true
+    "film": true,
+    "category": "graphic-art",
+    "track": "pure-asm",
+    "tags": [
+      "origami",
+      "ink",
+      "paper",
+      "fold"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 38704
   },
   {
     "dir": "Nocturne",
@@ -122,10 +248,24 @@
     "hero": "cathedral",
     "thumb": "home",
     "seconds": 84,
-    "grid": [320, 240],
+    "grid": [
+      320,
+      240
+    ],
     "cover": 3149,
     "genre": "Music box",
-    "description": "A black cat leaps across snowy rooftops. Books take flight, stairs turn in midair and a familiar hand waits at dawn."
+    "description": "A black cat leaps across snowy rooftops. Books take flight, stairs turn in midair and a familiar hand waits at dawn.",
+    "category": "pixel-worlds",
+    "track": "pure-asm",
+    "tags": [
+      "snow",
+      "cat",
+      "music-box",
+      "pixel"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 34520
   },
   {
     "dir": "FloatingKingdom",
@@ -134,10 +274,24 @@
     "hero": "kingdom",
     "thumb": "whale",
     "seconds": 96,
-    "grid": [320, 240],
+    "grid": [
+      320,
+      240
+    ],
     "cover": 1440,
     "genre": "Sky fantasy",
-    "description": "Follow an airship through an eclipse. Below the clouds, the roots of the floating cities have a secret."
+    "description": "Follow an airship through an eclipse. Below the clouds, the roots of the floating cities have a secret.",
+    "category": "pixel-worlds",
+    "track": "pure-asm",
+    "tags": [
+      "airship",
+      "eclipse",
+      "fantasy",
+      "pixel"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 34536
   },
   {
     "dir": "MemoryCard",
@@ -146,10 +300,24 @@
     "hero": "sunset",
     "thumb": "flight",
     "seconds": 90,
-    "grid": [320, 240],
+    "grid": [
+      320,
+      240
+    ],
     "cover": 180,
     "genre": "FM piano",
-    "description": "Two children play in 1998. Fly through a memory card and come back to the same room thirty years later."
+    "description": "Two children play in 1998. Fly through a memory card and come back to the same room thirty years later.",
+    "category": "pixel-worlds",
+    "track": "pure-asm",
+    "tags": [
+      "1998",
+      "nostalgia",
+      "fm-piano",
+      "pixel"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 38624
   },
   {
     "dir": "Redline",
@@ -158,10 +326,24 @@
     "hero": "coast",
     "thumb": "flyover",
     "seconds": 72,
-    "grid": [320, 224],
+    "grid": [
+      320,
+      224
+    ],
     "cover": 120,
     "genre": "Synthwave",
-    "description": "Chase the sunset down a neon highway to the sound of an original synthwave score."
+    "description": "Chase the sunset down a neon highway to the sound of an original synthwave score.",
+    "category": "pixel-worlds",
+    "track": "pure-asm",
+    "tags": [
+      "synthwave",
+      "highway",
+      "neon",
+      "pixel"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 38616
   },
   {
     "dir": "AfterHours",
@@ -170,10 +352,24 @@
     "hero": "rally",
     "thumb": "party",
     "seconds": 80,
-    "grid": [320, 224],
+    "grid": [
+      320,
+      224
+    ],
     "cover": 1200,
     "genre": "Jazz fusion",
-    "description": "At midnight the arcade comes alive. A dragon takes on a robot in a game of table tennis."
+    "description": "At midnight the arcade comes alive. A dragon takes on a robot in a game of table tennis.",
+    "category": "pixel-worlds",
+    "track": "pure-asm",
+    "tags": [
+      "arcade",
+      "jazz",
+      "pixel",
+      "ping-pong"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 46816
   },
   {
     "dir": "PocketUniverse",
@@ -182,10 +378,24 @@
     "hero": "drop",
     "thumb": "ocean",
     "seconds": 48,
-    "grid": [256, 192],
+    "grid": [
+      256,
+      192
+    ],
     "cover": 600,
     "genre": "Chiptune",
-    "description": "Dive into a single raindrop. Six tiny worlds unfold in a seamless musical loop."
+    "description": "Dive into a single raindrop. Six tiny worlds unfold in a seamless musical loop.",
+    "category": "pixel-worlds",
+    "track": "pure-asm",
+    "tags": [
+      "chiptune",
+      "raindrop",
+      "loop",
+      "pixel"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 38624
   },
   {
     "dir": "6502",
@@ -194,10 +404,25 @@
     "hero": "die",
     "thumb": "registers",
     "seconds": 64,
-    "grid": [256, 240],
+    "grid": [
+      256,
+      240
+    ],
     "cover": 420,
     "genre": "NES 2C02 / 2A03",
-    "description": "Inside a 6502 cartridge and silicon die, copper traces unfold into a nocturnal circuit-city, register castles (A, X, Y, PC), and a multi-band raster-split horizon driven by a 2A03 chiptune fugue."
+    "description": "Inside a 6502 cartridge and silicon die, copper traces unfold into a nocturnal circuit-city, register castles (A, X, Y, PC), and a multi-band raster-split horizon driven by a 2A03 chiptune fugue.",
+    "category": "retro-hw",
+    "track": "pure-asm",
+    "tags": [
+      "nes",
+      "2c02",
+      "2a03",
+      "8-bit",
+      "chiptune"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 55000
   },
   {
     "dir": "Z80",
@@ -206,10 +431,24 @@
     "hero": "neon",
     "thumb": "factory",
     "seconds": 64,
-    "grid": [256, 192],
+    "grid": [
+      256,
+      192
+    ],
     "cover": 1440,
     "genre": "Master System",
-    "description": "A nocturnal clockwork factory driven by 3.58 MHz T-states. Palette-cycled 1986 Tokyo neon, interlocking tile gears, and a horizontal sync sweep revealing the Z80 register die."
+    "description": "A nocturnal clockwork factory driven by 3.58 MHz T-states. Palette-cycled 1986 Tokyo neon, interlocking tile gears, and a horizontal sync sweep revealing the Z80 register die.",
+    "category": "retro-hw",
+    "track": "pure-asm",
+    "tags": [
+      "master-system",
+      "sega",
+      "8-bit",
+      "neon"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 59120
   },
   {
     "dir": "68000",
@@ -218,10 +457,25 @@
     "hero": "corridor",
     "thumb": "finale",
     "seconds": 72,
-    "grid": [320, 224],
+    "grid": [
+      320,
+      224
+    ],
     "cover": 222,
     "genre": "16-bit Mega Drive",
-    "description": "A Sega Mega Drive tribute to the Motorola 68000, YM7101 VDP and YM2612 FM synth. Four acts drive line-scroll corridors, rippled neon waterlines, chrome spheres in Shadow/Highlight mode and a blazing 68000 silicon bus finale."
+    "description": "A Sega Mega Drive tribute to the Motorola 68000, YM7101 VDP and YM2612 FM synth. Four acts drive line-scroll corridors, rippled neon waterlines, chrome spheres in Shadow/Highlight mode and a blazing 68000 silicon bus finale.",
+    "category": "retro-hw",
+    "track": "pure-asm",
+    "tags": [
+      "mega-drive",
+      "genesis",
+      "ym2612",
+      "16-bit",
+      "fm"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 50904
   },
   {
     "dir": "65816",
@@ -230,10 +484,24 @@
     "hero": "astrolabe",
     "thumb": "observatory",
     "seconds": 72,
-    "grid": [256, 224],
+    "grid": [
+      256,
+      224
+    ],
     "cover": 1620,
     "genre": "SNES Mode 7",
-    "description": "A floating observatory drifts above a Mode 7 sunset cloud sea, opens its crystal dome with additive Color Math, and dives through a Mosaic dissolve into a caustic-lit sunken temple."
+    "description": "A floating observatory drifts above a Mode 7 sunset cloud sea, opens its crystal dome with additive Color Math, and dives through a Mosaic dissolve into a caustic-lit sunken temple.",
+    "category": "retro-hw",
+    "track": "pure-asm",
+    "tags": [
+      "snes",
+      "mode-7",
+      "16-bit",
+      "color-math"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 46824
   },
   {
     "dir": "Copperlist",
@@ -242,10 +510,25 @@
     "hero": "boing",
     "thumb": "bobs",
     "seconds": 72,
-    "grid": [320, 256],
+    "grid": [
+      320,
+      256
+    ],
     "cover": 310,
     "genre": "Amiga 500 OCS",
-    "description": "Per-scanline Copper bars, a spinning Boing sphere, Dual Playfield citadel parallax and 3D Blitter bobs in strict 12-bit RGB with Paula 4-channel ProTracker stereo."
+    "description": "Per-scanline Copper bars, a spinning Boing sphere, Dual Playfield citadel parallax and 3D Blitter bobs in strict 12-bit RGB with Paula 4-channel ProTracker stereo.",
+    "category": "retro-hw",
+    "track": "pure-asm",
+    "tags": [
+      "amiga",
+      "ocs",
+      "paula",
+      "protracker",
+      "boing"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 55008
   },
   {
     "dir": "DotMatrix",
@@ -254,11 +537,26 @@
     "hero": "viaduct",
     "thumb": "station",
     "seconds": 64,
-    "grid": [160, 144],
+    "grid": [
+      160,
+      144
+    ],
     "cover": 640,
     "genre": "DMG-01 · 4-shade LCD",
     "warning": "Lightning flashes",
-    "description": "A silent storm on a pocket night train in native 160×144 and strictly four olive DMG-01 LCD shades, scored on a 4-channel Game Boy APU. Contains lightning flashes."
+    "description": "A silent storm on a pocket night train in native 160×144 and strictly four olive DMG-01 LCD shades, scored on a 4-channel Game Boy APU. Contains lightning flashes.",
+    "category": "retro-hw",
+    "track": "pure-asm",
+    "tags": [
+      "game-boy",
+      "dmg",
+      "lcd",
+      "4-shade",
+      "apu"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 50912
   },
   {
     "dir": "Shibuya1994",
@@ -267,10 +565,25 @@
     "hero": "scramble",
     "thumb": "cafe",
     "seconds": 72,
-    "grid": [640, 400],
+    "grid": [
+      640,
+      400
+    ],
     "cover": 360,
     "genre": "PC-9801 city-pop",
-    "description": "Neon rain over Shibuya Crossing rises to a warm 5th-floor kissaten. Vinyl turns beside a steaming cup as the Yamanote Line glides past in 16 colors and OPNA FM."
+    "description": "Neon rain over Shibuya Crossing rises to a warm 5th-floor kissaten. Vinyl turns beside a steaming cup as the Yamanote Line glides past in 16 colors and OPNA FM.",
+    "category": "retro-hw",
+    "track": "pure-asm",
+    "tags": [
+      "pc-98",
+      "opna",
+      "city-pop",
+      "tokyo",
+      "16-color"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 55016
   },
   {
     "dir": "SIDRaster",
@@ -279,10 +592,25 @@
     "hero": "plasma",
     "thumb": "finale",
     "seconds": 64,
-    "grid": [320, 200],
+    "grid": [
+      320,
+      200
+    ],
     "cover": 480,
     "genre": "Commodore 64 · VIC-II + SID",
-    "description": "SYS 2064 slices the light-blue BASIC border wide open into parallax starfields, 3D woven rasterbars, bouncing DYCP scrolltext, 2×1 multicolor filter plasma and a 6581 PWM, arpeggio and ring-mod synth."
+    "description": "SYS 2064 slices the light-blue BASIC border wide open into parallax starfields, 3D woven rasterbars, bouncing DYCP scrolltext, 2×1 multicolor filter plasma and a 6581 PWM, arpeggio and ring-mod synth.",
+    "category": "retro-hw",
+    "track": "pure-asm",
+    "tags": [
+      "c64",
+      "commodore",
+      "sid",
+      "vic-ii",
+      "rasterbars"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 42720
   },
   {
     "dir": "Oscilloscope",
@@ -291,10 +619,25 @@
     "hero": "lissajous",
     "thumb": "symphony",
     "seconds": 64,
-    "grid": [320, 240],
+    "grid": [
+      320,
+      240
+    ],
     "cover": 660,
     "genre": "XY Vector CRT",
-    "description": "Pure XY electron-beam vector graphics on a P31 green and Tektronix P3 amber phosphor CRT: phase-locked Lissajous knots, a 3D wireframe starfighter trench, an amber harmonograph torus and a dual-trace geodesic symphony."
+    "description": "Pure XY electron-beam vector graphics on a P31 green and Tektronix P3 amber phosphor CRT: phase-locked Lissajous knots, a 3D wireframe starfighter trench, an amber harmonograph torus and a dual-trace geodesic symphony.",
+    "category": "graphic-art",
+    "track": "pure-asm",
+    "tags": [
+      "vector",
+      "crt",
+      "xy",
+      "lissajous",
+      "phosphor"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 42720
   },
   {
     "dir": "Glassworks",
@@ -303,11 +646,25 @@
     "hero": "caustics",
     "thumb": "still",
     "seconds": 72,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 2760,
     "genre": "Optical glass",
     "description": "A molten gather leaves the glory hole, spins into a fluted Venetian crystal vessel, and splits skylight across charred oak into real rainbow caustics.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "glass",
+      "caustics",
+      "dispersion",
+      "raymarching"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 38400
   },
   {
     "dir": "Mangue",
@@ -316,11 +673,26 @@
     "hero": "heron",
     "thumb": "roots",
     "seconds": 72,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 2760,
     "genre": "Coastal estuary",
     "description": "Low tide exposes fiddler crabs among barnacled mangrove roots before brackish water rises around a great egret at dusk, scored for bowed rabeca, violão and alfaia.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "brazil",
+      "mangrove",
+      "water",
+      "rabeca",
+      "3d"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 38376
   },
   {
     "dir": "Solaris",
@@ -329,11 +701,25 @@
     "hero": "sundial",
     "thumb": "oculus",
     "seconds": 72,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 1620,
     "genre": "Light architecture",
     "description": "Pre-dawn desert wind yields to a concrete solar observatory. Volumetric shafts sweep across board-formed panels and a water mirror before night opens the roof oculus to rotating stars.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "architecture",
+      "volumetric",
+      "light",
+      "stars"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 42464
   },
   {
     "dir": "Kintsugi",
@@ -342,11 +728,25 @@
     "hero": "gold",
     "thumb": "mended",
     "seconds": 72,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 3840,
     "genre": "Ceramic studio film",
     "description": "A black Raku tea bowl fractures in ultra-slow-motion into suspended stoneware shards, then weaves back together along molten 24-karat gold seams.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "ceramic",
+      "gold",
+      "fracture",
+      "studio"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 54760
   },
   {
     "dir": "Thermocline",
@@ -355,11 +755,26 @@
     "hero": "stratosphere",
     "thumb": "lightning",
     "seconds": 72,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 3840,
     "genre": "Atmospheric flight",
     "description": "Skim a storm-tossed sea toward a glowing supercell wall, spiral up through sunlit cumulus towers and electric anvil caverns, and break into the starlit stratosphere.",
-    "film": true
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "volumetric",
+      "clouds",
+      "lightning",
+      "ocean",
+      "4k"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 58832
   },
   {
     "dir": "InfinitePress",
@@ -368,10 +783,25 @@
     "hero": "poster",
     "thumb": "grid",
     "seconds": 64,
-    "grid": [1280, 720],
+    "grid": [
+      1280,
+      720
+    ],
     "cover": 3480,
     "genre": "Swiss typography",
     "description": "A 12-column Swiss grid snaps into spot-ink overprints, concentric Musica Viva arcs, Saul Bass cutouts, and a Zurich exhibition poster to a 120 BPM jazz trio.",
-    "film": true
+    "film": true,
+    "category": "graphic-art",
+    "track": "pure-asm",
+    "tags": [
+      "swiss",
+      "typography",
+      "print",
+      "jazz",
+      "grid"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 46520
   }
 ]
