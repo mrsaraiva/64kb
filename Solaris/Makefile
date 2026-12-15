@@ -1,8 +1,8 @@
-CC      := gcc
-CFLAGS  := -Os -std=c11 -Wall -Wextra -fno-asynchronous-unwind-tables -fno-ident \
-           -ffunction-sections -fdata-sections -Ibuild -Isrc
-LDFLAGS := -Wl,--gc-sections,-s,-z,noexecstack,--hash-style=gnu
-LIBS    := -l:libSDL2-2.0.so.0 -lEGL -lGL -lm
+ASM     := nasm
+ASMFLAGS:= -Isrc/ -felf64
+LD      := ld
+LDFLAGS := -s -z noexecstack --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2
+LIBS    := -l:libSDL2-2.0.so.0 -l:libEGL.so.1 -l:libGL.so.1 -lc
 
 SHADERS := shaders/quad.vert shaders/scene.frag shaders/resolve.frag shaders/bloom.frag shaders/post.frag
 TARGET  := build/solaris
@@ -11,13 +11,16 @@ TARGET  := build/solaris
 
 all: $(TARGET)
 
-build/shaders.h: $(SHADERS) tools/pack_shaders.py
+build/shaders.inc: $(SHADERS) tools/pack_shaders.py
 	@mkdir -p build
 	python3 tools/pack_shaders.py $@ $(SHADERS)
 
-$(TARGET): src/main.c src/audio.c src/audio.h src/sdl_min.h build/shaders.h
+$(TARGET).o: src/main.asm src/gpu.asm src/score.asm src/defs.inc build/shaders.inc
 	@mkdir -p build
-	$(CC) $(CFLAGS) src/main.c src/audio.c $(LDFLAGS) $(LIBS) -o $@
+	$(ASM) $(ASMFLAGS) src/main.asm -o $@
+
+$(TARGET): $(TARGET).o
+	$(LD) $(LDFLAGS) -o $@ $< $(LIBS)
 
 run: $(TARGET)
 	./$(TARGET)
@@ -26,7 +29,7 @@ check: $(TARGET)
 	@size=$$(stat -c%s $(TARGET)); \
 	echo "Binary size: $$size bytes (limit: 65536)"; \
 	test $$size -le 65536
-	@ldd $(TARGET)
+	@readelf -d $(TARGET)
 	@echo "Checking black boundary frames 0 and 4319..."
 	./$(TARGET) 0 | python3 -c "import sys; d=sys.stdin.buffer.read(); assert len(d)==1280*720*4; assert d == b'\x00\x00\x00\xff'*(1280*720), 'Frame 0 not pure black!'"
 	./$(TARGET) 4319 | python3 -c "import sys; d=sys.stdin.buffer.read(); assert len(d)==1280*720*4; assert d == b'\x00\x00\x00\xff'*(1280*720), 'Frame 4319 not pure black!'"
