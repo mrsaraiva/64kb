@@ -1,28 +1,29 @@
-CC := gcc
-CFLAGS := -Os -std=c11 -Wall -Wextra -Wno-unused-parameter -Ibuild \
-          -fno-asynchronous-unwind-tables -fno-ident \
-          -ffunction-sections -fdata-sections
-LDFLAGS := -Wl,--gc-sections,-s,-z,noexecstack,--hash-style=gnu,-z,noseparate-code,--build-id=none
-LIBS := -l:libSDL2-2.0.so.0 -lEGL -lGL -lm
+AS := nasm
+ASFLAGS := -Isrc/ -Ibuild/ -felf64
+LD := ld
+LDFLAGS := -s -z noexecstack --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2
+LIBS := -l:libSDL2-2.0.so.0 -l:libEGL.so.1 -l:libGL.so.1 -lc
 
 BIN := build/glassworks
 SHADERS := shaders/common.glsl shaders/quad.vert shaders/caustics.comp \
            shaders/caustics_splat.vert shaders/caustics_splat.frag \
            shaders/caustics_resolve.frag shaders/scene.frag shaders/bloom.frag shaders/post.frag
-SHADER_HDR := build/shaders.h
-SRCS := src/main.c src/audio.c
+SHADER_BIN := build/shaders.bin
+SHADER_INC := build/shaders.inc
+ASMS := src/main.asm src/gpu.asm src/score.asm
 
 .PHONY: all run check test movie uhd package stills clean
 
 all: $(BIN)
 
-$(SHADER_HDR): $(SHADERS) tools/pack_shaders.py
+$(SHADER_BIN) $(SHADER_INC): $(SHADERS) tools/pack_shaders.py
 	@mkdir -p build
-	python3 tools/pack_shaders.py $@ $(SHADERS)
+	python3 tools/pack_shaders.py $(SHADER_BIN) $(SHADER_INC) $(SHADERS)
 
-$(BIN): $(SRCS) src/audio.h $(SHADER_HDR)
+$(BIN): $(ASMS) $(SHADER_BIN) $(SHADER_INC)
 	@mkdir -p build
-	$(CC) $(CFLAGS) $(SRCS) -o $@ $(LDFLAGS) $(LIBS)
+	$(AS) $(ASFLAGS) src/main.asm -o $@.o
+	$(LD) $(LDFLAGS) -o $@ $@.o $(LIBS)
 	@wc -c $@
 
 run: $(BIN)
