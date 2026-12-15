@@ -635,6 +635,22 @@ button.chip:hover {
   border-color: #c0ff4938;
   background: #c0ff490f;
 }
+a.yt-chip {
+  width: auto;
+  height: auto;
+  color: #ffb4c2;
+  border-color: #ff326c55;
+  background: #ff326c16;
+  gap: 4px;
+}
+a.yt-chip:hover {
+  border-color: #ff326c;
+  background: #ff326c2e;
+  color: #ffffff;
+}
+#watch4k[hidden] {
+  display: none;
+}
 #empty {
   text-align: center;
   padding: 56px 16px;

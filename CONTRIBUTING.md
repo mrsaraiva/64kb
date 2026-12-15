@@ -88,9 +88,11 @@ Append a JSON object to `site/catalog.json`:
   "tags": ["raymarching", "synth", "3d"],
   "author": "Your Name",
   "year": 2026,
-  "nativeBytes": 54321
+  "nativeBytes": 54321,
+  "youtube": "https://youtu.be/YOUR_4K_VIDEO_ID"
 }
 ```
+*(The `"youtube"` field is optional — when set, the gallery automatically displays a **Watch in 4K** button on both the hero banner and the demo card.)*
 
 ---
 

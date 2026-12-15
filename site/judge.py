@@ -105,6 +105,15 @@ def validate_catalog(entries):
         if not isinstance(item.get("tags"), list) or not item["tags"]:
             errors.append(f"{d}: 'tags' must be a non-empty list")
 
+        if "youtube" in item:
+            yt = item["youtube"]
+            if not isinstance(yt, str) or not yt.startswith(
+                ("https://youtu.be/", "https://www.youtube.com/", "https://youtube.com/")
+            ):
+                errors.append(
+                    f"{d}: 'youtube' must be a valid https://youtube.com or https://youtu.be URL"
+                )
+
         ext = ".jpg" if item.get("film") else ".png"
         for key in ("hero", "thumb"):
             art = ROOT / d / "docs" / f"{item.get(key, '')}{ext}"

@@ -193,6 +193,16 @@ function feature(index) {
   $("details").innerHTML = parts.join("<em></em>");
   $("summary").textContent = d.description;
   $("save").href = d.dir + ".html";
+  const w4k = $("watch4k");
+  if (w4k) {
+    if (d.youtube) {
+      w4k.href = d.youtube;
+      w4k.hidden = false;
+    } else {
+      w4k.hidden = true;
+      w4k.removeAttribute("href");
+    }
+  }
   $("page").innerHTML =
     pad(active + 1) + " <span>/ " + pad(demos.length) + "</span>";
 }
@@ -373,6 +383,16 @@ function collection() {
             " bytes";
         }
         chips.append(trk);
+      }
+      if (d.youtube) {
+        const yt = document.createElement("a");
+        yt.className = "chip yt-chip";
+        yt.href = d.youtube;
+        yt.target = "_blank";
+        yt.rel = "noopener noreferrer";
+        yt.textContent = "▶ Watch in 4K";
+        yt.setAttribute("aria-label", "Watch " + d.title + " in 4K on YouTube");
+        chips.append(yt);
       }
 
       if (d.warning) {
