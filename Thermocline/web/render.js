@@ -24,17 +24,18 @@ async function prepare() {
   const raw = new Blob([bytes])
     .stream()
     .pipeThrough(new DecompressionStream("gzip"));
-  const [vSrc, noiseSrc, mainRaw, postSrc] = await new Response(raw).json();
+  const [vSrc, noiseSrc, cloudsRaw, mainSrc, postSrc] = await new Response(raw).json();
   const hdr =
     g.getExtension("EXT_color_buffer_float") ||
     g.getExtension("EXT_color_buffer_half_float");
   const format = hdr ? g.RGBA16F : g.RGBA8;
   const ldr = hdr ? 0 : 1;
-  const mainSrc = compact
-    ? mainRaw.replace("MAX_STEPS=180", "MAX_STEPS=96")
-    : mainRaw;
+  const cloudsSrc = compact
+    ? cloudsRaw.replace("MAX_STEPS=180", "MAX_STEPS=96")
+    : cloudsRaw;
 
   const noiseProg = prog(noiseSrc, vSrc),
+    cloudProg = prog(cloudsSrc, vSrc),
     mainProg = prog(mainSrc, vSrc),
     postProg = prog(postSrc, vSrc);
   const uniform = (shader, key) => g.getUniformLocation(shader, key);
@@ -80,31 +81,59 @@ async function prepare() {
   g.activeTexture(g.TEXTURE1);
   g.bindTexture(t3, texDetail);
 
-  function makeTarget() {
-    const target = g.createFramebuffer();
-    g.bindFramebuffer(fb, target);
+  function makeTex(tw, th, unit) {
     const tex = g.createTexture();
-    g.activeTexture(g.TEXTURE2);
+    g.activeTexture(unit);
     g.bindTexture(t2, tex);
-    g.texStorage2D(t2, 1, format, w, h);
+    g.texStorage2D(t2, 1, format, tw, th);
     g.texParameteri(t2, g.TEXTURE_MIN_FILTER, g.LINEAR);
     g.texParameteri(t2, g.TEXTURE_MAG_FILTER, g.LINEAR);
     g.texParameteri(t2, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
     g.texParameteri(t2, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
-    g.framebufferTexture2D(fb, g.COLOR_ATTACHMENT0, t2, tex, 0);
+    return tex;
+  }
+
+  let cw, ch, cloudTarget, sceneTarget, cloudTex, cloudDepthTex, sceneTex;
+  function makeTargets() {
+    cw = Math.max(w >> 1, 1);
+    ch = Math.max(h >> 1, 1);
+    cloudTarget = g.createFramebuffer();
+    g.bindFramebuffer(fb, cloudTarget);
+    cloudTex = makeTex(cw, ch, g.TEXTURE0);
+    cloudDepthTex = makeTex(cw, ch, g.TEXTURE1);
+    g.framebufferTexture2D(fb, g.COLOR_ATTACHMENT0, t2, cloudTex, 0);
+    g.framebufferTexture2D(fb, g.COLOR_ATTACHMENT1, t2, cloudDepthTex, 0);
+    g.drawBuffers([g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1]);
     if (g.checkFramebufferStatus(fb) !== g.FRAMEBUFFER_COMPLETE)
       throw Error("Framebuffer unavailable");
-    return target;
+
+    sceneTarget = g.createFramebuffer();
+    g.bindFramebuffer(fb, sceneTarget);
+    sceneTex = makeTex(w, h, g.TEXTURE2);
+    g.framebufferTexture2D(fb, g.COLOR_ATTACHMENT0, t2, sceneTex, 0);
+    if (g.checkFramebufferStatus(fb) !== g.FRAMEBUFFER_COMPLETE)
+      throw Error("Framebuffer unavailable");
   }
-  let sceneTarget = makeTarget();
+  makeTargets();
   resizeTargets = () => {
-    release(sceneTarget);
-    sceneTarget = makeTarget();
+    g.deleteFramebuffer(cloudTarget);
+    g.deleteTexture(cloudTex);
+    g.deleteTexture(cloudDepthTex);
+    g.deleteFramebuffer(sceneTarget);
+    g.deleteTexture(sceneTex);
+    makeTargets();
   };
 
+  g.useProgram(cloudProg);
+  g.uniform1i(uniform(cloudProg, "u_baseNoise"), 0);
+  g.uniform1i(uniform(cloudProg, "u_detailNoise"), 1);
+  const uResCloud = uniform(cloudProg, "u_res"),
+    uTimeCloud = uniform(cloudProg, "u_time"),
+    uLdrCloud = uniform(cloudProg, "u_ldr");
+
   g.useProgram(mainProg);
-  g.uniform1i(uniform(mainProg, "u_baseNoise"), 0);
-  g.uniform1i(uniform(mainProg, "u_detailNoise"), 1);
+  g.uniform1i(uniform(mainProg, "u_cloud"), 0);
+  g.uniform1i(uniform(mainProg, "u_cloudDepth"), 1);
   const uResMain = uniform(mainProg, "u_res"),
     uTimeMain = uniform(mainProg, "u_time"),
     uLdrMain = uniform(mainProg, "u_ldr");
@@ -118,6 +147,14 @@ async function prepare() {
 
   renderFrame = (n) => {
     const t = n / 60;
+    g.bindFramebuffer(fb, cloudTarget);
+    g.viewport(0, 0, cw, ch);
+    g.useProgram(cloudProg);
+    g.uniform2f(uResCloud, w, h);
+    g.uniform1f(uTimeCloud, t);
+    g.uniform1i(uLdrCloud, ldr);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+
     g.bindFramebuffer(fb, sceneTarget);
     g.viewport(0, 0, w, h);
     g.useProgram(mainProg);

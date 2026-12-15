@@ -34,6 +34,7 @@ extern write
 %define GL_LINK_STATUS                      0x8B82
 %define GL_RGBA16F                          0x881A
 %define GL_COLOR_ATTACHMENT0                0x8CE0
+%define GL_COLOR_ATTACHMENT1                0x8CE1
 %define GL_FRAMEBUFFER                      0x8D40
 %define GL_TEXTURE_FETCH_BARRIER_BIT        0x00000008
 %define GL_SHADER_IMAGE_ACCESS_BARRIER_BIT  0x00000020
@@ -66,29 +67,40 @@ extern write
 %define GL_glFramebufferTexture2D   24*8
 %define GL_glGenVertexArrays        25*8
 %define GL_glBindVertexArray        26*8
-%define GL_PROC_COUNT               27
+%define GL_glDrawBuffers            27*8
+%define GL_PROC_COUNT               28
 
 section .bss
     g_gl:           resq GL_PROC_COUNT
     r_vao:          resd 1
+    r_prog_cloud:   resd 1
     r_prog_main:    resd 1
     r_prog_post:    resd 1
     r_tex_base3d:   resd 1
     r_tex_detail3d: resd 1
+    r_fbo_cloud:    resd 1
+    r_tex_cloud:    resd 1
+    r_tex_cdepth:   resd 1
     r_fbo_scene:    resd 1
     r_tex_scene:    resd 1
     r_fbo_out:      resd 1
     r_tex_out:      resd 1
+    r_u_res_cloud:  resd 1
+    r_u_time_cloud: resd 1
+    r_u_base_cloud: resd 1
+    r_u_det_cloud:  resd 1
     r_u_res_main:   resd 1
     r_u_time_main:  resd 1
-    r_u_base_main:  resd 1
-    r_u_det_main:   resd 1
+    r_u_cld_main:   resd 1
+    r_u_cdp_main:   resd 1
     r_u_scn_post:   resd 1
     r_u_res_post:   resd 1
     r_u_time_post:  resd 1
     r_u_flip_post:  resd 1
     r_w:            resd 1
     r_h:            resd 1
+    r_cw:           resd 1
+    r_ch:           resd 1
 
 section .rodata
     gl_proc_names:
@@ -119,12 +131,17 @@ section .rodata
         db "glFramebufferTexture2D", 0
         db "glGenVertexArrays", 0
         db "glBindVertexArray", 0
+        db "glDrawBuffers", 0
 
+    align 4
+    draw_bufs_2:      dd GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1
     str_u_mode:       db "u_mode", 0
     str_u_res:        db "u_res", 0
     str_u_time:       db "u_time", 0
     str_u_baseNoise:  db "u_baseNoise", 0
     str_u_detailNoise:db "u_detailNoise", 0
+    str_u_cloud:      db "u_cloud", 0
+    str_u_cloudDepth: db "u_cloudDepth", 0
     str_u_scene:      db "u_scene", 0
     str_u_flip:       db "u_flip", 0
 
@@ -299,6 +316,56 @@ setup_tex3d_params:
     pop     rbx
     ret
 
+; Helper: create 2D texture (w=edi, h=esi, fmt=edx, filter=ecx) -> eax
+create_tex2d:
+    push    rbx
+    push    r12
+    push    r13
+    push    r14
+    push    r15
+    sub     rsp, 16
+    mov     r12d, edi
+    mov     r13d, esi
+    mov     r14d, edx
+    mov     r15d, ecx
+    mov     edi, 1
+    mov     rsi, rsp
+    call    glGenTextures
+    mov     ebx, [rsp]
+    mov     edi, GL_TEXTURE_2D
+    mov     esi, ebx
+    call    glBindTexture
+    mov     edi, GL_TEXTURE_2D
+    mov     esi, 1
+    mov     edx, r14d
+    mov     ecx, r12d
+    mov     r8d, r13d
+    call    [rel g_gl + GL_glTexStorage2D]
+    mov     edi, GL_TEXTURE_2D
+    mov     esi, GL_TEXTURE_MIN_FILTER
+    mov     edx, r15d
+    call    glTexParameteri
+    mov     edi, GL_TEXTURE_2D
+    mov     esi, GL_TEXTURE_MAG_FILTER
+    mov     edx, r15d
+    call    glTexParameteri
+    mov     edi, GL_TEXTURE_2D
+    mov     esi, GL_TEXTURE_WRAP_S
+    mov     edx, GL_CLAMP_TO_EDGE
+    call    glTexParameteri
+    mov     edi, GL_TEXTURE_2D
+    mov     esi, GL_TEXTURE_WRAP_T
+    mov     edx, GL_CLAMP_TO_EDGE
+    call    glTexParameteri
+    mov     eax, ebx
+    add     rsp, 16
+    pop     r15
+    pop     r14
+    pop     r13
+    pop     r12
+    pop     rbx
+    ret
+
 ; void init_renderer(int w = edi, int h = esi, int create_out_fbo = edx)
 init_renderer:
     push    rbx
@@ -310,6 +377,16 @@ init_renderer:
 
     mov     [rel r_w], edi
     mov     [rel r_h], esi
+    mov     eax, edi
+    shr     eax, 1
+    cmp     eax, 1
+    adc     eax, 0
+    mov     [rel r_cw], eax
+    mov     eax, esi
+    shr     eax, 1
+    cmp     eax, 1
+    adc     eax, 0
+    mov     [rel r_ch], eax
     mov     r12d, edx               ; create_out_fbo
     mov     dword [rel r_fbo_out], 0
 
@@ -410,7 +487,21 @@ init_renderer:
     mov     edi, GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT
     call    [rel g_gl + GL_glMemoryBarrier]
 
-    ; prog_main
+    ; prog_cloud (half-res volumetric cloud pass)
+    mov     edi, GL_VERTEX_SHADER
+    lea     rsi, [rel SHADER_QUAD_VERT]
+    call    compile_shader
+    mov     ebx, eax
+    mov     edi, GL_FRAGMENT_SHADER
+    lea     rsi, [rel SHADER_CLOUDS_FRAG]
+    call    compile_shader
+    mov     edi, ebx
+    mov     esi, eax
+    call    link_program2
+    mov     [rel r_prog_cloud], eax
+    mov     r15d, eax
+
+    ; prog_main (full-res ocean/sky/stars/lightning/composite)
     mov     edi, GL_VERTEX_SHADER
     lea     rsi, [rel SHADER_QUAD_VERT]
     call    compile_shader
@@ -438,6 +529,24 @@ init_renderer:
     mov     [rel r_prog_post], eax
     mov     r14d, eax
 
+    ; Uniform locations for prog_cloud
+    mov     edi, r15d
+    lea     rsi, [rel str_u_res]
+    call    [rel g_gl + GL_glGetUniformLocation]
+    mov     [rel r_u_res_cloud], eax
+    mov     edi, r15d
+    lea     rsi, [rel str_u_time]
+    call    [rel g_gl + GL_glGetUniformLocation]
+    mov     [rel r_u_time_cloud], eax
+    mov     edi, r15d
+    lea     rsi, [rel str_u_baseNoise]
+    call    [rel g_gl + GL_glGetUniformLocation]
+    mov     [rel r_u_base_cloud], eax
+    mov     edi, r15d
+    lea     rsi, [rel str_u_detailNoise]
+    call    [rel g_gl + GL_glGetUniformLocation]
+    mov     [rel r_u_det_cloud], eax
+
     ; Uniform locations for prog_main
     mov     edi, r13d
     lea     rsi, [rel str_u_res]
@@ -448,13 +557,13 @@ init_renderer:
     call    [rel g_gl + GL_glGetUniformLocation]
     mov     [rel r_u_time_main], eax
     mov     edi, r13d
-    lea     rsi, [rel str_u_baseNoise]
+    lea     rsi, [rel str_u_cloud]
     call    [rel g_gl + GL_glGetUniformLocation]
-    mov     [rel r_u_base_main], eax
+    mov     [rel r_u_cld_main], eax
     mov     edi, r13d
-    lea     rsi, [rel str_u_detailNoise]
+    lea     rsi, [rel str_u_cloudDepth]
     call    [rel g_gl + GL_glGetUniformLocation]
-    mov     [rel r_u_det_main], eax
+    mov     [rel r_u_cdp_main], eax
 
     ; Uniform locations for prog_post
     mov     edi, r14d
@@ -474,35 +583,50 @@ init_renderer:
     call    [rel g_gl + GL_glGetUniformLocation]
     mov     [rel r_u_flip_post], eax
 
-    ; HDR scene FBO (RGBA16F)
-    mov     edi, 1
-    lea     rsi, [rel r_tex_scene]
-    call    glGenTextures
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, [rel r_tex_scene]
-    call    glBindTexture
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, 1
+    ; Half-res volumetric cloud MRT FBO (RGBA16F color + premultiplied depth)
+    mov     edi, [rel r_cw]
+    mov     esi, [rel r_ch]
     mov     edx, GL_RGBA16F
-    mov     ecx, [rel r_w]
-    mov     r8d, [rel r_h]
-    call    [rel g_gl + GL_glTexStorage2D]
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, GL_TEXTURE_MIN_FILTER
-    mov     edx, GL_LINEAR
-    call    glTexParameteri
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, GL_TEXTURE_MAG_FILTER
-    mov     edx, GL_LINEAR
-    call    glTexParameteri
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, GL_TEXTURE_WRAP_S
-    mov     edx, GL_CLAMP_TO_EDGE
-    call    glTexParameteri
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, GL_TEXTURE_WRAP_T
-    mov     edx, GL_CLAMP_TO_EDGE
-    call    glTexParameteri
+    mov     ecx, GL_LINEAR
+    call    create_tex2d
+    mov     [rel r_tex_cloud], eax
+
+    mov     edi, [rel r_cw]
+    mov     esi, [rel r_ch]
+    mov     edx, GL_RGBA16F
+    mov     ecx, GL_LINEAR
+    call    create_tex2d
+    mov     [rel r_tex_cdepth], eax
+
+    mov     edi, 1
+    lea     rsi, [rel r_fbo_cloud]
+    call    [rel g_gl + GL_glGenFramebuffers]
+    mov     edi, GL_FRAMEBUFFER
+    mov     esi, [rel r_fbo_cloud]
+    call    [rel g_gl + GL_glBindFramebuffer]
+    mov     edi, GL_FRAMEBUFFER
+    mov     esi, GL_COLOR_ATTACHMENT0
+    mov     edx, GL_TEXTURE_2D
+    mov     ecx, [rel r_tex_cloud]
+    xor     r8d, r8d
+    call    [rel g_gl + GL_glFramebufferTexture2D]
+    mov     edi, GL_FRAMEBUFFER
+    mov     esi, GL_COLOR_ATTACHMENT1
+    mov     edx, GL_TEXTURE_2D
+    mov     ecx, [rel r_tex_cdepth]
+    xor     r8d, r8d
+    call    [rel g_gl + GL_glFramebufferTexture2D]
+    mov     edi, 2
+    lea     rsi, [rel draw_bufs_2]
+    call    [rel g_gl + GL_glDrawBuffers]
+
+    ; HDR scene FBO (RGBA16F full-res)
+    mov     edi, [rel r_w]
+    mov     esi, [rel r_h]
+    mov     edx, GL_RGBA16F
+    mov     ecx, GL_LINEAR
+    call    create_tex2d
+    mov     [rel r_tex_scene], eax
 
     mov     edi, 1
     lea     rsi, [rel r_fbo_scene]
@@ -521,26 +645,12 @@ init_renderer:
     jz      .no_out_fbo
 
     ; RGBA8 output FBO for headless glReadPixels
-    mov     edi, 1
-    lea     rsi, [rel r_tex_out]
-    call    glGenTextures
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, [rel r_tex_out]
-    call    glBindTexture
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, 1
+    mov     edi, [rel r_w]
+    mov     esi, [rel r_h]
     mov     edx, GL_RGBA8
-    mov     ecx, [rel r_w]
-    mov     r8d, [rel r_h]
-    call    [rel g_gl + GL_glTexStorage2D]
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, GL_TEXTURE_MIN_FILTER
-    mov     edx, GL_NEAREST
-    call    glTexParameteri
-    mov     edi, GL_TEXTURE_2D
-    mov     esi, GL_TEXTURE_MAG_FILTER
-    mov     edx, GL_NEAREST
-    call    glTexParameteri
+    mov     ecx, GL_NEAREST
+    call    create_tex2d
+    mov     [rel r_tex_out], eax
 
     mov     edi, 1
     lea     rsi, [rel r_fbo_out]
@@ -576,13 +686,58 @@ render_frame:
     movss   [rsp], xmm0             ; save t
     mov     r12d, edi               ; save flip
 
+    ; Pass 1: Half-res volumetric clouds & rain
+    xor     edi, edi
+    xor     esi, esi
+    mov     edx, [rel r_cw]
+    mov     ecx, [rel r_ch]
+    call    glViewport
+
+    mov     edi, GL_FRAMEBUFFER
+    mov     esi, [rel r_fbo_cloud]
+    call    [rel g_gl + GL_glBindFramebuffer]
+    mov     edi, [rel r_prog_cloud]
+    call    [rel g_gl + GL_glUseProgram]
+
+    mov     edi, [rel r_u_res_cloud]
+    cvtsi2ss xmm0, dword [rel r_w]
+    cvtsi2ss xmm1, dword [rel r_h]
+    call    [rel g_gl + GL_glUniform2f]
+
+    mov     edi, [rel r_u_time_cloud]
+    movss   xmm0, [rsp]
+    call    [rel g_gl + GL_glUniform1f]
+
+    mov     edi, GL_TEXTURE0
+    call    [rel g_gl + GL_glActiveTexture]
+    mov     edi, GL_TEXTURE_3D
+    mov     esi, [rel r_tex_base3d]
+    call    glBindTexture
+    mov     edi, [rel r_u_base_cloud]
+    xor     esi, esi
+    call    [rel g_gl + GL_glUniform1i]
+
+    mov     edi, GL_TEXTURE1
+    call    [rel g_gl + GL_glActiveTexture]
+    mov     edi, GL_TEXTURE_3D
+    mov     esi, [rel r_tex_detail3d]
+    call    glBindTexture
+    mov     edi, [rel r_u_det_cloud]
+    mov     esi, 1
+    call    [rel g_gl + GL_glUniform1i]
+
+    mov     edi, GL_TRIANGLES
+    xor     esi, esi
+    mov     edx, 3
+    call    glDrawArrays
+
+    ; Pass 2: Full-res sky, stars, ocean, lightning & cloud composite
     xor     edi, edi
     xor     esi, esi
     mov     edx, [rel r_w]
     mov     ecx, [rel r_h]
     call    glViewport
 
-    ; Pass 1: HDR raymarch
     mov     edi, GL_FRAMEBUFFER
     mov     esi, [rel r_fbo_scene]
     call    [rel g_gl + GL_glBindFramebuffer]
@@ -600,19 +755,19 @@ render_frame:
 
     mov     edi, GL_TEXTURE0
     call    [rel g_gl + GL_glActiveTexture]
-    mov     edi, GL_TEXTURE_3D
-    mov     esi, [rel r_tex_base3d]
+    mov     edi, GL_TEXTURE_2D
+    mov     esi, [rel r_tex_cloud]
     call    glBindTexture
-    mov     edi, [rel r_u_base_main]
+    mov     edi, [rel r_u_cld_main]
     xor     esi, esi
     call    [rel g_gl + GL_glUniform1i]
 
     mov     edi, GL_TEXTURE1
     call    [rel g_gl + GL_glActiveTexture]
-    mov     edi, GL_TEXTURE_3D
-    mov     esi, [rel r_tex_detail3d]
+    mov     edi, GL_TEXTURE_2D
+    mov     esi, [rel r_tex_cdepth]
     call    glBindTexture
-    mov     edi, [rel r_u_det_main]
+    mov     edi, [rel r_u_cdp_main]
     mov     esi, 1
     call    [rel g_gl + GL_glUniform1i]
 
@@ -621,7 +776,7 @@ render_frame:
     mov     edx, 3
     call    glDrawArrays
 
-    ; Pass 2: Bloom + ACES + SDF title + fade
+    ; Pass 3: Bloom + ACES + SDF title + fade
     mov     edi, GL_FRAMEBUFFER
     mov     esi, [rel r_fbo_out]
     call    [rel g_gl + GL_glBindFramebuffer]

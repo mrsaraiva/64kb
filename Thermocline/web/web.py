@@ -69,13 +69,34 @@ def _adapt_noise_frag(raw: str) -> str:
     return _minify_glsl(s)
 
 
-def _adapt_main_frag(raw: str) -> str:
+def _adapt_cloud_frag(raw: str) -> str:
     s = raw.replace(
         "#version 450 core",
         "#version 300 es\nprecision highp float;\nprecision highp int;\n"
         "precision highp sampler3D;\nuniform int u_ldr;",
     )
     s = _fix_es300_arrays(s)
+    s = s.replace(
+        "fragCloud = vec4(max(cloudLight, vec3(0.0)), clamp(transOut, 0.0, 1.0));",
+        "vec3 outC = max(cloudLight, vec3(0.0));\n"
+        "if (u_ldr != 0) outC = outC / (1.0 + outC);\n"
+        "fragCloud = vec4(outC, clamp(transOut, 0.0, 1.0));",
+    )
+    return _minify_glsl(s)
+
+
+def _adapt_main_frag(raw: str) -> str:
+    s = raw.replace(
+        "#version 450 core",
+        "#version 300 es\nprecision highp float;\nprecision highp int;\n"
+        "uniform int u_ldr;\n"
+        "vec3 unpackHDR(vec3 c) { return (u_ldr != 0) ? c / max(1.0 - c, vec3(0.015)) : c; }",
+    )
+    s = _fix_es300_arrays(s)
+    s = s.replace(
+        "vec3 cloudLight = cSamp.rgb;",
+        "vec3 cloudLight = unpackHDR(cSamp.rgb);",
+    )
     s = s.replace(
         "fragColor = vec4(max(finalCol, vec3(0.0)), 1.0);",
         "vec3 outC = max(finalCol, vec3(0.0));\n"
@@ -124,6 +145,7 @@ def build_renderer(root: Path, work: Path) -> tuple[str, str]:
     shaders = [
         _adapt_vert((sh / "quad.vert").read_text(encoding="utf-8")),
         _adapt_noise_frag((sh / "noise3d.comp").read_text(encoding="utf-8")),
+        _adapt_cloud_frag((sh / "clouds.frag").read_text(encoding="utf-8")),
         _adapt_main_frag((sh / "thermocline.frag").read_text(encoding="utf-8")),
         _adapt_post_frag((sh / "post.frag").read_text(encoding="utf-8")),
     ]
