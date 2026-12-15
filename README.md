@@ -177,42 +177,42 @@ Click any thumbnail to launch its standalone ≤ 64 KiB WebGL 2 + WASM player in
   </tr>
   <tr>
     <td align="center">
-      <a href="Glassworks/"><img src="Glassworks/docs/caustics.jpg" alt="Glassworks" width="280"/></a><br/>
-      <strong>25 · <a href="Glassworks/">Glassworks</a></strong><br/>
-      <sub>40,152 B native · 72s · Spectral Caustics</sub><br/>
-      <a href="Glassworks/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/Glassworks.html"><img src="Glassworks/docs/caustics.jpg" alt="Glassworks" width="280"/></a><br/>
+      <strong>25 · <a href="https://64kb.msaraiva.org/Glassworks.html">Glassworks</a></strong><br/>
+      <sub>40,152 B native · 48,768 B web · 72s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Glassworks.html">▶ Play</a> · <a href="Glassworks/">Source</a>
     </td>
     <td align="center">
-      <a href="Mangue/"><img src="Mangue/docs/heron.jpg" alt="Mangue" width="280"/></a><br/>
-      <strong>26 · <a href="Mangue/">Mangue</a></strong><br/>
-      <sub>43,776 B native · 72s · Brazilian Mangrove</sub><br/>
-      <a href="Mangue/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/Mangue.html"><img src="Mangue/docs/heron.jpg" alt="Mangue" width="280"/></a><br/>
+      <strong>26 · <a href="https://64kb.msaraiva.org/Mangue.html">Mangue</a></strong><br/>
+      <sub>43,776 B native · 45,595 B web · 72s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Mangue.html">▶ Play</a> · <a href="Mangue/">Source</a>
     </td>
     <td align="center">
-      <a href="Solaris/"><img src="Solaris/docs/sundial.jpg" alt="Solaris" width="280"/></a><br/>
-      <strong>27 · <a href="Solaris/">Solaris</a></strong><br/>
-      <sub>48,568 B native · 72s · Brutalist Light</sub><br/>
-      <a href="Solaris/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/Solaris.html"><img src="Solaris/docs/sundial.jpg" alt="Solaris" width="280"/></a><br/>
+      <strong>27 · <a href="https://64kb.msaraiva.org/Solaris.html">Solaris</a></strong><br/>
+      <sub>48,568 B native · 35,136 B web · 72s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Solaris.html">▶ Play</a> · <a href="Solaris/">Source</a>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <a href="Kintsugi/"><img src="Kintsugi/docs/mended.jpg" alt="Kintsugi" width="280"/></a><br/>
-      <strong>28 · <a href="Kintsugi/">Kintsugi</a></strong><br/>
-      <sub>59,400 B native · 72s · Raku &amp; 24k Gold</sub><br/>
-      <a href="Kintsugi/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/Kintsugi.html"><img src="Kintsugi/docs/mended.jpg" alt="Kintsugi" width="280"/></a><br/>
+      <strong>28 · <a href="https://64kb.msaraiva.org/Kintsugi.html">Kintsugi</a></strong><br/>
+      <sub>59,400 B native · 54,898 B web · 72s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Kintsugi.html">▶ Play</a> · <a href="Kintsugi/">Source</a>
     </td>
     <td align="center">
-      <a href="Thermocline/"><img src="Thermocline/docs/lightning.jpg" alt="Thermocline" width="280"/></a><br/>
-      <strong>29 · <a href="Thermocline/">Thermocline</a></strong><br/>
-      <sub>52,536 B native · 72s · Supercell Clouds</sub><br/>
-      <a href="Thermocline/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/Thermocline.html"><img src="Thermocline/docs/lightning.jpg" alt="Thermocline" width="280"/></a><br/>
+      <strong>29 · <a href="https://64kb.msaraiva.org/Thermocline.html">Thermocline</a></strong><br/>
+      <sub>52,536 B native · 38,962 B web · 72s</sub><br/>
+      <a href="https://64kb.msaraiva.org/Thermocline.html">▶ Play</a> · <a href="Thermocline/">Source</a>
     </td>
     <td align="center">
-      <a href="InfinitePress/"><img src="InfinitePress/docs/poster.jpg" alt="Infinite Press" width="280"/></a><br/>
-      <strong>30 · <a href="InfinitePress/">Infinite Press</a></strong><br/>
-      <sub>52,416 B native · 64s · Swiss Design</sub><br/>
-      <a href="InfinitePress/">Build &amp; Source</a>
+      <a href="https://64kb.msaraiva.org/InfinitePress.html"><img src="InfinitePress/docs/poster.jpg" alt="Infinite Press" width="280"/></a><br/>
+      <strong>30 · <a href="https://64kb.msaraiva.org/InfinitePress.html">Infinite Press</a></strong><br/>
+      <sub>52,416 B native · 41,783 B web · 64s</sub><br/>
+      <a href="https://64kb.msaraiva.org/InfinitePress.html">▶ Play</a> · <a href="InfinitePress/">Source</a>
     </td>
   </tr>
 </table>
@@ -531,67 +531,73 @@ Zero filled polygons or bitmap sprites: morphing phase-locked Lissajous figures,
 
 ## 25 · [GLASSWORKS](Glassworks/)
 
-[![Glassworks — Spectral caustics refracted through fluted crystal onto charred oak](Glassworks/docs/caustics.jpg)](Glassworks/)
+[![Glassworks — Spectral caustics refracted through fluted crystal onto charred oak](Glassworks/docs/caustics.jpg)](https://64kb.msaraiva.org/Glassworks.html)
 
-**40,152 bytes native** · 72 seconds · C & GLSL 450 (Compute Photon Grid + 4× RGSS 12-band Spectral Refraction) · Linux
+**40,152 bytes native** · **48,768 bytes web** · 72 seconds · C & GLSL 450 (Compute Photon Grid + 4× RGSS 12-band Spectral Refraction) · Linux
 
 A Venetian glassblowing gather emerges glowing at 1100 °C from a brick glory hole, cools into fluted optical crystal, and casts real rainbow-edged spectral caustics across charred oak to a synthesized glass harmonica score.
 
+[▶ Play in browser](https://64kb.msaraiva.org/Glassworks.html) ·
 [Build and run](Glassworks/) ·
 [Explore the source](Glassworks/src/)
 
 ## 26 · [MANGUE](Mangue/)
 
-[![Mangue — Great egret in a Brazilian mangrove estuary at twilight](Mangue/docs/heron.jpg)](Mangue/)
+[![Mangue — Great egret in a Brazilian mangrove estuary at twilight](Mangue/docs/heron.jpg)](https://64kb.msaraiva.org/Mangue.html)
 
-**43,776 bytes native** · 72 seconds · C & GLSL 450 (Volumetric Dusk Haze + Brackish Reflections + 16-tap Bokeh DoF) · Linux
+**43,776 bytes native** · **45,595 bytes web** · 72 seconds · C & GLSL 450 (Volumetric Dusk Haze + Brackish Reflections + 16-tap Bokeh DoF) · Linux
 
 Low tide exposes twisted *Rhizophora* prop roots and fiddler crabs before warm brackish water rises around a still white heron at blue hour, scored for bowed *rabeca*, *violão*, and *alfaia*.
 
+[▶ Play in browser](https://64kb.msaraiva.org/Mangue.html) ·
 [Build and run](Mangue/) ·
 [Explore the source](Mangue/src/)
 
 ## 27 · [SOLARIS](Solaris/)
 
-[![Solaris — Brutalist concrete monolith pierced by volumetric sunlight](Solaris/docs/sundial.jpg)](Solaris/)
+[![Solaris — Brutalist concrete monolith pierced by volumetric sunlight](Solaris/docs/sundial.jpg)](https://64kb.msaraiva.org/Solaris.html)
 
-**48,568 bytes native** · 72 seconds · C & GLSL 450 (Board-Formed Concrete + Volumetric Sundial Shafts) · Linux
+**48,568 bytes native** · **35,136 bytes web** · 72 seconds · C & GLSL 450 (Board-Formed Concrete + Volumetric Sundial Shafts) · Linux
 
 A continuous dawn-to-night timelapse inside a desert brutalist monolith as volumetric shafts sweep across board-formed concrete and an indoor water trough, ending beneath a starry oculus and cathedral FDN drone.
 
+[▶ Play in browser](https://64kb.msaraiva.org/Solaris.html) ·
 [Build and run](Solaris/) ·
 [Explore the source](Solaris/src/)
 
 ## 28 · [KINTSUGI](Kintsugi/)
 
-[![Kintsugi — Black Raku tea bowl mended with 24k metallic gold veins](Kintsugi/docs/mended.jpg)](Kintsugi/)
+[![Kintsugi — Black Raku tea bowl mended with 24k metallic gold veins](Kintsugi/docs/mended.jpg)](https://64kb.msaraiva.org/Kintsugi.html)
 
-**59,400 bytes native** · 72 seconds · C & GLSL 450 (28 3D Voronoi Shards + Liquid 24k PBR Gold) · Linux
+**59,400 bytes native** · **54,898 bytes web** · 72 seconds · C & GLSL 450 (28 3D Voronoi Shards + Liquid 24k PBR Gold) · Linux
 
 A hand-thrown black Raku *chawan* shatters in ultra-slow-motion into 28 ceramic shards with raw stoneware cross-sections, then reassembles midair along glowing molten 24k gold filaments to a Karplus-Strong *koto* and bronze *orin* score.
 
+[▶ Play in browser](https://64kb.msaraiva.org/Kintsugi.html) ·
 [Build and run](Kintsugi/) ·
 [Explore the source](Kintsugi/src/)
 
 ## 29 · [THERMOCLINE](Thermocline/)
 
-[![Thermocline — Volumetric supercell storm cathedral illuminated by internal lightning](Thermocline/docs/lightning.jpg)](Thermocline/)
+[![Thermocline — Volumetric supercell storm cathedral illuminated by internal lightning](Thermocline/docs/lightning.jpg)](https://64kb.msaraiva.org/Thermocline.html)
 
-**52,536 bytes native** · 72 seconds · C & GLSL 450 (128³ Perlin-Worley Compute Clouds + Analytical Lightning) · Linux
+**52,536 bytes native** · **38,962 bytes web** · 72 seconds · C & GLSL 450 (128³ Perlin-Worley Compute Clouds + Analytical Lightning) · Linux
 
 Skim a dark storm-tossed ocean, climb into towering cumulus updrafts and an electric supercell anvil, and break through into the quiet starry stratosphere above Earth's curved Rayleigh limb.
 
+[▶ Play in browser](https://64kb.msaraiva.org/Thermocline.html) ·
 [Build and run](Thermocline/) ·
 [Explore the source](Thermocline/src/)
 
 ## 30 · [INFINITE PRESS](InfinitePress/)
 
-[![Infinite Press — Swiss exhibition poster with subtractive spot-ink overprinting](InfinitePress/docs/poster.jpg)](InfinitePress/)
+[![Infinite Press — Swiss exhibition poster with subtractive spot-ink overprinting](InfinitePress/docs/poster.jpg)](https://64kb.msaraiva.org/InfinitePress.html)
 
-**52,416 bytes native** · 64 seconds · C, x86-64 SSE2 & GLSL 450 (Analytic SDF Typography + Spot-Ink Overprint) · Linux
+**52,416 bytes native** · **41,783 bytes web** · 64 seconds · C, x86-64 SSE2 & GLSL 450 (Analytic SDF Typography + Spot-Ink Overprint) · Linux
 
 Swiss modular grids, *Musica Viva* concentric arcs, and Saul Bass kinetic paper cutouts dance in sample-accurate sync with a synthesized 120 BPM acoustic jazz trio on archival cotton paper.
 
+[▶ Play in browser](https://64kb.msaraiva.org/InfinitePress.html) ·
 [Build and run](InfinitePress/) ·
 [Explore the source](InfinitePress/src/)
 

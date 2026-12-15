@@ -295,5 +295,83 @@
     "cover": 660,
     "genre": "XY Vector CRT",
     "description": "Pure XY electron-beam vector graphics on a P31 green and Tektronix P3 amber phosphor CRT: phase-locked Lissajous knots, a 3D wireframe starfighter trench, an amber harmonograph torus and a dual-trace geodesic symphony."
+  },
+  {
+    "dir": "Glassworks",
+    "title": "Glassworks",
+    "id": "25",
+    "hero": "caustics",
+    "thumb": "still",
+    "seconds": 72,
+    "grid": [1280, 720],
+    "cover": 2760,
+    "genre": "Optical glass",
+    "description": "A molten gather leaves the glory hole, spins into a fluted Venetian crystal vessel, and splits skylight across charred oak into real rainbow caustics.",
+    "film": true
+  },
+  {
+    "dir": "Mangue",
+    "title": "Mangue",
+    "id": "26",
+    "hero": "heron",
+    "thumb": "roots",
+    "seconds": 72,
+    "grid": [1280, 720],
+    "cover": 2760,
+    "genre": "Coastal estuary",
+    "description": "Low tide exposes fiddler crabs among barnacled mangrove roots before brackish water rises around a great egret at dusk, scored for bowed rabeca, violão and alfaia.",
+    "film": true
+  },
+  {
+    "dir": "Solaris",
+    "title": "Solaris",
+    "id": "27",
+    "hero": "sundial",
+    "thumb": "oculus",
+    "seconds": 72,
+    "grid": [1280, 720],
+    "cover": 1620,
+    "genre": "Light architecture",
+    "description": "Pre-dawn desert wind yields to a concrete solar observatory. Volumetric shafts sweep across board-formed panels and a water mirror before night opens the roof oculus to rotating stars.",
+    "film": true
+  },
+  {
+    "dir": "Kintsugi",
+    "title": "Kintsugi",
+    "id": "28",
+    "hero": "gold",
+    "thumb": "mended",
+    "seconds": 72,
+    "grid": [1280, 720],
+    "cover": 3840,
+    "genre": "Ceramic studio film",
+    "description": "A black Raku tea bowl fractures in ultra-slow-motion into suspended stoneware shards, then weaves back together along molten 24-karat gold seams.",
+    "film": true
+  },
+  {
+    "dir": "Thermocline",
+    "title": "Thermocline",
+    "id": "29",
+    "hero": "stratosphere",
+    "thumb": "lightning",
+    "seconds": 72,
+    "grid": [1280, 720],
+    "cover": 3840,
+    "genre": "Atmospheric flight",
+    "description": "Skim a storm-tossed sea toward a glowing supercell wall, spiral up through sunlit cumulus towers and electric anvil caverns, and break into the starlit stratosphere.",
+    "film": true
+  },
+  {
+    "dir": "InfinitePress",
+    "title": "Infinite Press",
+    "id": "30",
+    "hero": "poster",
+    "thumb": "grid",
+    "seconds": 64,
+    "grid": [1280, 720],
+    "cover": 3480,
+    "genre": "Swiss typography",
+    "description": "A 12-column Swiss grid snaps into spot-ink overprints, concentric Musica Viva arcs, Saul Bass cutouts, and a Zurich exhibition poster to a 120 BPM jazz trio.",
+    "film": true
   }
 ]

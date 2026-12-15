@@ -49,6 +49,18 @@ const reference = {
     "1ad975632eac3c49d73aea609deb71fcb28470cb67a90f500083c06826ce1250",
   Oscilloscope:
     "c847c9ce6d83c948194775bac8017658e172626f0cc0336f855ccb5428282026",
+  Glassworks:
+    "390df4a497d7fed39704f101c85b4975a198f8887769c9e676c88eab8d8d507a",
+  Mangue:
+    "47a5968c93b2b003d72a5c0a759c02693f621065b64a0969aaa07055012d130a",
+  Solaris:
+    "77a6073ff5c1363b9332fdf94614c9df6660857f2cb3426b19f818c733bc06ab",
+  Kintsugi:
+    "94c2096a888fd456e678b49005f10d6bd87c58398e8640eafa6b09a128646ea5",
+  Thermocline:
+    "f1417d6a78c27ea11ee349798f490a5d339e3c0438278102abcde1e81c656cbe",
+  InfinitePress:
+    "9bed30cf6aca21ea4adc9e2fe1cafa4be2bf3c4e3f6cdf9f06bd9f5039d6a6ad",
 };
 const base = process.env.SITE_URL;
 const target = (name) =>

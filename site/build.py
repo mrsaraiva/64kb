@@ -149,7 +149,7 @@ def synth(src, seconds, loop):
     return compile_music(src, ENGINES / "audio.c")
 
 
-def compile_music(src, engine):
+def compile_music(src, engine, extra_flags=()):
     wasm = WORK / (src.parent.name + ".wasm")
     subprocess.run(
         [
@@ -158,6 +158,7 @@ def compile_music(src, engine):
             "-O3",
             "-nostdlib",
             "-ffp-contract=off",
+            *extra_flags,
             "-I",
             WORK,
             "-I",
@@ -233,7 +234,13 @@ def build():
         plugin = load_web_plugin(root)
         cinematic = item.get("film", False)
         files = ["screen.vert", "shade.frag", "finish.frag"]
-        if demo == "Perihelion":
+        startup = None
+        if plugin and hasattr(plugin, "build_renderer"):
+            files = []
+            renderer, startup = plugin.build_renderer(root, WORK)
+            flags = ("-fno-builtin",) if demo == "Solaris" else ()
+            music = compile_music(src, plugin.prepare_music(src, WORK), flags)
+        elif demo == "Perihelion":
             files = []
             renderer = perihelion.build(src, WORK)
             music = compile_music(src, ROOT / "Perihelion" / "web" / "orbit.c")
@@ -291,7 +298,9 @@ def build():
             template.replace("RENDERER", renderer)
             .replace(
                 "STARTUP",
-                "loadOrbit();"
+                startup
+                if startup
+                else "loadOrbit();"
                 if demo == "Perihelion"
                 else "loadTerrain();"
                 if demo == "Sertao"
@@ -390,6 +399,17 @@ def build():
                 for path in sorted(web_dir.rglob("*")):
                     if path.is_file() and "__pycache__" not in path.parts:
                         archive.write(path, path.relative_to(ROOT))
+            if (root / "web" / "render.js").exists():
+                for sub in ("src", "shaders"):
+                    sub_dir = root / sub
+                    if sub_dir.exists():
+                        for path in sorted(sub_dir.rglob("*")):
+                            if path.is_file() and "__pycache__" not in path.parts:
+                                archive.write(path, path.relative_to(ROOT))
+                for k in ["hero", "thumb"]:
+                    p = root / "docs" / (item[k] + (".jpg" if item.get("film") else ".png"))
+                    archive.write(p, p.relative_to(ROOT))
+                continue
             if item["dir"] == "Perihelion":
                 for path in [
                     *sorted((root / "src").glob("*.asm")),
