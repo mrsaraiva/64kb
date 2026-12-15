@@ -1,37 +1,25 @@
-CC      := gcc
 NASM    := nasm
+LD      := ld
 PYTHON  := python3
 FFMPEG  := ffmpeg
 TARGET  := build/infinitepress
 ZIP_OUT := dist/infinitepress-linux-x86_64.zip
 
-CFLAGS  := -Os -Wall -Wextra -Werror -std=c11 -ffunction-sections -fdata-sections \
-           -fno-asynchronous-unwind-tables -fno-ident -fomit-frame-pointer
-LDFLAGS := -s -Wl,-z,noexecstack,--hash-style=gnu,--gc-sections \
-           -l:libSDL2-2.0.so.0 -l:libEGL.so.1 -l:libGL.so.1 -lm
-
 .PHONY: all run check test stills movie uhd package clean
 
 all: $(TARGET)
 
-build/shaders.h: src/shader.vert src/shader.frag tools/pack_shaders.py
+build/shaders.inc: src/shader.vert src/shader.frag tools/pack_shaders.py
 	@mkdir -p build
 	$(PYTHON) tools/pack_shaders.py src/shader.vert src/shader.frag $@
 
-build/dsp_x64.o: src/dsp_x64.asm
+$(TARGET).o: src/main.asm src/gpu.asm src/score.asm build/shaders.inc
 	@mkdir -p build
-	$(NASM) -felf64 -o $@ $<
+	$(NASM) -Isrc/ -Ibuild/ -felf64 -o $@ $<
 
-build/audio.o: src/audio.c src/audio.h
-	@mkdir -p build
-	$(CC) $(CFLAGS) -c -o $@ $<
-
-build/main.o: src/main.c src/audio.h build/shaders.h
-	@mkdir -p build
-	$(CC) $(CFLAGS) -c -o $@ $<
-
-$(TARGET): build/main.o build/audio.o build/dsp_x64.o
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+$(TARGET): $(TARGET).o
+	$(LD) -s -z noexecstack --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2 \
+		-o $@ $< -l:libSDL2-2.0.so.0 -l:libEGL.so.1 -l:libGL.so.1 -lc
 	@size_bytes=$$(stat -c%s $(TARGET)); \
 	echo "Built $(TARGET): $$size_bytes bytes (limit: 65536 bytes)"; \
 	test $$size_bytes -le 65536
