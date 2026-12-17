@@ -36,7 +36,7 @@ float32 PCM. Only the latter includes footsteps, breath and match strikes.
 | 48–64 | Sharing the light and a last star for the street |
 
 The fragment shader draws the figures from curved strokes and filled shapes.
-Character poses change twelve times a second, with separate exposures for
+Action uses 24 drawings per second, with quieter holds on twos and
 the film gate at 24 Hz. The 60 Hz presentation clock follows the audio.
 The native and web players share the drawing code and score. No scanned
 drawings, fonts, textures, samples or video frames are inputs to the player.
@@ -52,8 +52,13 @@ The SDL and EGL player shell is adapted from Infinite Press.
 
 ## Choreography
 
-The climb starts at drawing 465 (38.75 seconds). Each step spans ten
-drawings. Hands reach first, the leading boot lands on drawing eight,
+Five short strides follow the 120 BPM piano, then the shadow takes an extra
+step across the rest. Each stance foot cancels the body translation. The
+wrists follow open loops, lagging the shoulders by one drawing. Quadratic
+strokes keep the sleeves and legs continuous through the bends.
+
+The climb starts at drawing 930 (38.75 seconds). Each step spans twenty
+drawings. Hands reach first, the leading boot lands on drawing sixteen,
 and the hips follow. Both players use the same step sounds from the score
 tape. The heel stays on its rung as the body moves past it.
 

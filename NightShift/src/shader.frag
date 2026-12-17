@@ -211,9 +211,9 @@ void head(V p,float sh,float fear,float puff,float look,float idea,float lift){
 // The walk is drawn around the stationary heel. Each crossing of a
 // step boundary exchanges the planted and passing feet.
 float march(float sh){
- return clamp(t-4.,0.,3.)+sh*go(7.25,8.08);
+ return clamp((t-4.5)*2.,0.,5.)+sh*go(7.25,8.+2./24.);
 }
-float stepTime(){return clamp((t-38.75)*1.2,0.,10.);}
+float stepTime(){return clamp((t*24.-930.)/20.,0.,10.);}
 float hoist(){
  float u=stepTime(),h=fract(u);
  return floor(u)+S(.21,.94,h)-.07*S(.02,.19,h)*(1.-S(.19,.36,h));
@@ -223,9 +223,9 @@ float hoist(){
 V gripPoint(float side){
  float u=stepTime(),n=floor(u),h=fract(u);
  float lead=1.-abs(mod(n,2.)-side);
- float change=S(.02,.37,h);
+ float change=S(.02,.55,h);
  float rung=n+2.+lead+2.*(1.-lead)*change;
- return V(115.+side*21.-sin(P*change)*(1.-lead)*11.,
+ return V(115.+side*21.-sin(P*change)*(1.-lead)*20.,
           72.+78.*(rung-hoist()));
 }
 void fist(V p,float a,float sh){
@@ -239,6 +239,20 @@ void fist(V p,float a,float sh){
  }
  ink(A(-6,9,9,5,6)-6.,fill);
 }
+// Interpolate a quadratic through the shoulder, elbow and wrist.
+ // Subdivide its centreline, keeping the ink thickness constant at bends.
+void hose(V p,V a,V mid,V b,float width){
+ V offset=mid-.5*(a+b);
+ V last=a;
+ float d=1e4;
+ for(int j=1;j<=7;j++){
+   float u=float(j)/7.;
+   V cur=mix(a,b,u)+4.*u*(1.-u)*offset;
+   d=min(d,seg(p,last,cur));
+   last=cur;
+ }
+ I(d-width);
+}
 void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,float climb,float offer,float look){
  if((abs(p.x)>400.||p.y< -165.||p.y>1010.)&&!(sh>.5&&t>13.&&t<21.))return;
  float u=march(sh),h=fract(u);
@@ -250,10 +264,13 @@ void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,
  float flop=sh*(pop(14.84,.2)+pop(18.7,.16)+pop(20.68,.18));
  float whack=(1.-sh)*pop(22.38,.11);
  float toss=(1.-sh)*hold(18.72,20.33,.31);
- float stride=walk*(1.-2.*mod(floor(u),2.));
- float arm=stride*(1.-2.*S(.1,.94,h));
+
+ // The wrist trails the shoulder by one drawing. Unlike a sine applied
+ // to both axes, the return stroke passes low, describing an open loop.
+ float arm=walk*cos(P*(u-.08));
+ float follow=walk*sin(P*(u-.08));
  float high=walk*pop(7.73,.19)*sh;
- float bounce=walk*(sin(P*h)*1.65-.5*cos(2.*P*h));
+ float bounce=walk*(-.68*cos(2.*P*(h-.10))+.11*sin(4.*P*h));
  float load=climb*sin(P*fract(stepTime()));
  float sulk=(1.-sh)*hold(22.85,26.8,.3);
  float think=(1.-sh)*hold(24.,26.83,.24);
@@ -270,52 +287,65 @@ void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,
  float squash=recoil*.12-jump*.002+whack*.18;
  p*=V(1.-squash*.42,1.+squash);
  float scoop=(1.-sh)*pop(32.05,.48);
- float lean=beat*22.+scoop*62.+jet*47.-inhale*49.+flop*45.-arm*11.+load*22.+reach*22.+puff*10.-fear*20.+offer*16.+sulk*14.+bow*49.-pull*16.;
- V hip=V(lean*.22,153.-scoop*63.+tap*10.+bounce*14.-load*15.-take*41.-flop*32.-jet*17.+sin(t*4.)*2.+fear*9.);
+ float lean=walk*9.+follow*8.+beat*22.+scoop*62.+jet*47.-inhale*49.+flop*45.-arm*11.+load*22.+reach*22.+puff*10.-fear*20.+offer*16.+sulk*14.+bow*49.-pull*16.;
+ V hip=V(lean*.22+follow*6.,153.-scoop*63.+tap*10.+bounce*14.-load*15.-take*41.-flop*32.-jet*17.+sin(t*4.)*2.+fear*9.);
  V neck=hip+V(lean,103.+inhale*24.-flop*19.+fear*11.-puff*11.+reach*14.-sulk*14.+chuckle*11.-bow*27.);
  float f=mix(W,B,sh);
  for(int i=0;i<2;i++){
  float side=float(i),s=side*2.-1.;
  float pass=abs(mod(floor(u),2.)-side);
- // A heel peels off first, hangs under the knee, then kicks out.
- float kick=S(.19,.72,h);
- float lift=S(0.,.29,h)-S(.70,1.,h);
- float toe=-.93*(S(0.,.15,h)-S(.24,.44,h))+.48*(S(.44,.67,h)-S(.73,1.,h));
- V foot=V((48.-96.*h+pass*(192.*kick-96.))*(1.-shuffle*.64),19.+pass*(57.*lift+high*23.));
+ // The supporting heel cancels the root translation. The free shoe
+ // trails the hip, sails past the support and eases into its landing.
+ float extra=sh*step(7.16,t)*walk;
+ float stride=mix(58.,96.,extra);
+ stride=mix(stride,34.,shuffle);
+ float kick=S(.10,.80,h);
+ float swing=pass*walk;
+ float lift=sin(P*h);
+ float heel=S(.0,.2,h)-S(.23,.52,h);
+ float point=S(.36,.65,h)-S(.71,1.,h);
+ float toe=-.88*heel+.42*point;
+ float dx=stride*(.5-h)+pass*(2.*stride*kick-stride);
+ dx+=pass*(22.*point-10.*heel)*(1.-shuffle);
+ float up=lift*(49.+16.*sin(P*h)+high*16.)*(1.-.52*shuffle);
+ V foot=V(dx,19.+pass*up);
  float reverse=sh*hold(8.08,10.32,.08);
  foot=mix(V((39.+9.*reverse)*s*(1.-2.*reverse),19.),foot,walk);
  if(t>=53.&&sh<.5)foot.y+=13.*tap*(1.-side);
- float angle=mix(.07*s,toe*pass,walk);
- float knee=pass*walk*lift;
+ float angle=mix(.04*s,toe*pass,walk);
+ float knee=swing*lift;
  if(climb>0.){
  float v=stepTime(),n=floor(v),f=fract(v);
  float swing=1.-abs(mod(n,2.)-side);
  float start=max(0.,n-swing);
  float finish=min(10.,n+swing);
- float change=S(.14,.74,f);
+ float change=S(.08,.8,f);
  float tuck=sin(P*change)*swing;
  float rung=mix(start,finish,change);
  foot=mix(foot,V(89.+s*13.-tuck*27.,19.+78.*(rung-hoist())+tuck*19.),climb);
  angle=mix(angle,-.76*tuck,climb);
  knee=tuck;
  }
- V k=hip+V(11.*sign(foot.x),0.);
+ // Bend a single continuous centreline. Blending signed distances
+ // between two different knees used to pinch the shins during a lift.
+ float spread=mix(clamp(foot.x/28.,-1.,1.),s,climb);
+ V k=hip+V(10.*spread,0.);
  knee+=.51*scoop+.61*take+.26*flop;
  if(i==0)foot+=V(-26,48)*jet;
- float curl=12.*mix(sign(foot.x),0.,climb)+climb*35.;
- V joint=mix(k,foot,.55)+V(57.,23.)*knee;
- float bent=min(arc(p,k,joint,7.) ,arc(p,joint,foot,-9.));
- float leg=arc(p,k,foot,curl);
- I(mix(leg,bent,S(.0,.75,knee))-11.);
- // striped sock hugs the bottom of the leg
- V sock=mix(foot,k,.15)+V(curl*.51+knee*16.,0.);
- I(seg(p,foot,sock)-11.);
+ V bowLeg=V(mix(11.*spread,9.+9.*sin(P*h),walk),0.);
+ V bend=mix(bowLeg,V(30.,-8.),climb)+V(48.,20.)*knee;
+ bend+=V(12.,11.)*heel*swing;
+ V mid=.5*(k+foot)+bend;
+ hose(p,k,mid,foot,11.);
+ // Follow the tangent at the ankle so the cuff always hugs the shin.
+ V sock=foot+normalize(.5*(k-foot)+2.*bend+V(0,.01))*23.;
  ink(el(p-sock,14.,10.),f);
  I(box(p-sock,14.,1.7));
  boot(p-foot,angle,sh);
  }
  // far sleeve and lighting hand
- V hand=V(125.+arm*55.,185.+bounce*15.+arm*66.);
+ V hand=mix(V(125,185),V(24.+127.*arm+14.*follow,
+             123.+94.*arm*arm+47.*arm-8.*follow),walk);
  hand=mix(hand,V(76,285),high);
  hand=mix(hand,V(102,109),sulk);
  hand+=V(37,-47)*take+V(-28,59)*inhale+V(-98,-86)*jet+V(-16,-125)*flop;
@@ -325,8 +355,15 @@ void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,
  hand=mix(hand,V(202,284),offer);
  hand=mix(hand,V(128.+43.*beat,259.+79.*beat),conduct);
  V shoulder=neck-V(0,20);
- I(arc(p,shoulder,hand,-38.-reach*14.)-12.);
- V back=hip+V(-54.-arm*77.,26.+bounce*15.-arm*33.);
+ V elbow=.5*(shoulder+hand)+V(3.+15.*reach,-37.-15.*reach);
+ elbow=mix(elbow,shoulder+V(10.+70.*arm,-83.-9.*follow),walk);
+ elbow=mix(elbow,.5*(shoulder+hand)+V(28.,-32.),climb);
+ hose(p,shoulder,elbow,hand,12.);
+ // Hide the far glove behind the coat during the backswing.
+ bool farBack=walk>.4&&hand.x<38.;
+ if(farBack)fist(p-hand,.42+arm*1.7-.27*follow,sh);
+ V back=hip+mix(V(-54,26),V(-7.-119.*arm-16.*follow,
+                   -24.+78.*arm*arm-32.*arm+9.*follow),walk);
  back=mix(back,hip+V(-101,75),fear);
  back=mix(back,hip+V(-107,154),idea);
  back=mix(back,neck+V(10.,-13.+5.*sin(t*10.)),think);
@@ -336,8 +373,15 @@ void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,
  back=mix(back,V(-97.+22.*beat,227.-87.*beat),conduct);
  V cap=brim();
  back=mix(back,cap-V(54,2),toss);
- if(climb>=.25||toss>=.12||conduct>.06)
- I(arc(p,shoulder-V(22,0),back,-46.+toss*122.+conduct*78.)-13.);
+ V nearBase=shoulder-V(22,0);
+ V nearElbow=.5*(nearBase+back)+V(-42.,-17.);
+ nearElbow=mix(nearElbow,nearBase+V(-17.-59.*arm,-71.+11.*follow),walk);
+ nearElbow=mix(nearElbow,.5*(nearBase+back)+V(26.,-31.),climb);
+ nearElbow=mix(nearElbow,.5*(nearBase+back)+V(-49.,52.),toss);
+ nearElbow=mix(nearElbow,.5*(nearBase+back)+V(-26.,-37.),conduct);
+ nearElbow+=V(-13.,-12.)*idea;
+ bool behind=climb>=.25||toss>=.12||conduct>.06;
+ if(behind)hose(p,nearBase,nearElbow,back,13.);
  // cutaway coat
  V q=p-hip;
  q.x-=lean*sat(q.y/105.);
@@ -365,8 +409,10 @@ void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,
  if(sh<.5&&((t>=8.42&&t<9.92)||(t>=22.333&&t<23.5)))
  takeFace(rot(p-face,.04*sin(6.*t)),lift);
  else head(rot(p-face,tilt),sh,fear,puff,look,idea,lift);
- if(climb>.3||walk>.4)fist(p-hand,.47+arm*.57,sh);
+ if(!farBack){
+ if(climb>.3||walk>.4)fist(p-hand,.42+arm*.78-.27*follow,sh);
  else glove(p-hand,mix(.1,1.18,reach)+beat*.85,sh);
+ }
  // match
  if(sh<.5 && t>10. && t<52. && (t<30.94||t>47.9)){
  V m=p-hand;
@@ -384,8 +430,7 @@ void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,
  bowler(rot(p-cap,.15+spin-.34*hold(19.2,20.23,.31)),0.);
  }
  // Lay the reaching sleeve behind the face when grabbing a high rung.
- if(climb<.25&&toss<.12&&conduct<=.06)
- I(arc(p,shoulder-V(22,0),back,-49.+idea*81.)-13.);
+ if(!behind)hose(p,nearBase,nearElbow,back,13.);
  if(idea>.12){
  // Replacement drawing with the index finger extended
  V g=rot(p-back,.17);
@@ -396,7 +441,7 @@ void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,
  I(seg(g,V(3,8),V(5,0))-1.3);
  ink(el(g+V(0,17),17.,6.),W);
  }else if(toss>.2)fist(p-back,1.2,sh);
- else if(climb>.3||walk>.4)fist(p-back,-.67-arm*.44,sh);
+ else if(climb>.3||walk>.4)fist(p-back,-.65-arm*1.33+.28*follow,sh);
  else glove(p-back,-.55+conduct*3.4+beat*.77+think*1.3+pull*1.4+climb*1.7-fear*1.6,sh);
 }
 // Scenery painted in washes, then ruled with a slightly dry nib.
@@ -458,15 +503,28 @@ void sky(V p,float stars){
  paint(max(abs(cloud)-1.1,-q.y),.84);
  paint(max(abs(mod(q.y,7.)-3.)-.7,cloud+3.),c*.84);
  }
- V id=floor(p/83.);
- V s=mod(p,83.)-41.+V(hash(id),hash(id+6.)) *45.-22.;
- float z=hash(id+2.);
- float kick=52.5+floor(z*17.)*.5;float on=go(kick,kick+.2)*stars;
- if(z>.52||on>0.){
- float r=(1.+z+on*9.)*(1.+.3*sin(7.*t+z*30.));
- sparkle(s,r,1.);
- c+=on*.29*exp(-length(s)*.06);
+ // Sample the four nearest cell centres. An omitted centre is at least
+ // 83 units away along one axis. Jitter is at most 22.5, so a radius
+ // below 60.5 lets every halo fade to zero before it leaves the set.
+ V base=floor(p/83.-.5);
+ float glow=0.;
+ float core=1e4;
+ for(int j=0;j<4;j++){
+   V id=base+V(j%2,j/2);
+   V offset=p-(id+.5)*83.+(V(hash(id),hash(id+6.))-.5)*45.;
+   float z=hash(id+2.);
+   float kick=52.5+floor(z*17.)*.5;
+   float on=go(kick,kick+.2)*stars;
+   if(z>.52||on>0.){
+     float d=length(offset);
+     float r=(1.+z+on*9.)*(1.+.3*sin(7.*t+z*30.));
+     V q=abs(offset)/r;
+     core=min(core,(sqrt(q.x)+sqrt(q.y*.69)-1.)*r*.58);
+     glow+=on*.27*exp(-d*.061)*(1.-S(30.,59.,d));
+   }
  }
+ c+=glow;
+ paint(core,1.);
 }
 void street(V p){
  town(p+V(37,0),0.);
@@ -614,8 +672,8 @@ void scene(V p){
  if(p.y<690.)street(p);
  V luna=V(1055,1338);
  moon(p-luna,131.,1.);
- float x=130.+96.*march(0.);
- float sx=1175.-96.*march(1.)+96.*go(10.,10.83);
+ float x=128.+58.*march(0.);
+ float sx=1177.-58.*march(1.)-38.*go(7.25,8.+2./24.)+96.*go(10.,10.83);
  float a=hold(11.7,14.6,.22)+hold(16.3,18.5,.2)+hold(19.7,20.42,.16);
  float blow=hold(13.44,14.55,.15)+hold(17.55,18.45,.13)+hold(20.,20.46,.09);
  float gasp=hold(9.35,10.3,.1)+hold(14.74,15.7,.16)+hold(20.55,22.48,.15);
@@ -625,7 +683,7 @@ void scene(V p){
  float flatten=go(31.,32.16);
  float fold=go(32.33,36.08);
 
- float walk=hold(3.62,7.,.19);
+ float walk=hold(4.15,7.,.31);
  x+=go(30.,32.)*34.-go(31.4,32.7)*89.+go(36.,38.)*35.+go(47.25,48.25)*113.;
  float y=92.+hoist()*78.;
  float offer=hold(48.6,52.4,.66);
@@ -804,7 +862,12 @@ void card(V p){
 
 void main(){
  float sec=float(uFrame)/60.;
- t=floor(sec*12.)/12.;
+ // Expose action on ones, dialogue-like holds on twos. Use integer
+ // frame arithmetic so native GL and WebGL change drawings together.
+ int exposure=uFrame*2/5;
+ bool action=(sec>=3.5&&sec<23.5)||(sec>=26.5&&sec<28.)||
+             (sec>=29.&&sec<61.5);
+ t=float(action?exposure:exposure-exposure%2)/24.;
  V uv=gl_FragCoord.xy/uRes;
  V frame=(uv-.5)*V(1280,720);
  float zoom=1.+.62*hold(8.2,10.,.63)+.24*hold(11.,19.,1.)+1.05*hold(21.,28.5,.64)+.17*hold(39.,55.,2.);
@@ -812,7 +875,7 @@ void main(){
  V center=V(640,360)+V(-202,54)*hold(21.,28.5,.64)+V(0,52)*hold(26.5,27.45,.34)+V(62,758)*rise+V(-156,0)*hold(37.,45.,2.);
  center.y+=117.*hold(8.2,10.,.63);
  // Low two-shot: the audience sees the extra step before the reaction.
- if(t>=3.25&&t<5.25)zoom=1.-.135*(1.-go(4.,5.25));
+ if(t>=3.25&&t<5.75)zoom=1.-.135*(1.-go(4.5,5.75));
  if(t>=7.17&&t<8.42){zoom=1.84; center=V(633,187);}
  if(t>=40.5&&t<43.25){zoom=1.97;center=V(485,173.+rise*780.);}
  if(t>=13.&&t<14.25){zoom=1.98;center=V(855,409);}
@@ -830,7 +893,7 @@ void main(){
  if(t>=61.5){zoom=1.97;center=V(640,529);}
  V p=frame/zoom+center;
  aa=820./uRes.x/zoom;
- float seed=floor(sec*24.);
+ float seed=float(exposure);
  p+=V(hash(V(seed,8)),hash(V(seed,1)))-.5;
  p+=V(noise(p*.089+floor(t*6.)),noise(p*.11+floor(t*6.)))-.5;
  p+=1.83*(V(noise(p*.026),noise(p*.018))-.5);

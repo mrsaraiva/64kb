@@ -66,12 +66,12 @@ def compose():
     for time,chord in [(9.4,[42,60,63,69]),(20.6,[40,56,62,65]),(27,[55,71,77]),(62.6,[36,48,55,60,64,69,72,84])]:
         for j,k in enumerate(chord): hit(time+j*.019,k,76,.55 if time<60 else 1.08)
     # Stop the band for the extra footfall. Each boot lands on a drawing.
-    for time in [5,6,7,8+1/12,10+10/12,31,32]:
+    for time in [5,5.5,6,6.5,7,8+1/12,10+10/12,31,32]:
         hit(time,48,93,.11,1)
         hit(time+.018,78,43,.039,1)
-    # The step lasts ten drawings, the foot lands on the eighth.
+    # The step lasts twenty drawings, the foot lands on the sixteenth.
     for j in range(10):
-        time = 38.75+(j*10+8)/12
+        time = 38.75+(j*20+16)/24
         hit(time,49+j,82,.105,1)
         hit(time+.013,73+j,45,.063,1)
     # Springy lamp, hat glissando, hollow double knock, final gas flare.
