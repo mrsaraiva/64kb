@@ -238,7 +238,7 @@ def build():
         if plugin and hasattr(plugin, "build_renderer"):
             files = []
             renderer, startup = plugin.build_renderer(root, WORK)
-            flags = ("-fno-builtin",) if demo == "Solaris" else ()
+            flags = ("-fno-builtin",) if demo in ("Solaris", "NightShift") else ()
             music = compile_music(src, plugin.prepare_music(src, WORK), flags)
         elif demo == "Perihelion":
             files = []
