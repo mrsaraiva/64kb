@@ -7,6 +7,7 @@ uniform vec2 uRes;
 #define B .045
 #define W .94
 float c,t,aa,lit;
+V lips;
 float sat(float x){return clamp(x,0.,1.);}
 float S(float a,float b,float x){return smoothstep(a,b,x);}
 float go(float a,float b){return S(a,b,t);}
@@ -66,6 +67,66 @@ void boot(V p,float a,float sh){
  paint(E(32,12,8,3),mix(W,B,sh));
  for(int j=0;j<3;j++)paint(seg(p,V(j*5,13),V(j*5+4,18))-1.5,mix(W,B,sh));
 }
+void bowler(V p,float sh){
+ float d=min(E(0,23,51,46),box(p-V(0,13),50.,12.));
+ I(d-2.);
+ paint(max(d,abs(p.y-15.+.002*p.x*p.x)-7.),mix(.72,B,sh));
+ paint(A(-39,42,-15,60,4)-2.,mix(.7,B,sh));
+ ink(A(-73,6,74,7,-9)-6.,B);
+ paint(A(-65,7,68,7,-6)-1.3,mix(.49,B,sh));
+}
+// Brim travels from the left hand to the light and back by way of the rafters.
+V brim(){
+ float sweep=go(19.08,19.86);
+ V q=mix(V(-12,373),V(244,473),sweep);
+ q.y+=sin(P*sweep)*114.;
+ float flight=sat((t-20.33)/2.);
+ return mix(q,V(-28,365),flight)+V(40.,379.)*sin(flight*P);
+}
+float gust(){
+ return pop(14.38,.22)+pop(18.31,.21)+pop(20.32,.18);
+}
+// A front-view replacement for the double take. The two cheeks, nose,
+// ears and the brim have their own outlines here.
+void takeFace(V p,float lift){
+ float bonk=hold(22.32,23.39,.1);
+ float down=hold(8.4,9.08,.15);
+ float open=go(9.15,9.42);
+ float lid=pop(22.45,.19)+pop(9.12,.08);
+ I(E(0,7,65,69));
+ for(int i=-1;i<=1;i+=2){
+ V q=p*V(i,1);
+ ink(el(q-V(58,-4),17.,20.),W);
+ I(arc(q,V(59,3),V(66,-10),6.)-2.);
+ }
+ float chin=min(E(0,-16,56,45),E(0,5,53,58));
+ ink(chin,W);
+ I(A(-43,37,-12,52,5)-5.);
+ I(A(-10,50,13,40,-6)-5.);
+ for(int i=-1;i<=1;i+=2){
+ V q=p-V(18*i,9);
+ float h=24.+open*5.;
+ ink(el(q,17.,h),.995);
+ float cut=q.y-h*(1.-lid*1.9-bonk*.83);
+ q-=V(8.*down-6.*bonk,-8.*down+4.*open);
+ I(max(el(q,7.,13.-open*4.),min(q.x+q.y+1.,q.x-q.y+1.)));
+ V lidSpace=p-V(18*i,9);
+ paint(max(el(lidSpace,17.,h),-cut),.7);
+ I(max(el(lidSpace,17.,h),abs(cut)-1.5));
+ float y=39.+open*6.;
+ I(arc(p,V(i*31,y),V(i*8,y-3.),-float(i)*6.)-2.);
+ }
+ ink(E(0,-9,17,12),B);
+ F(E(5,-4,6,2));
+ if(bonk>.1){
+ I(A(-17,-39,17,-39,7)-2.);
+ I(L(-20,-39,-14,-34)-1.5);
+ }else{
+ I(el(p+V(0,36),7.+open*5.,6.+open*10.));
+ paint(el(p+V(0,40.+open*5.),5.,3.),.57);
+ }
+ bowler(rot(p-V(0,56.+lift-bonk*15.),-.04-bonk*.24),0.);
+}
 void head(V p,float sh,float fear,float puff,float look,float idea,float lift){
  // Curls, ear and profile
  float skin=mix(W,B,sh);
@@ -89,6 +150,7 @@ void head(V p,float sh,float fear,float puff,float look,float idea,float lift){
  // A curl under the brim and the lower edge of the jaw
  paint(A(-32,39,-13,51,9)-4.,B);
  paint(A(-40,-33,7,-53,-3)-1.7,mix(.56,B,sh));
+ float skyLook=(1.-sh)*(hold(20.47,22.31,.15)+hold(33.,37.,.44));
  float blink=1.-.96*max(pop(7.4,.085),pow(max(0.,cos(t*1.91+sh*2.+1.7)),130.));
  for(int j=1;j>=0;j--){
  float x=float(j)*32.+1.;
@@ -97,7 +159,8 @@ void head(V p,float sh,float fear,float puff,float look,float idea,float lift){
  float h=(25.+fear*5.-smug*8.)*blink;
  ink(el(q,16.,h),.99);
  V lid=q;
- q-=V(look*5.,(idea*9.-2.+fear*3.+joy*5.)*blink);
+ q-=V(look*5.,(idea*9.-2.+fear*3.+joy*5.+skyLook*9.)*blink);
+ q.x+=joy*(6.+6.*sin(P*t));
  float eye=el(q,9.1-fear*2.,(15.-fear*4.)*blink);
  I(max(eye,min(q.x-q.y+1.,q.x+q.y+1.)));
  if(blink>.5)F(length(q-V(2,7))-2.7);
@@ -124,7 +187,7 @@ void head(V p,float sh,float fear,float puff,float look,float idea,float lift){
  if(sh<.5)paint(max(smile+1.,-jaw.y-4.),W);
  paint(A(-6,-18,46,-18,-7)-2.,mix(B,W,sh));
  }else if(puff>.15){
- ink(E(1,-22,29,23),skin);
+ ink(el(p-V(1,-22),19.+13.*puff,15.+14.*puff),skin);
  ink(E(62,-28,13,8),skin);F(E(72,-28,5,4));I(E(72,-28,3,2));
  }else if(fear>.45){
  paint(E(30,-35,10,14),mix(B,W,sh));
@@ -136,56 +199,150 @@ void head(V p,float sh,float fear,float puff,float look,float idea,float lift){
  paint(A(-6,-25,5,-17,3)-2.,mix(B,W,sh));
  paint(E(23,-34,9,2),mix(.55,B,sh));
  }
- // squashy felt bowler and silk band
- p=rot(p-V(-15,58.+lift),.18+.004*lift);
- d=min(E(0,23,51,46),box(p-V(0,13),50.,12.));
- I(d-2.);
- paint(max(d,abs(p.y-15.+.002*p.x*p.x)-7.),mix(.72,B,sh));
- paint(A(-39,42,-15,60,4)-2.,mix(.7,B,sh));
- ink(A(-73,6,74,7,-9)-6.,B);
- paint(A(-65,7,68,7,-6)-1.3,mix(.49,B,sh));
+ if(sh>.5||t<19.083||t>=22.333){
+ bowler(rot(p-V(-15,58.+lift),.18+.004*lift),sh);
+ }else{
+ // A few stubborn hairs remain when the hat blows off.
+ I(A(-22,64,-26,88,10)-3.);
+ I(A(-22,64,-42,79,-5)-2.);
+ I(A(-22,64,-9,85,-5)-2.);
+ }
 }
-void actor(V p,float sh,float walk,float phase,float reach,float fear,float puff,float idea,float climb,float offer,float look){
- if(abs(p.x)>330.||p.y< -22.||p.y>660.)return;
- float bounce=abs(sin(phase))*walk;
+// The walk is drawn around the stationary heel. Each crossing of a
+// step boundary exchanges the planted and passing feet.
+float march(float sh){
+ return clamp(t-4.,0.,3.)+sh*go(7.25,8.08);
+}
+float stepTime(){return clamp((t-38.75)*1.2,0.,10.);}
+float hoist(){
+ float u=stepTime(),h=fract(u);
+ return floor(u)+S(.21,.94,h)-.07*S(.02,.19,h)*(1.-S(.19,.36,h));
+}
+// Each hand reaches before the corresponding foot. Subtract the moving
+// hip position to keep the fingers planted in world space between grabs.
+V gripPoint(float side){
+ float u=stepTime(),n=floor(u),h=fract(u);
+ float lead=1.-abs(mod(n,2.)-side);
+ float change=S(.02,.37,h);
+ float rung=n+2.+lead+2.*(1.-lead)*change;
+ return V(115.+side*21.-sin(P*change)*(1.-lead)*11.,
+          72.+78.*(rung-hoist()));
+}
+void fist(V p,float a,float sh){
+ p=rot(p,a);
+ float fill=mix(W,B,sh);
+ ink(el(p+V(16,0),7.,15.),fill);
+ ink(E(1,1,18,16),fill);
+ for(int j=-1;j<2;j++){
+ V q=p-V(11,j*10);
+ ink(el(q,11.,6.2),fill);
+ }
+ ink(A(-6,9,9,5,6)-6.,fill);
+}
+void actor(V p,float sh,float walk,float reach,float fear,float puff,float idea,float climb,float offer,float look){
+ if((abs(p.x)>400.||p.y< -165.||p.y>1010.)&&!(sh>.5&&t>13.&&t<21.))return;
+ float u=march(sh),h=fract(u);
+ float shuffle=(1.-sh)*hold(30.,31.97,.1);
+ if(shuffle>.0){u=t-30.;h=fract(u);walk=shuffle;}
+ float take=sh*(pop(13.26,.24)+pop(17.4,.16)+pop(19.87,.13));
+ float inhale=sh*(hold(13.25,14.08,.26)+hold(17.38,18.05,.22)+hold(19.8,20.12,.17));
+ float jet=sh*gust();
+ float flop=sh*(pop(14.84,.2)+pop(18.7,.16)+pop(20.68,.18));
+ float whack=(1.-sh)*pop(22.38,.11);
+ float toss=(1.-sh)*hold(18.72,20.33,.31);
+ float stride=walk*(1.-2.*mod(floor(u),2.));
+ float arm=stride*(1.-2.*S(.1,.94,h));
+ float high=walk*pop(7.73,.19)*sh;
+ float bounce=walk*(sin(P*h)*1.65-.5*cos(2.*P*h));
+ float load=climb*sin(P*fract(stepTime()));
  float sulk=(1.-sh)*hold(22.85,26.8,.3);
  float think=(1.-sh)*hold(24.,26.83,.24);
- float pull=(1.-sh)*hold(31.35,35.2,.65);
+ float pull=(1.-sh)*hold(31.35,34.65,.65);
  float chuckle=sh*hold(20.7,30.4,.34)*abs(sin(t*9.));
  float bow=hold(60.85,61.65,.41);
+ // Two beats of amazement, then conduct the stars with both sleeves.
+ float conduct=(1.-sh)*hold(54.5,60.28,.48);
+ float beat=conduct*sin(P*(t-.18));
+ float tap=conduct*abs(sin(P*t));
  float recoil=(1.-sh)*(pop(9.25,.14)+pop(14.65,.19)+pop(20.5,.16)+pop(26.83,.15));
- float jump=(1.-sh)*(pop(9.58,.16)*37.+pop(20.83,.2)*28.+pop(27.16,.18)*22.);
+ float jump=sh*pop(10.45,.21)*38.+(1.-sh)*(pop(9.58,.16)*37.+pop(20.83,.2)*28.+pop(27.16,.18)*22.);
  p.y-=jump;
- float squash=recoil*.12-jump*.002;
+ float squash=recoil*.12-jump*.002+whack*.18;
  p*=V(1.-squash*.42,1.+squash);
- float lean=reach*22.+puff*33.-fear*20.+offer*16.+sulk*14.+bow*49.-pull*16.;
- V hip=V(lean*.22,153.+bounce*12.+sin(t*4.)*2.+fear*9.);
- V neck=hip+V(lean,103.+fear*11.-puff*11.+reach*14.-sulk*14.+chuckle*11.-bow*27.);
+ float scoop=(1.-sh)*pop(32.05,.48);
+ float lean=beat*22.+scoop*62.+jet*47.-inhale*49.+flop*45.-arm*11.+load*22.+reach*22.+puff*10.-fear*20.+offer*16.+sulk*14.+bow*49.-pull*16.;
+ V hip=V(lean*.22,153.-scoop*63.+tap*10.+bounce*14.-load*15.-take*41.-flop*32.-jet*17.+sin(t*4.)*2.+fear*9.);
+ V neck=hip+V(lean,103.+inhale*24.-flop*19.+fear*11.-puff*11.+reach*14.-sulk*14.+chuckle*11.-bow*27.);
  float f=mix(W,B,sh);
  for(int i=0;i<2;i++){
- float s=float(i)*2.-1.,stepX=cos(phase)*s;
- float up=max(0.,-s*sin(phase));
- V foot=V(s*39.+walk*(asin(clamp(stepX,-1.,1.))*31.-s*39.),20.+walk*up*44.);
- foot=mix(foot,V(36.+up*16.,20.+(1.+stepX)*39.),climb);
- V k=hip+V(11.*s,0.);
- I(arc(p,k,foot,12.*s+up*walk*31.+climb*40.)-11.);
- V q=p-foot;
- ink(box(q-V(0,24),13.,10.)-2.,f);
- I(box(q-V(0,23),14.,2.));
- boot(q,-.48*walk*up+.14*s,sh);
+ float side=float(i),s=side*2.-1.;
+ float pass=abs(mod(floor(u),2.)-side);
+ // A heel peels off first, hangs under the knee, then kicks out.
+ float kick=S(.19,.72,h);
+ float lift=S(0.,.29,h)-S(.70,1.,h);
+ float toe=-.93*(S(0.,.15,h)-S(.24,.44,h))+.48*(S(.44,.67,h)-S(.73,1.,h));
+ V foot=V((48.-96.*h+pass*(192.*kick-96.))*(1.-shuffle*.64),19.+pass*(57.*lift+high*23.));
+ float reverse=sh*hold(8.08,10.32,.08);
+ foot=mix(V((39.+9.*reverse)*s*(1.-2.*reverse),19.),foot,walk);
+ if(t>=53.&&sh<.5)foot.y+=13.*tap*(1.-side);
+ float angle=mix(.07*s,toe*pass,walk);
+ float knee=pass*walk*lift;
+ if(climb>0.){
+ float v=stepTime(),n=floor(v),f=fract(v);
+ float swing=1.-abs(mod(n,2.)-side);
+ float start=max(0.,n-swing);
+ float finish=min(10.,n+swing);
+ float change=S(.14,.74,f);
+ float tuck=sin(P*change)*swing;
+ float rung=mix(start,finish,change);
+ foot=mix(foot,V(89.+s*13.-tuck*27.,19.+78.*(rung-hoist())+tuck*19.),climb);
+ angle=mix(angle,-.76*tuck,climb);
+ knee=tuck;
+ }
+ V k=hip+V(11.*sign(foot.x),0.);
+ knee+=.51*scoop+.61*take+.26*flop;
+ if(i==0)foot+=V(-26,48)*jet;
+ float curl=12.*mix(sign(foot.x),0.,climb)+climb*35.;
+ V joint=mix(k,foot,.55)+V(57.,23.)*knee;
+ float bent=min(arc(p,k,joint,7.) ,arc(p,joint,foot,-9.));
+ float leg=arc(p,k,foot,curl);
+ I(mix(leg,bent,S(.0,.75,knee))-11.);
+ // striped sock hugs the bottom of the leg
+ V sock=mix(foot,k,.15)+V(curl*.51+knee*16.,0.);
+ I(seg(p,foot,sock)-11.);
+ ink(el(p-sock,14.,10.),f);
+ I(box(p-sock,14.,1.7));
+ boot(p-foot,angle,sh);
  }
  // far sleeve and lighting hand
- V hand=V(125.+walk*cos(phase)*54.,185.+bounce*17.);
+ V hand=V(125.+arm*55.,185.+bounce*15.+arm*66.);
+ hand=mix(hand,V(76,285),high);
  hand=mix(hand,V(102,109),sulk);
- hand=mix(hand,V(171,363),reach);
- hand=mix(hand,V(90,196.+128.*go(32.,34.)),pull);
- hand=mix(hand,V(106,330.+46.*sin(phase)),climb);
+ hand+=V(37,-47)*take+V(-28,59)*inhale+V(-98,-86)*jet+V(-16,-125)*flop;
+ hand=mix(hand,V(171,363)-V(23,59)*hold(19.45,20.13,.23),reach);
+ hand=mix(hand,V(99,61.+277.*go(32.,34.)),pull);
+ hand=mix(hand,gripPoint(1.),climb);
  hand=mix(hand,V(202,284),offer);
+ hand=mix(hand,V(128.+43.*beat,259.+79.*beat),conduct);
  V shoulder=neck-V(0,20);
  I(arc(p,shoulder,hand,-38.-reach*14.)-12.);
+ V back=hip+V(-54.-arm*77.,26.+bounce*15.-arm*33.);
+ back=mix(back,hip+V(-101,75),fear);
+ back=mix(back,hip+V(-107,154),idea);
+ back=mix(back,neck+V(10.,-13.+5.*sin(t*10.)),think);
+ back=mix(back,V(63.,74.+go(32.,34.)*171.),pull);
+ back=mix(back,gripPoint(0.),climb);
+ back+=V(-34,46)*inhale+V(-98,64)*jet+V(18,-124)*flop;
+ back=mix(back,V(-97.+22.*beat,227.-87.*beat),conduct);
+ V cap=brim();
+ back=mix(back,cap-V(54,2),toss);
+ if(climb>=.25||toss>=.12||conduct>.06)
+ I(arc(p,shoulder-V(22,0),back,-46.+toss*122.+conduct*78.)-13.);
  // cutaway coat
  V q=p-hip;
  q.x-=lean*sat(q.y/105.);
+ q.x/=1.+.62*inhale-.15*jet+.18*take;
+ q.y/=1.+inhale*.19-flop*.19;
  float coat=min(el(q-V(-4,36),54.,68.),el(q-V(0,78),40.,40.));
  I(min(coat,arc(q,V(-32,47),V(-84,-17),12.)-12.));
  paint(max(coat+3.,abs(q.y-6.)-5.),mix(.48,B,sh));
@@ -200,28 +357,35 @@ void actor(V p,float sh,float walk,float phase,float reach,float fear,float puff
  float chain=arc(vest,V(-28,29),V(19,19),-16.);
  paint(chain-1.35,mix(.75,B,sh));
  paint(abs(length(vest-V(-29,29))-4.)-1.,f);
- float lift=pop(9.55+sh*.3,.24)*35.+pop(16.3,.24)*24.+idea*12.+bounce*6.+jump*.5+chuckle*8.;
- head(rot(p-neck-V(4,56),.08*sin(t*3.)-.29*reach+.12*puff-.24*idea+.24*sulk+.44*bow-.18*pull-.16*climb),sh,fear,puff,look,idea,lift);
- glove(p-hand,mix(.1,1.18,max(reach,climb)),sh);
+ float lift=jet*32.+whack*14.+pop(9.55+sh*.3,.24)*35.+pop(16.3,.24)*24.+idea*12.+bounce*6.+jump*.5+chuckle*8.;
+ float tilt=.24*beat+.062*sin(t*3.)-.18*arm+.16*load+.14*reach+.12*puff+.16*idea-.14*sulk-.42*bow-.18*pull+.14*climb;
+ tilt+=.36*flop+.23*jet-.27*inhale+.48*(1.-sh)*hold(20.52,22.2,.18);
+ V face=neck+V(4,56);
+ if(sh>.5)lips=face+rot(V(75,-28),-tilt);
+ if(sh<.5&&((t>=8.42&&t<9.92)||(t>=22.333&&t<23.5)))
+ takeFace(rot(p-face,.04*sin(6.*t)),lift);
+ else head(rot(p-face,tilt),sh,fear,puff,look,idea,lift);
+ if(climb>.3||walk>.4)fist(p-hand,.47+arm*.57,sh);
+ else glove(p-hand,mix(.1,1.18,reach)+beat*.85,sh);
  // match
- if(sh<.5 && t>10. && t<52.){
+ if(sh<.5 && t>10. && t<52. && (t<30.94||t>47.9)){
  V m=p-hand;
  I(seg(m,V(14,7),V(51,82))-4.);F(seg(m,V(14,7),V(51,82))-1.7);
  m-=V(51,82);I(length(m)-7.);
  m.x+=sin(m.y*.12+t*13.)*3.;
- if(t<21.||t>48.){
+ if(t<20.42||t>48.){
  c+=.29*exp(-length(m)*.025);
  ink(el(m-V(0,14),11.,21.+sin(t*13.)*4.),1.);
  paint(el(m-V(0,6),5.,10.),.57);
  }
  }
- V back=hip+V(-54.-cos(phase)*walk*62.,26.+bounce*17.);
- back=mix(back,hip+V(-101,75),fear);
- back=mix(back,hip+V(-107,154),idea);
- back=mix(back,neck+V(10.,-13.+5.*sin(t*10.)),think);
- back=mix(back,V(43.,132.+go(32.,34.)*87.),pull);
- back=mix(back,V(105,232.-sin(phase)*46.),climb);
- I(arc(p,shoulder-V(22,0),back,-49.+climb*22.+idea*81.)-13.);
+ if(sh<.5&&t>=19.083&&t<22.333){
+ float spin=go(20.33,22.33)*P*4.;
+ bowler(rot(p-cap,.15+spin-.34*hold(19.2,20.23,.31)),0.);
+ }
+ // Lay the reaching sleeve behind the face when grabbing a high rung.
+ if(climb<.25&&toss<.12&&conduct<=.06)
+ I(arc(p,shoulder-V(22,0),back,-49.+idea*81.)-13.);
  if(idea>.12){
  // Replacement drawing with the index finger extended
  V g=rot(p-back,.17);
@@ -231,7 +395,9 @@ void actor(V p,float sh,float walk,float phase,float reach,float fear,float puff
  I(seg(g,V(-5,8),V(-3,0))-1.3);
  I(seg(g,V(3,8),V(5,0))-1.3);
  ink(el(g+V(0,17),17.,6.),W);
- }else glove(p-back,-.55+think*1.3+pull*1.4+climb*1.7-fear*1.6,sh);
+ }else if(toss>.2)fist(p-back,1.2,sh);
+ else if(climb>.3||walk>.4)fist(p-back,-.67-arm*.44,sh);
+ else glove(p-back,-.55+conduct*3.4+beat*.77+think*1.3+pull*1.4+climb*1.7-fear*1.6,sh);
 }
 // Scenery painted in washes, then ruled with a slightly dry nib.
 void town(V p,float layer){
@@ -305,9 +471,9 @@ void sky(V p,float stars){
 void street(V p){
  town(p+V(37,0),0.);
  town(p,1.);
- float y=p.y-156.;
- if(y>0.&&y<141.){
- V q=V(mod(p.x,42.)-21.,y);
+ float y=p.y-200.+.038*(p.x-640.);
+ if(y>0.&&y<105.){
+ V q=V(mod(p.x,42.)-21.,y*1.35);
  paint(abs(q.x)-3.,.165);
  paint(abs(y-89.)-5.,.14);
  paint(abs(y-80.)-1.,.12);
@@ -315,19 +481,34 @@ void street(V p){
  paint(abs(length(q-V(-21,53))-21.)-2.3,.15);
  paint(abs(q.x)+abs(q.y-117.)*.46-8.,.11);
  }
- paint(y,.34);paint(y+7.,.68);paint(y+17.,.56);
- float ground=.42+.14*noise(p*.015)+.13*noise(p*.005)+.22*lit*exp(-abs(p.x-640.)*.007);
+ c=mix(c,.79,.27*(1.-S(398.,660.,p.y))+.4*(1.-S(210.,490.,p.y)));
+ paint(y,.41);paint(y+7.,.76);paint(y+17.,.52);
+ float ground=.56+.14*noise(p*.015)+.13*noise(p*.005)+.22*lit*exp(-abs(p.x-640.)*.007);
  paint(y+23.,ground);
  if(y< -23.){
  float r=floor(p.y/29.);
  V tile=V(mod(p.x+hash(V(r))*113.,133.)-66.5,mod(p.y,29.)-14.5);
  float d=box(tile,59.,7.5)-6.;
- paint(max(d+2.,tile.y),c-.07);
- paint(max(abs(d)-1.,tile.y),c-.15);
- paint(max(abs(d+2.)-1.,-tile.y),c+.12);
+ paint(max(d+2.,tile.y),c-.035);
+ paint(max(abs(d)-1.,tile.y),c-.08);
+ paint(max(abs(d+2.)-1.,-tile.y),c+.055);
  }
 }
+// The post bends like a spring. Keep its foot sunk in the paving.
+V dodge(){
+ float flinch=pop(14.62,.17)-.38*pop(14.95,.15);
+ float duck=hold(17.62,18.45,.32);
+ float spring=pop(18.66,.19)-.35*pop(18.94,.11);
+ float hide=hold(19.32,20.27,.32);
+ return V(-26,-23)*flinch+V(-102,-105)*duck+V(50,34)*spring
+       +V(-28,-59)*hide+V(-16,32)*pop(20.54,.2)
+       +V(72,-23)*hold(31.,36.,1.4);
+}
 void lamp(V p,float a){
+ V force=dodge();
+ float bend=S(168.,461.,p.y);
+ p-=force*bend;
+ p=rot(p-V(0,525),-.003*force.x*bend)+V(0,525);
  p.y-=90.;
  I(box(p-V(0,181),9.,181.));
  paint(box(p-V(-4,180),1.7,174.),.58);
@@ -354,10 +535,25 @@ void lamp(V p,float a){
  I(E(0,384,38,8));
  paint(A(-36,498,-8,502,2)-1.5,.62);
  F(E(-3,528,2,3));
+ // The crossbars wake up after the first gust.
+ if(t>14.55){
+ float eyes=hold(14.6,14.99,.1)+hold(16.75,18.42,.17)+hold(19.38,20.87,.14)+hold(60.85,63.88,.25);
+ if(eyes>.05){
+ V gaze=p-V(0,437);
+ for(int i=-1;i<=1;i+=2){
+ V e=gaze-V(13*i,0);
+ float height=eyes*(20.-16.*hold(17.72,18.29,.15));
+ ink(el(e,12.,height),.98);
+ I(el(e-V(5.-5.*go(61.5,62.5),8.*hold(61.17,62.3,.21)),5.,height*.68));
+ }
+ if(t<61.5)I(arc(gaze,V(-7,-28),V(7,-28),4.)-2.);
+ else I(arc(gaze,V(-12,-23),V(12,-23),-8.*go(62.52,62.83))-2.);
+ }
+ }
  if(a>.01){
  V q=p-V(0,435);
  float l=length(q);
- c+=a*(.49*exp(-l*.009)+.13*exp(-l*.003));
+ c+=a*(.38*exp(-l*.009)+.13*exp(-l*.003));
  for(int i=0;i<10;i++){
  V r=rot(q,float(i)*.62832+.06*sin(t*5.));
  paint(seg(r,V(87,0),V(111.+sin(t*5.+float(i))*12.,0))-2.,.99);
@@ -387,66 +583,88 @@ void moon(V p,float r,float face){
  }
 }
 void ladder(V p,float top){
- float d=abs(p.x-591.)-52.;
+ float d=abs(p.x-506.)-54.;
  if(p.y>94.&&p.y<top){
- float h=mod(p.y-109.,78.);
+ float h=mod(p.y-125.,78.);
  I(min(abs(d)-9.,max(d,abs(h-39.)-6.)));
  paint(abs(d+4.)-1.2,.45);
  }
 }
 void scene(V p){
  float rise=go(39.,48.);
+ if(t>=61.5){
+ // Match cut from the falling star to the glass in the deserted street.
+ sky(p,0.);
+ if(p.y<690.)street(p);
+ float catchLight=.84*go(62.44,62.62);
+ lamp(p-V(640,0),catchLight);
+ V q=p-mix(V(742.,752.),V(640.,525.),go(61.43,62.55));
+ if(t<62.67)sparkle(q,18.+pop(62.52,.16)*43.,1.);
+ c+=.5*exp(-length(q)*.035)*(1.-go(62.52,62.68));
+ return;
+ }
  sky(p,rise);
  for(int i=0;i<18;i++){
  float idx=float(i);
  float birth=52.5+idx*.5;
  if(t<birth)break;
- V dest=V(192.+hash(V(71,idx))*258.,905.+hash(V(37,idx))*510.);
+ V dest=V(152.+hash(V(71,idx))*232.,905.+hash(V(37,idx))*510.);
  sparkle(p-dest,13.+30.*pop(birth,.2),1.);
  }
  if(p.y<690.)street(p);
  V luna=V(1055,1338);
  moon(p-luna,131.,1.);
- float x=126.+292.*sat((t-4.)/3.);
- float sx=1154.-292.*sat((t-4.)/3.)-86.*go(7.3,8.1)+86.*go(10.,11.);
+ float x=130.+96.*march(0.);
+ float sx=1175.-96.*march(1.)+96.*go(10.,10.83);
  float a=hold(11.7,14.6,.22)+hold(16.3,18.5,.2)+hold(19.7,20.42,.16);
- float blow=hold(13.3,14.3,.26)+hold(17.36,18.2,.23)+hold(19.95,20.25,.13);
- float gasp=hold(9.35,10.3,.1)+hold(14.74,15.7,.16)+hold(20.55,23.,.15);
+ float blow=hold(13.44,14.55,.15)+hold(17.55,18.45,.13)+hold(20.,20.46,.09);
+ float gasp=hold(9.35,10.3,.1)+hold(14.74,15.7,.16)+hold(20.55,22.48,.15);
  float reach=hold(10.7,12.6,.63)+hold(15.6,17.,.58)+hold(19.,20.2,.49);
  float idea=hold(27.,30.,.2);
- float climb=hold(37.6,47.6,.65);
- float fold=go(31.,36.);
- float phase=(t-4.)*P*(t<30.?1.:1.42);
- float walk=hold(3.65,6.85,.38);
- x+=go(30.,32.)*68.+go(36.,38.)*21.+rise*74.;
- float y=92.+rise*753.;
+ float climb=hold(37.6,47.25,.65);
+ float flatten=go(31.,32.16);
+ float fold=go(32.33,36.08);
+
+ float walk=hold(3.62,7.,.19);
+ x+=go(30.,32.)*34.-go(31.4,32.7)*89.+go(36.,38.)*35.+go(47.25,48.25)*113.;
+ float y=92.+hoist()*78.;
  float offer=hold(48.6,52.4,.66);
 
- if(p.y<724.){
+ if(p.y<780.){
  paint(el(p-V(x,89),117.,12.),.17);
- paint(el(p-V(sx,89),110.*(1.-fold)+.01,11.),.17);
- if(fold<.01){
- float shade=arc(p,V(x+38.,96.),V(sx-38.,96.),-21.);
- paint(shade-7.,mix(.29,.19,a));
+ if(flatten<1.)paint(el(p-V(sx,89),110.*(1.-flatten)+1.,11.),.17);
+ if(flatten<1.){
+ float shade=arc(p,V(x+38.,89.),V(sx-38.,89.),-15.);
+ paint(shade-7.,mix(.25,.17,a));
  }
  lamp(p-V(640,0),a);
  }
- float crown=90.+fold*914.;
- ladder(p,crown);
- if(fold>.01&&fold<.99){
- // Stretch the shadow into an ink ribbon before splitting it into rails.
- V foot=V(sx+(591.-sx)*fold,92.+fold*870.);
- for(int j=-1;j<=1;j+=2){
- V peg=V(591.+float(j)*52.,crown-3.);
- I(arc(p,peg,foot,24.*sin(t*6.))-(10.+13.*(1.-fold)));
+ // Spilled ink runs along the curb, then grows into two rails.
+ float crown=90.+fold*1100.;
+ float pool=flatten*(1.-go(33.,35.));
+ if(pool>.01){
+ V blot=p-V(mix(sx,506.,go(31.83,32.77)),95.);
+ I(el(blot,(122.+91.*sin(3.14*pool))*pool,23.*pool));
+ for(int j=0;j<5;j++){
+ float k=float(j);
+ V drip=blot-V(cos(k*2.7)*142.*pool,abs(sin(t*6.+k))*45.*pool);
+ I(el(drip,6.*pool,11.*pool));
  }
  }
- // The shadow unwinds into the ladder. Its head peels off at the top.
+ float wobble=hold(32.33,35.66,.64);
+ V rail=p-V(17.*sin(p.y*.013-t*7.)*wobble,0.);
+ ladder(rail,crown);
+ if(wobble>.05&&crown<880.){
+ V q=rail-V(506,crown);
+ I(E(0,0,64,16));
+ bowler(q-V(0,6),1.);
+ }
+ // At the upper end of the ladder the ink gathers on a star.
  float emerge=go(45.,48.);
  float fly=go(52.,53.);
- sx=mix(sx,591.,fold)+emerge*317.;
+ sx=mix(sx,506.,fold)+emerge*396.;
  float sy=92.+fold*870.+emerge*19.;
- if(fold<1.||emerge>0.){
+ if(flatten<1.||emerge>0.){
  sx+=fly*(115.*sin((t-52.)*1.14)+66.);
  sy+=fly*(42.*sin((t-52.)*3.)+38.);
  if(emerge>0.){
@@ -455,26 +673,28 @@ void scene(V p){
  c+=.49*exp(-length(st)*.025);
  }
  V q=rot((p-V(sx,sy))*V(-1,1),fly*.18*sin(t*3.));
- float scale=mix(1.-.96*fold,.61,emerge);
- q/=V(scale,max(scale,1.-fold));
+ float scale=mix(1.-.96*flatten,.61,emerge);
+ q/=V(mix(1.+.52*flatten,.61,fold),scale);
  float old=c;
- actor(q,1.,walk+hold(7.2,8.,.13)+hold(10.,10.87,.12),phase+hold(7.2,8.2,.15)*P*.75,0.,0.,blow,0.,0.,max(offer,fly),1.);
+ actor(q,1.,walk+hold(7.17,8.1,.13),0.,0.,blow,0.,0.,max(offer,fly),1.);
  c=mix(old,c,sat((scale-.05)*8.));
  }
  if(t>13.&&t<21.){
- float wind=pop(14.46,.38)+pop(18.33,.34)+pop(20.33,.23);
- V q=p-V(sx-132.,381.);
- float w=sat(wind);
- if(w>.03){
+ float wind=gust();
+ if(wind>.08){
+ V source=V(sx-lips.x,92.+lips.y);
+ V aim=V(640,525)+dodge();
+ if(t>19.8)aim+=V(54,87);
  for(int i=-1;i<=1;i++){
  float j=float(i);
- float d=arc(q,V(0,j*6.),V((774.-sx)*w,(124.+j*27.)*w),14.*j);
- paint(d-2.,.96);
+ V end=mix(source,aim+V(j*8.,j*27.),sat(wind*1.39));
+ float d=arc(p,source+V(0,j*5.),end,17.*j+10.);
+ paint(d-3.,.32);paint(d-1.8,.99);
  }
  }
  }
- float legphase=mix(phase,(y-92.)*P/78.,climb);
- actor(p-V(x,y),0.,walk+hold(30.,31.7,.28),legphase,reach,gasp,0.,idea,climb,offer,1.-2.*hold(22.,24.,.19));
+
+ actor(p-V(x,y),0.,walk,reach,gasp,0.,idea,climb,offer,1.-2.*hold(22.,24.,.19));
  if(gasp>.05){
  V q=p-V(x-80.,y+353.);
  for(int i=-1;i<=1;i++){
@@ -484,7 +704,7 @@ void scene(V p){
  }
  if(t>14.63&&t<15.65||t>18.56&&t<19.34||t>20.5&&t<21.5){
  float age=t-(t<16.?14.63:t<20.?18.56:20.5);
- V u=p-V(640.,534.+age*86.);
+ V u=p-V(640.,534.+age*86.)-dodge();
  u.x+=14.*sin(u.y*.059+age*9.);
  paint(el(u,3.+age*9.,24.+age*17.),mix(c,.9,.6*(1.-age)));
  }
@@ -497,6 +717,23 @@ void scene(V p){
  }
  c+=.48*idea*exp(-length(q)*.027);
  }
+ // Show the wake of the falling hat and a little impact burst.
+ if(t>20.48&&t<22.3){
+ V trail=p-V(x,y)-brim();
+ float turn=sign(21.32-t);
+ for(int j=-1;j<=1;j+=2){
+ V q=trail*V(j,turn);
+ paint(arc(q,V(74,-4),V(92,-57),5.)-1.6,.9);
+ }
+ }
+ if(t>=22.33&&t<22.77){
+ float u=sat((t-22.33)/.44);
+ for(int j=0;j<5;j++){
+ float a=.41+float(j)*.58;
+ V q=p-V(x,454)-V(cos(a),sin(a))*(88.+u*56.);
+ sparkle(q,14.*(1.-u)+.01,.97);
+ }
+ }
  if(t>51.96){
  V grip=V(sx,sy)+V(-1,1)*rot(V(202,284)*.61,-fly*.18*sin(t*3.));
  V source=grip+V(-42,46);
@@ -506,9 +743,10 @@ void scene(V p){
  V tip;
  float dt=t<61.?fract((t-52.)*2.):0.;
  float idx=floor((t-52.)*2.);
- V dest=V(192.+hash(V(71,idx))*258.,905.+hash(V(37,idx))*510.);
+ V dest=V(152.+hash(V(71,idx))*232.,905.+hash(V(37,idx))*510.);
  tip=mix(source,dest,dt);
  tip.y+=sin(P*dt)*99.;
+ if(t>=61.)tip=mix(source,V(663,690),go(61.,61.55));
  if(t>52.&&t<61.&&dt>.01)paint(arc(p,mix(source,tip,.84),tip,2.)-1.,.9);
  tip+=V(sin(t*9.)*6.,sin(t*5.)*3.);
  sparkle(p-tip,18.,1.);
@@ -569,10 +807,27 @@ void main(){
  t=floor(sec*12.)/12.;
  V uv=gl_FragCoord.xy/uRes;
  V frame=(uv-.5)*V(1280,720);
- float zoom=1.+.62*hold(8.2,10.,.63)+.32*hold(11.,19.,1.)+1.05*hold(21.,28.5,.64)+.17*hold(39.,55.,2.);
+ float zoom=1.+.62*hold(8.2,10.,.63)+.24*hold(11.,19.,1.)+1.05*hold(21.,28.5,.64)+.17*hold(39.,55.,2.);
  float rise=go(39.,48.);
- V center=V(640,360)+V(-202,54)*hold(21.,28.5,.64)+V(0,52)*hold(26.5,27.45,.34)+V(104,766)*rise;
+ V center=V(640,360)+V(-202,54)*hold(21.,28.5,.64)+V(0,52)*hold(26.5,27.45,.34)+V(62,758)*rise+V(-156,0)*hold(37.,45.,2.);
  center.y+=117.*hold(8.2,10.,.63);
+ // Low two-shot: the audience sees the extra step before the reaction.
+ if(t>=3.25&&t<5.25)zoom=1.-.135*(1.-go(4.,5.25));
+ if(t>=7.17&&t<8.42){zoom=1.84; center=V(633,187);}
+ if(t>=40.5&&t<43.25){zoom=1.97;center=V(485,173.+rise*780.);}
+ if(t>=13.&&t<14.25){zoom=1.98;center=V(855,409);}
+ if(t>=16.88&&t<18.8){zoom=1.69;center=V(660,414);}
+ if(t>=19.&&t<20.5){zoom=1.32;center=V(643,433);}
+ if(t>=20.5&&t<22.33){
+ zoom=1.2;
+ center=V(486.,451.+235.*sin((t-20.5)*P/1.84));
+ }
+ if(t>=30.5&&t<32.75){zoom=1.16;center=V(621,309);}
+ if(t>=33.25&&t<35.92){
+ zoom=1.39;
+ center=V(477,341.+52.*go(33.25,34.25));
+ }
+ if(t>=61.5){zoom=1.97;center=V(640,529);}
  V p=frame/zoom+center;
  aa=820./uRes.x/zoom;
  float seed=floor(sec*24.);
@@ -605,8 +860,8 @@ void main(){
  }
  float fadeIn=S(0.,.55,sec);
  float fadeOut=1.-S(63.55,63.97,sec);
- frame-=V(248.,-14.)*go(61.5,63.);
- c*=1.-S(779.-go(61.6,63.8)*805.,792.-go(61.6,63.8)*805.,length(frame));
+
+ c*=1.-S(779.-go(62.77,63.93)*805.,792.-go(62.77,63.93)*805.,length(frame));
  vec3 col=vec3(c*1.05+.012,c*1.006+.008,c*.885+.019)*fadeIn*fadeOut;
  fragColor=vec4(clamp(col,0.0,1.0),1.0);
 }

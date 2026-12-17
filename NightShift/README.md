@@ -28,12 +28,12 @@ float32 PCM. Only the latter includes footsteps, breath and match strikes.
 | Time | Action |
 | --- | --- |
 | 00–04 | Brush title and iris |
-| 04–10 | A walk cycle loses its reflection |
-| 10–21 | Three attempts with a shorter fuse each time |
+| 04–10 | The shadow marches one step too far |
+| 10–21 | Three strikes, a ducking streetlight and a flying bowler |
 | 21–30 | Double take, sulk and a bright idea |
-| 30–39 | The shadow stretches into a ladder |
-| 39–48 | Climb above the rooftops |
-| 48–64 | Sharing the light |
+| 30–39 | A puddle of ink springs up into a ladder |
+| 39–48 | Ten steps above the rooftops |
+| 48–64 | Sharing the light and a last star for the street |
 
 The fragment shader draws the figures from curved strokes and filled shapes.
 Character poses change twelve times a second, with separate exposures for
@@ -49,3 +49,14 @@ The SDL and EGL player shell is adapted from Infinite Press.
 ![The idea](docs/spark.jpg)
 ![Climbing out of town](docs/ladder.jpg)
 ![Coda](docs/stars.jpg)
+
+## Choreography
+
+The climb starts at drawing 465 (38.75 seconds). Each step spans ten
+drawings. Hands reach first, the leading boot lands on drawing eight,
+and the hips follow. Both players use the same step sounds from the score
+tape. The heel stays on its rung as the body moves past it.
+
+The bowler leaves the hand at 20⅓ seconds. A slide whistle follows the
+flight, with a constant change in pitch slope for two seconds. The second
+knock marks the hat settling after the impact.

@@ -9,7 +9,7 @@ def compose():
     rng = random.Random(31)
     events = []
     def hit(time, key, vel=82, duration=.42, fx=0):
-        start = max(0, round(time * 1000) + rng.randrange(-6, 7))
+        start = max(0, round(time * 1000) + (0 if fx else rng.randrange(-6, 7)))
         duration = min(duration, 63.72 - start/1000)
         pan = min(127, max(36, 80 + key-60))
         events.append((start, round(duration*1000), key, vel, pan, fx))
@@ -65,9 +65,27 @@ def compose():
                 hit(time+.009,k-12,45,.49)
     for time,chord in [(9.4,[42,60,63,69]),(20.6,[40,56,62,65]),(27,[55,71,77]),(62.6,[36,48,55,60,64,69,72,84])]:
         for j,k in enumerate(chord): hit(time+j*.019,k,76,.55 if time<60 else 1.08)
-    for time in [4.9,5.9,6.9,8.04,10.9,31.5]+[39.6+j*.83 for j in range(10)]:
-        hit(time,48 if time<35 else 52+int(time-39),93,.11,1)
-    for time in [14.2,18.12,20.16]: hit(time,49,97,.49,2)
+    # Stop the band for the extra footfall. Each boot lands on a drawing.
+    for time in [5,6,7,8+1/12,10+10/12,31,32]:
+        hit(time,48,93,.11,1)
+        hit(time+.018,78,43,.039,1)
+    # The step lasts ten drawings, the foot lands on the eighth.
+    for j in range(10):
+        time = 38.75+(j*10+8)/12
+        hit(time,49+j,82,.105,1)
+        hit(time+.013,73+j,45,.063,1)
+    # Springy lamp, hat glissando, hollow double knock, final gas flare.
+    for j,key in enumerate([76,72,69,65,64,69,74,81]):
+        hit(17.74+j*.13,key,45,.10,1)
+    hit(20+4/12,71,78,2,3)
+    for key in [40,48,66]:
+        hit(22+4/12,key,81,.13,1)
+        hit(22+6/12,key,44,.09,1)
+    for j,key in enumerate([96,91,88,84,79,76]):
+        hit(61.26+j*.193,key,50,.23,1)
+    hit(62.5,95,80,.58,1)
+    for time in [14.17,18.08,20.12]:
+        hit(time,49,97,.49,2)
     for time in [11.8,16.4,19.78,27.15,51.96]: hit(time,96,68,.64,1)
     return sorted(events)
 

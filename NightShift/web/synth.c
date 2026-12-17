@@ -12,10 +12,15 @@ float *render(void) {
         float f=hz[e[4]], v=e[5], pan=e[6]*.004f;
         float step[]={f,f*1.0023f,f*2.001f,f*3.009f};
         float x[]={v*.00110f,v*.00065f,v*.00078f,v*.00035f}, y[]={0,0,0,0};
-        const float damp[]={.99994f,.99991f,.99984f,.99965f};
-        float lp=0, attack=0;
+        float damp[]={.99994f,.99991f,.99984f,.99965f};
+        float lp=0, attack=0, slope=.0000037f;
         for (int n=0;n<len;n++,pos+=2) {
-            for(int j=0;j<4;j++){
+            if(e[7]==3){
+                step[0]+=slope;
+                slope-=8.4e-11f;
+                damp[0]=.999995f;
+            }
+            for(int j=0;j<(e[7]==3?1:4);j++){
                 y[j]+=x[j]*step[j];
                 x[j]-=y[j]*step[j];
                 y[j]*=damp[j];

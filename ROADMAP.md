@@ -445,15 +445,15 @@ The native x86-64 ELF and its standalone web edition must each fit in 65,536 byt
 
 ### 31 · [Night Shift](NightShift/) · 1920s rubber hose · 64 s
 
-A lamplighter on stilts lights a row of streetlamps. His shadow keeps blowing
-them out. He folds the shadow into a ladder to reach the moon, then hands it
-the match. The shadow lights the stars, one piano note at a time.
+The lamplighter stops. His shadow takes one more step. After three attempts
+to light a streetlamp and a mishap with a bowler hat, a pool of ink unfolds
+into a ladder. The pair climbs above the roofs to put the stars in place.
+The last star has somewhere else to be.
 
-Start with eight seconds on a single locked shot. The lamplighter takes two
-steps, stops and turns. The shadow takes a third step. Hold the silence before
-the double take. Plant the feet, let the knees buckle and have the hat arrive
-two drawings late. Use black ink, cream stock, iris wipes and a ragtime piano
-with just enough mechanical drift to feel played.
+A low two-shot gives away the extra step before a front-view double take.
+The lamp bends out of the wind and the bowler takes a two-second flight
+scored for slide whistle. Ten timed footfalls carry the action into the sky.
+The final iris closes on the street.
 
 ### 32 · The Last Drop · 1940s painted cels · 72 s
 

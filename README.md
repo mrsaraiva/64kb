@@ -219,7 +219,7 @@ Click any thumbnail to launch its standalone ≤ 64 KiB WebGL 2 + WASM player in
     <td align="center">
       <a href="https://64kb.msaraiva.org/NightShift.html"><img src="NightShift/docs/gaslight.jpg" alt="Night Shift" width="280"/></a><br/>
       <strong>31 · <a href="https://64kb.msaraiva.org/NightShift.html">Night Shift</a></strong><br/>
-      <sub>38,328 B native · 29,608 B web · 64s</sub><br/>
+      <sub>46,520 B native · 34,244 B web · 64s</sub><br/>
       <a href="https://64kb.msaraiva.org/NightShift.html">▶ Play</a> · <a href="NightShift/">Source</a>
     </td>
   </tr>
@@ -613,7 +613,7 @@ Swiss modular grids, *Musica Viva* concentric arcs, and Saul Bass kinetic paper 
 
 [![Night Shift](NightShift/docs/gaslight.jpg)](https://64kb.msaraiva.org/NightShift.html)
 
-**38,328 bytes native** · **29,608 bytes web** · 64 seconds · x86-64 assembly & GLSL · Linux
+**46,520 bytes native** · **34,244 bytes web** · 64 seconds · x86-64 assembly & GLSL · Linux
 
 A lamplighter tries to outwit his shadow in a rubber hose short scored for upright piano.
 

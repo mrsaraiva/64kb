@@ -43,7 +43,7 @@ def main():
     print("[verify] frames 0 and 3839 are exact pure black (0,0,0,255)")
 
     # 3. Determinism & non-black mid frames across all 4 acts
-    for f in ["720", "1440", "2430", "3480"]:
+    for f in ["465", "720", "1095", "1275", "1440", "2430", "3480", "3775"]:
         a = run_bin(bin_path, [f]).stdout
         b = run_bin(bin_path, [f]).stdout
         assert len(a) == hd_bytes

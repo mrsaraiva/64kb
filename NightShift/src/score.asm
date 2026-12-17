@@ -14,6 +14,10 @@ edge: dd 0.00390625
 one: dd 1.0
 wind: dd 0.000000000072
 filter: dd 0.27
+; Slide whistle: accelerate upwards then descend under gravity.
+slope: dd 0.0000037
+gravity: dd 0.000000000084
+sustain: dd 0.999995
 keys: incbin "rag.bin"
 score_end:
 section .text
@@ -55,7 +59,23 @@ synth_night_shift_audio:
     xorps xmm7,xmm7
     xorps xmm8,xmm8
     xorps xmm9,xmm9
+    movss xmm10,[slope]
 .sample:
+    cmp byte [r9+7],3
+    jne .piano
+    addss xmm0,xmm10
+    subss xmm10,[gravity]
+    movaps xmm4,xmm1
+    mulss xmm4,xmm0
+    addss xmm2,xmm4
+    movaps xmm4,xmm2
+    mulss xmm4,xmm0
+    subss xmm1,xmm4
+    mulss xmm1,[sustain]
+    mulss xmm2,[sustain]
+    movaps xmm4,xmm2
+    jmp .window
+.piano:
     movaps xmm4,xmm1
     mulps xmm4,xmm0
     addps xmm2,xmm4
