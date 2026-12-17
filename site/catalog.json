@@ -805,5 +805,33 @@
     "author": "Marcos Saraiva",
     "year": 2026,
     "nativeBytes": 46520
+  },
+  {
+    "dir": "NightShift",
+    "title": "Night Shift",
+    "id": "31",
+    "hero": "gaslight",
+    "thumb": "stars",
+    "seconds": 64,
+    "grid": [
+      1280,
+      720
+    ],
+    "cover": 720,
+    "genre": "Rubber hose cartoon",
+    "description": "A lamplighter tries to outwit his own shadow. A match, a ladder and a little ragtime turn their nightly quarrel into a sky full of stars.",
+    "film": true,
+    "category": "graphic-art",
+    "track": "pure-asm",
+    "tags": [
+      "cartoon",
+      "animation",
+      "1920s",
+      "ragtime",
+      "silent-film"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 38328
   }
 ]

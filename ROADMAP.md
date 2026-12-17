@@ -1,6 +1,6 @@
 # 64kb · Demo plans
 
-The [collection](README.md) includes all fifteen demos.
+The [collection](README.md) includes thirty-one demos. [Season 3](#season-3--animes--cartoons) is in development.
 The [pixel art series](#pixel-art-series) keeps its planned numbering across three console generations.
 Each Linux x86-64 executable has its own 65,536-byte ceiling.
 The six plans below follow PERIHELION and retain their original design targets.
@@ -436,3 +436,105 @@ Strict S-PPU rules: 256 × 224, 15-bit BGR palette (32,768 colors), Mode 7 affin
 | 29 | [Thermocline](Thermocline/) | Volumetric cloud raymarching & lightning | Flight up through an oceanic supercell into the quiet stratosphere. | Built (50,640 B) |
 | 30 | [Infinite Press](InfinitePress/) | Swiss graphic design & kinetic typography | Grids, circles and primary colors dancing to synthesized acoustic jazz drums. | Built (46,520 B) |
 
+
+## Season 3 · Animes & Cartoons
+
+Night Shift is playable. Shorts 32–37 are planned. Each tells a complete story without dialogue. Original
+characters, backgrounds, lettering, effects and scores are generated from code.
+The native x86-64 ELF and its standalone web edition must each fit in 65,536 bytes.
+
+### 31 · [Night Shift](NightShift/) · 1920s rubber hose · 64 s
+
+A lamplighter on stilts lights a row of streetlamps. His shadow keeps blowing
+them out. He folds the shadow into a ladder to reach the moon, then hands it
+the match. The shadow lights the stars, one piano note at a time.
+
+Start with eight seconds on a single locked shot. The lamplighter takes two
+steps, stops and turns. The shadow takes a third step. Hold the silence before
+the double take. Plant the feet, let the knees buckle and have the hat arrive
+two drawings late. Use black ink, cream stock, iris wipes and a ragtime piano
+with just enough mechanical drift to feel played.
+
+### 32 · The Last Drop · 1940s painted cels · 72 s
+
+A thimble-sized gardener carries a dewdrop across a sleeping garden to a wilted
+flower. Each footfall shakes a miniature upside-down landscape inside the drop.
+At sunrise the drop evaporates. A cloud hardly larger than the flower rains on it.
+
+Paint the garden once per shot from layered leaf silhouettes and stippled washes.
+Refract the background through the wobbling drop. Let a celesta figure climb
+through the woodwinds as the vapor rises.
+
+### 33 · Off the Record · Orchestral chase comedy · 64 s
+
+A concert-hall moth chases a bright white note that escapes a conductor's score.
+The five staff lines become a trampoline, a slingshot and finally the bars of a
+cage. The moth slips through. The conductor is trapped inside, still conducting.
+
+Write the orchestral hits first. Animate anticipation on held poses, cross the
+screen in a single elongated smear and cut to a very small, very distant impact.
+Give the moth a bassoon and the conductor a frantic piccolo.
+
+### 34 · Apartment 6B · 1960s graphic animation · 60 s
+
+A sleepless tenant follows a dripping sound through six impossible apartments.
+The camera pulls back to reveal a city shaped like a coffee maker. One last
+drop falls into the tenant's cup just as the alarm rings.
+
+Use flat gouache shapes, offset outlines and a restricted palette. Animate only
+the eyes, fingers or a single prop during long holds. The drip sets the tempo
+for brushed drums, muted trumpet and upright bass.
+
+### 35 · Signal Blue · 1980s Japanese cel animation · 72 s
+
+A coastal radio operator hears a distress call from a lighthouse demolished
+years ago. Racing the tide on a motorbike, she aims her headlamp through the
+surviving lens. A fleet of ghost fishing boats finds its way home.
+
+Build the visor close-up first. A sweep of light reveals her eyes, the reflection
+of the road and a convoy of lights out at sea. Cut between detailed painted
+backgrounds, hard two-tone shadows and fast streaks of reflected neon. FM bass,
+gated snare and a soaring analog lead give way to a lone radio tone.
+
+### 36 · Rain Check · Contemporary Japanese animation · 72 s
+
+Two strangers at opposite ends of a tram shelter silently inch their umbrellas
+toward a stray dog in the rain. Their hands almost touch. The tram leaves
+without them. In the reflection of a puddle, three figures walk home together.
+
+Spend the drawing budget on hands, weight shifts, glances and the dog's wet
+fur. Keep the camera close. Animate rain, refracted lights and passing traffic
+at display rate around sparse character drawings. Score the final walk with
+felt piano and a quiet string quartet.
+
+### 37 · Cordel de Vento · Brazilian woodcut animation · 64 s
+
+A gust tears a paper bird from a cordel booklet at a market. It flies across
+successive printed pages, carrying ink from a black storm cloud to a dry
+riverbed. A blue river runs through every booklet hanging on the line.
+
+Carve the silhouettes with directional hatching. Change the cuts on each new
+drawing, keeping the paper grain fixed. Reserve the only colored ink for the
+river. A rabeca answers the bird over a syncopated zabumba.
+
+### Original production test
+
+Prototype Night Shift before committing to a shared renderer. Encode curved
+outlines as short chains of quadratic segments, mirror paired limbs and store
+poses as quantized offsets from a rest drawing. Allow replacement drawings for
+hands, eyes, profiles and extreme poses. Drive timing from the score clock.
+Expose drawings for one, two or three frames at 24 fps while presenting at
+60 Hz. Check the timing at 30 Hz too.
+
+| Initial allocation per edition | KiB |
+| --- | ---: |
+| Player, drawing primitives and compositing | 14 |
+| Character shapes and replacement drawings | 14 |
+| Poses, timing and camera | 9 |
+| Backgrounds and effects | 9 |
+| Synthesizer and score | 14 |
+| Reserve | 4 |
+
+Measure the actual ELF and HTML independently after the first shot. Watch it
+muted at thumbnail size. The extra footstep and the lamplighter's reaction
+must read clearly before adding film wear, music or a second scene.
