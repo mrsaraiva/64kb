@@ -1,0 +1,44 @@
+"""Assemble a standalone Thermocline experiment in a disposable build tree."""
+import argparse
+from pathlib import Path
+import shutil
+import subprocess
+
+LAB = Path(__file__).resolve().parent
+ROOT = LAB.parents[1]
+SOURCE = ROOT / "Thermocline"
+CAMERA = "    getCamera(t, camPos, camTarget, camRoll, fovDeg);"
+FIXED = """    camPos=vec3(1.6,0.072,-2.5); camTarget=camPos+vec3(1.45,-0.13,0.65); camRoll=0.; fovDeg=48.;"""
+
+
+def build(water, shot):
+    out = ROOT / "tmp" / "swell" / f"{water}-{shot}"
+    out.mkdir(parents=True, exist_ok=True)
+    for folder in ("src", "shaders", "tools"):
+        shutil.copytree(SOURCE / folder, out / folder, dirs_exist_ok=True)
+    shutil.copy2(SOURCE / "Makefile", out)
+    if water == "spectral":
+        subprocess.run(["patch", "-s", "--fuzz=0", "-p1", "-i", LAB / "swell.patch"],
+                       cwd=out, check=True)
+        shutil.copy2(LAB / "sea.comp", out / "shaders")
+    if shot != "original":
+        path = FIXED if shot == "fixed" else (LAB / "camera.glsl").read_text()
+        for shader in ("clouds.frag", "thermocline.frag"):
+            file = out / "shaders" / shader
+            source = file.read_text()
+            if source.count(CAMERA) != 1:
+                raise ValueError(f"Camera call changed in {shader}")
+            file.write_text(source.replace(CAMERA, CAMERA + "\n" + path))
+    subprocess.run(["make", "-Bs"], cwd=out, check=True)
+    binary = out / "build" / "thermocline"
+    if binary.stat().st_size > 65536:
+        raise ValueError(f"{binary} exceeds 64 KiB")
+    print(binary)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--water", choices=["original", "spectral"], default="spectral")
+    parser.add_argument("--shot", choices=["original", "fixed", "flight"], default="flight")
+    args = parser.parse_args()
+    build(args.water, args.shot)

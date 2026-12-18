@@ -1,0 +1,307 @@
+--- a/Makefile
++++ b/Makefile
+@@ -6,7 +6,7 @@
+ 
+ BIN := build/thermocline
+ OBJ := build/thermocline.o
+-SHADERS := shaders/noise3d.comp shaders/quad.vert shaders/clouds.frag shaders/thermocline.frag shaders/post.frag
++SHADERS := shaders/sea.comp shaders/noise3d.comp shaders/quad.vert shaders/clouds.frag shaders/thermocline.frag shaders/post.frag
+ 
+ .PHONY: all run check test movie uhd package clean stills
+ 
+@@ -18,7 +18,7 @@
+ 		SHADER_QUAD_VERT   shaders/quad.vert \
+ 		SHADER_CLOUDS_FRAG shaders/clouds.frag \
+ 		SHADER_MAIN_FRAG   shaders/thermocline.frag \
+-		SHADER_POST_FRAG   shaders/post.frag
++		SHADER_POST_FRAG   shaders/post.frag SHADER_SEA shaders/sea.comp
+ 
+ $(OBJ): src/main.asm src/gpu.asm src/score.asm build/shaders_gen.inc
+ 	@mkdir -p build
+--- a/src/gpu.asm
++++ b/src/gpu.asm
+@@ -14,6 +14,8 @@
+ %define GL_RGBA                             0x1908
+ %define GL_PACK_ALIGNMENT                   0x0D05
+ %define GL_TEXTURE_2D                       0x0DE1
++%define GL_TEXTURE_2D_ARRAY                 0x8C1A
++%define GL_READ_WRITE                       0x88BA
+ %define GL_TEXTURE_WRAP_S                   0x2802
+ %define GL_TEXTURE_WRAP_T                   0x2803
+ %define GL_TEXTURE_MAG_FILTER               0x2800
+@@ -71,6 +73,8 @@
+ %define GL_PROC_COUNT               28
+ 
+ section .bss
++r_sea: resd 1
++r_surface: resd 1
+     g_gl:           resq GL_PROC_COUNT
+     r_vao:          resd 1
+     r_prog_cloud:   resd 1
+@@ -488,6 +492,45 @@
+     call    [rel g_gl + GL_glMemoryBarrier]
+ 
+     ; prog_cloud (half-res volumetric cloud pass)
++    ; Periodic, three-layer displacement field. Texture and image unit 2.
++    mov edi,GL_COMPUTE_SHADER
++    lea rsi,[rel SHADER_SEA]
++    call compile_shader
++    mov edi,eax
++    xor esi,esi
++    call link_program2
++    mov [rel r_sea],eax
++    mov edi,1
++    lea rsi,[rel r_surface]
++    call glGenTextures
++    mov edi,GL_TEXTURE0+2
++    call [rel g_gl + GL_glActiveTexture]
++    mov edi,GL_TEXTURE_2D_ARRAY
++    mov esi,[rel r_surface]
++    call glBindTexture
++    mov edi,GL_TEXTURE_2D_ARRAY
++    mov esi,1
++    mov edx,GL_RGBA16F
++    mov ecx,256
++    mov r8d,256
++    mov r9d,3
++    call [rel g_gl + GL_glTexStorage3D]
++    mov edi,GL_TEXTURE_2D_ARRAY
++    mov esi,GL_TEXTURE_MIN_FILTER
++    mov edx,GL_LINEAR
++    call glTexParameteri
++    mov edi,2
++    mov esi,[rel r_surface]
++    xor edx,edx
++    mov ecx,1
++    xor r8d,r8d
++    mov r9d,GL_READ_WRITE
++    sub rsp,16
++    mov dword [rsp],GL_RGBA16F
++    call [rel g_gl + GL_glBindImageTexture]
++    add rsp,16
++    mov edi,GL_TEXTURE0
++    call [rel g_gl + GL_glActiveTexture]
+     mov     edi, GL_VERTEX_SHADER
+     lea     rsi, [rel SHADER_QUAD_VERT]
+     call    compile_shader
+@@ -687,6 +730,28 @@
+     mov     r12d, edi               ; save flip
+ 
+     ; Pass 1: Half-res volumetric clouds & rain
++    ; Finish sampler reads before writing the next frame into the same array.
++    mov edi,GL_SHADER_IMAGE_ACCESS_BARRIER_BIT
++    call [rel g_gl + GL_glMemoryBarrier]
++    mov edi,[rel r_sea]
++    call [rel g_gl + GL_glUseProgram]
++    xor edi,edi
++    movss xmm0,[rsp]
++    call [rel g_gl + GL_glUniform1f]
++    xor ebx,ebx
++.sea_pass:
++    mov edi,1
++    mov esi,ebx
++    call [rel g_gl + GL_glUniform1i]
++    mov edi,256
++    mov esi,3
++    mov edx,1
++    call [rel g_gl + GL_glDispatchCompute]
++    mov edi,GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT
++    call [rel g_gl + GL_glMemoryBarrier]
++    inc ebx
++    cmp ebx,2
++    jl .sea_pass
+     xor     edi, edi
+     xor     esi, esi
+     mov     edx, [rel r_cw]
+--- a/shaders/thermocline.frag
++++ b/shaders/thermocline.frag
+@@ -402,27 +402,43 @@
+     vec2 hitEarth = raySphere(ro, rd, EARTH_C, R_E);
+     if (hitEarth.x < 0.0 || hitEarth.x > maxDist) {
+         float corona = exp(-(1.0 - max(mu, 0.0)) * 450.0) * 0.42;
+-        sky += corona * skyTrans * vec3(1.5, 0.72, 0.36);
++        sky += (corona+75.*smoothstep(.999935,.99997,mu))*skyTrans * vec3(1.5, 0.72, 0.36);
+     }
+     return sky;
+ }
+ 
+ /* ---------------- Storm-Tossed Ocean Shader (Act I) ---------------- */
+-float oceanHeight(vec2 xz, float time) {
+-    float s1 = pow(0.5 + 0.5 * sin(dot(xz, vec2(0.31, 0.95)) * 11.0 + time * 2.6 + noise2(xz * 1.8) * 1.6), 2.3) * 0.012;
+-    float s2 = pow(0.5 + 0.5 * sin(dot(xz, vec2(-0.48, 0.88)) * 17.5 + time * 3.3 + noise2(xz * 2.6) * 1.4), 2.3) * 0.007;
+-    float c1 = (fbm2(xz * 4.8 + vec2(time * 0.9, time * 2.1)) - 0.5) * 0.015;
+-    float c2 = (fbm2(xz * 16.0 + vec2(-time * 1.4, time * 3.0)) - 0.5) * 0.006;
+-    return s1 + s2 + c1 + c2;
++layout(binding=2) uniform sampler2DArray sea;
++// Parametric surface: vertical displacement followed by horizontal drift.
++vec3 band(vec2 p,float layer){
++    return textureLod(sea,vec3(p*(layer==0.?.25:layer==1.?2.:16.),layer),0.).xzw;
+ }
+-
+-vec3 oceanNormal(vec2 xz, float time, float dist) {
+-    float eps = max(0.006, dist * 0.0014);
+-    float hL = oceanHeight(xz - vec2(eps, 0.0), time);
+-    float hR = oceanHeight(xz + vec2(eps, 0.0), time);
+-    float hD = oceanHeight(xz - vec2(0.0, eps), time);
+-    float hU = oceanHeight(xz + vec2(0.0, eps), time);
+-    return normalize(vec3(hL - hR, 2.0 * eps, hD - hU));
++vec3 wave(vec2 p,float d){
++    vec3 a=band(p,0.);
++    a+=band(p+a.yz*.55,1.)*(1.-smoothstep(.45,3.8,d));
++    return a*vec3(1.,1.05,1.05);
++}
++float gap(vec3 c,vec3 r,float d){
++    vec3 p=c+r*d;
++    vec2 q=p.xz;
++    vec2 u=q-wave(q,d).yz;
++    u=q-wave(u,d).yz;
++    return p.y+dot(p.xz,p.xz)/1040.-wave(u,d).x*(1.-smoothstep(3.,9.,d));
++}
++vec3 slope(vec2 p,float d,out float fold,out float level){
++    vec2 u=p-wave(p,d).yz;
++    u=p-wave(u,d).yz;
++    u=p-wave(u,d).yz;
++    level=wave(u,d).x;
++    vec2 e=vec2(max(.002,d*.0013),0.);
++    vec3 a=(wave(u+e,d)-wave(u-e,d))/(2.*e.x);
++    vec3 b=(wave(u+e.yx,d)-wave(u-e.yx,d))/(2.*e.x);
++    vec3 n=cross(b.yxz+vec3(0,0,1),a.yxz+vec3(1,0,0));
++    fold=1.-n.y;
++    vec2 c=u+.45*wave(u,d).yz, f=vec2(.00048+.0009*d,0);
++    vec2 cap=vec2(band(c+f,2.).x-band(c-f,2.).x,band(c+f.yx,2.).x-band(c-f.yx,2.).x);
++    n.xz-=cap*(1.-smoothstep(.18,1.15,d))*.46/f.x;
++    return normalize(vec3(n.x,max(n.y,.15),n.z));
+ }
+ 
+ /* ---------------- Main Full-Res Composite ---------------- */
+@@ -454,19 +470,26 @@
+     bool hitsOcean = (hitE.x > 0.0);
+     float maxDist = hitsOcean ? hitE.x : 265.0;
+ 
+-    vec3 oceanPos = camPos + rd * maxDist;
+-    float camH = length(camPos - EARTH_C) - R_E;
+-    if (hitsOcean && maxDist < 10.0 && camH < 3.0) {
+-        float tRay = maxDist - 0.08;
+-        for (int i = 0; i < 6; i++) {
+-            vec3 pTry = camPos + rd * max(tRay, 0.04);
+-            float hTry = length(pTry - EARTH_C) - R_E;
+-            float wH = oceanHeight(pTry.xz, t);
+-            tRay += (hTry - wH) * 0.65;
++    float camH=length(camPos-EARTH_C)-R_E;
++    if(camH<2. && dot(rd,worldUp)<.32){
++        float v=dot(rd,worldUp);
++        float d=max(.006,(camH-.095)/max(-v,.00001)),lo=d;
++        for(int i=0;i<68 && d<10.;i++){
++            float g=gap(camPos,rd,d);
++            if(g<0.){
++                for(int j=0;j<6;j++){
++                    float m=.5*(lo+d);
++                    if(gap(camPos,rd,m)>0.)lo=m;else d=m;
++                }
++                hitsOcean=true;
++                maxDist=d;
++                break;
++            }
++            lo=d;
++            d+=max(.00065+d*.0025,g/(.78-v));
+         }
+-        maxDist = max(tRay, 0.04);
+-        oceanPos = camPos + rd * maxDist;
+     }
++    vec3 oceanPos=camPos+rd*maxDist;
+ 
+     vec4 cSamp = texture(u_cloud, uv);
+     vec4 dSamp = texture(u_cloudDepth, uv);
+@@ -514,7 +537,7 @@
+             vec3 skyTrans;
+             vec3 airCol = evalSky(camPos, rd, sunDir, maxDist, skyTrans);
+             vec3 surfN = normalize(oceanPos - EARTH_C);
+-            vec3 n = oceanNormal(oceanPos.xz, t, maxDist);
++            float fold,h; vec3 n=slope(oceanPos.xz,maxDist,fold,h);
+             n = normalize(mix(n, surfN, smoothstep(4.5, 38.0, maxDist)));
+             vec3 V = -rd;
+             float NdotV = max(dot(n, V), 0.001);
+@@ -525,30 +548,32 @@
+             vec3 rSkyT;
+             vec3 reflCol = evalSky(oceanPos, reflDir, sunDir, 220.0, rSkyT);
+             float wallRefl = smoothstep(0.32, 0.88, dot(normalize(reflDir.xz + vec2(1e-4)), normalize(vec2(0.0, 1.0))))
+-                           * smoothstep(0.65, 0.01, reflDir.y);
++                           * (1.-smoothstep(.01,.65,reflDir.y));
+             reflCol = mix(reflCol, vec3(0.008, 0.014, 0.030), wallRefl * 0.88);
+             reflCol += strikes[0].col * strikes[0].env * wallRefl * 0.35;
+ 
+             vec3 H = normalize(sunDir + V);
+             float NdotH = max(dot(n, H), 0.0);
+-            float spec = (NdotH > 0.001) ? (pow(NdotH, 260.0) * 4.5 + pow(NdotH, 36.0) * 0.22) : 0.0;
+-            vec3 sunRefl = sunCol * spec * skyTrans;
+-
+-            float crest = oceanHeight(oceanPos.xz, t) * 58.0;
+-            float sss = pow(max(dot(rd, sunDir) * 0.5 + 0.5, 0.0), 3.0) * smoothstep(0.18, 0.98, crest);
+-            vec3 waterCol = vec3(0.002, 0.008, 0.019) + vec3(0.010, 0.038, 0.048) * sss;
+-
+-            float foamDist = 1.0 - smoothstep(3.0, 11.0, maxDist);
+-            float foamMask = 0.0;
+-            if (foamDist > 0.001) {
+-                float streak = fbm2(oceanPos.xz * vec2(16.0, 5.0) + vec2(0.0, t * 2.6));
+-                foamMask = smoothstep(0.78, 1.05, crest * 0.60 + streak * 0.45) * foamDist;
+-            }
+-            vec3 foamCol = vec3(0.20, 0.26, 0.34) + sunCol * 0.08;
++            // Smith masking and GGX distribution, with unresolved distant waves.
++            float a=mix(.085,.27,smoothstep(.3,8.,maxDist));
++            float a2=a*a,L=max(.001,dot(n,sunDir));
++            float k=NdotH*NdotH*(a2-1.)+1.;
++            float D=a2/(PI*k*k);
++            float G=.5/(L*sqrt(a2+(1.-a2)*NdotV*NdotV)+NdotV*sqrt(a2+(1.-a2)*L*L));
++            float F=.02+.98*pow(1.-clamp(dot(H,V),0.,1.),5.);
++            vec3 sunRefl=sunCol*min(15.,D*G*F*L*1.24)*skyTrans;
++            sunRefl*=smoothstep(-.035,.035,dot(n,sunDir));
++            float rim=pow(clamp(dot(rd,sunDir)*.5+.5,0.,1.),4.);
++            float crest=smoothstep(.002,.038,h+.018*fold);
++            vec3 waterCol=vec3(.003,.013,.028)+vec3(.012,.077,.089)*crest*(.22+rim);
++            vec2 q=oceanPos.xz*vec2(55.,110.)+vec2(t*6.,t*14.);
++            float lace=fbm2(q)+.32*(noise2(q*5.+3.*band(oceanPos.xz,1.).yz)-.5)*(1.-smoothstep(.25,1.6,maxDist));
++            float foam=smoothstep(.46,.87,fold+.22*crest+.55*(lace-.5))*(1.-smoothstep(2.,8.,maxDist));
++            vec3 foamCol=(vec3(.26,.35,.42)+sunCol*L*.4)*(.6+lace);
++            vec3 oceanShaded=mix(waterCol,reflCol,fresnel)+sunRefl;
++            oceanShaded=mix(oceanShaded,foamCol,foam);
+ 
+-            vec3 oceanShaded = mix(waterCol, reflCol, fresnel) + sunRefl;
+-            oceanShaded = mix(oceanShaded, foamCol, foamMask * 0.50);
+-            bgCol = oceanShaded * skyTrans + airCol;
++            bgCol = mix(oceanShaded * skyTrans + airCol,vec3(.44,.57,.66)+sunCol*rim*.38,.34*smoothstep(2.,15.,maxDist)*(1.-smoothstep(1.,5.,camH)));
+         } else {
+             vec3 skyTrans;
+             vec3 sky = evalSky(camPos, rd, sunDir, 280.0, skyTrans);
+--- a/shaders/clouds.frag
++++ b/shaders/clouds.frag
+@@ -303,13 +303,6 @@
+     return smoothstep(0.02, 0.46, cloud) * scale;
+ }
+ 
+-float oceanHeight(vec2 xz, float time) {
+-    float s1 = pow(0.5 + 0.5 * sin(dot(xz, vec2(0.31, 0.95)) * 11.0 + time * 2.6 + noise2(xz * 1.8) * 1.6), 2.3) * 0.012;
+-    float s2 = pow(0.5 + 0.5 * sin(dot(xz, vec2(-0.48, 0.88)) * 17.5 + time * 3.3 + noise2(xz * 2.6) * 1.4), 2.3) * 0.007;
+-    float c1 = (fbm2(xz * 4.8 + vec2(time * 0.9, time * 2.1)) - 0.5) * 0.015;
+-    float c2 = (fbm2(xz * 16.0 + vec2(-time * 1.4, time * 3.0)) - 0.5) * 0.006;
+-    return s1 + s2 + c1 + c2;
+-}
+ 
+ void main() {
+     vec2 uv = v_uv;
+@@ -350,16 +343,6 @@
+     float maxDist = hitsOcean ? hitE.x : 265.0;
+ 
+     float camH = length(camPos - EARTH_C) - R_E;
+-    if (hitsOcean && maxDist < 10.0 && camH < 3.0) {
+-        float tRay = maxDist - 0.08;
+-        for (int i = 0; i < 6; i++) {
+-            vec3 pTry = camPos + rd * max(tRay, 0.04);
+-            float hTry = length(pTry - EARTH_C) - R_E;
+-            float wH = oceanHeight(pTry.xz, t);
+-            tRay += (hTry - wH) * 0.65;
+-        }
+-        maxDist = max(tRay, 0.04);
+-    }
+ 
+     vec2 shellOuter = raySphere(camPos, rd, EARTH_C, R_E + 14.8);
+     vec2 shellInner = raySphere(camPos, rd, EARTH_C, R_E + 0.72);
