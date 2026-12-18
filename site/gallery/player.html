@@ -133,19 +133,20 @@
     screenGl.width = w * SCALE;
     screenGl.height = h * SCALE;
     seek.max = count - 1;
-    let resizeTargets,
+    let backendName = "WebGL 2", resizeTargets,
       displayed = cover;
     function label() {
       backend.textContent =
-        screenGl.width + "×" + screenGl.height + " · WebGL 2 + WASM";
+        screenGl.width + "×" + screenGl.height + " · " + backendName + " + WASM";
     }
     label();
     window.onerror = (msg) => {
       errorText.textContent = msg;
     };
-    const g = screenGl.getContext("webgl2", { antialias: false, alpha: false }),
+    const lazy = DEFER_CONTEXT;
+    let g = lazy ? null : screenGl.getContext("webgl2", { antialias: false, alpha: false }),
       [v, f, p, geometry] = SHADERS;
-    if (!g) {
+    if (!lazy && !g) {
       play.disabled = true;
       throw Error("Enable WebGL 2 to play this demo.");
     }
@@ -327,7 +328,7 @@
     };
     document.onpointermove = document.onkeydown = reveal;
     const pixel = SCALE !== 1;
-    const limit = Math.min(
+    const limit = lazy ? 4096 : Math.min(
       g.getParameter(g.MAX_TEXTURE_SIZE),
       g.getParameter(g.MAX_RENDERBUFFER_SIZE),
     );
@@ -345,8 +346,8 @@
       screenGl.height = pixel ? h * y : h;
       resizeTargets?.();
       if (
-        g.drawingBufferWidth !== screenGl.width ||
-        g.drawingBufferHeight !== screenGl.height
+        g && (g.drawingBufferWidth !== screenGl.width ||
+        g.drawingBufferHeight !== screenGl.height)
       )
         throw Error("Resolution unavailable");
       label();

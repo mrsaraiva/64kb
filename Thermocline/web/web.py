@@ -1,7 +1,8 @@
-"""Web build plugin for Demo 29 · Thermocline (WebGL 2 + WASM)."""
+"""Web build plugin for Demo 29 · Thermocline (WebGPU / WebGL 2 + WASM)."""
 
 import base64
 import gzip
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -94,6 +95,11 @@ def _adapt_main_frag(raw: str) -> str:
     )
     s = _fix_es300_arrays(s)
     s = s.replace(
+        "layout(binding=2) uniform sampler2DArray sea;",
+        "uniform highp sampler2DArray sea;",
+    )
+    s = s.replace("material*.25,11.", "material*.25,3.")
+    s = s.replace(
         "vec3 cloudLight = cSamp.rgb;",
         "vec3 cloudLight = unpackHDR(cSamp.rgb);",
     )
@@ -144,22 +150,104 @@ def prepare_music(src: Path, work: Path) -> Path:
     return Path(__file__).resolve().parent / "synth.c"
 
 
+def shrink(s):
+    # inline immediately used loads
+    def fn(m):
+        s = m[0]
+        for _ in range(3):
+            lines = s.splitlines()
+            for i, l in enumerate(lines):
+                g = re.fullmatch(r"\s*let (_e\d+) = (.+);", l)
+                if not g:
+                    continue
+                var, expr = g.groups()
+                if not re.fullmatch(r"[\w.]+|\(\*\w+\)(\.\w+)?", expr):
+                    continue
+                pat = r"\b" + var + r"\b"
+                j = i + 1
+                while (
+                    j < len(lines)
+                    and (not lines[j] or "let _e" in lines[j])
+                    and not re.search(pat, lines[j])
+                ):
+                    j += 1
+                if (
+                    j < len(lines)
+                    and re.search(pat, lines[j])
+                    and not re.search(pat, "\n".join(lines[j + 1 :]))
+                ):
+                    lines[j] = re.sub(pat, expr, lines[j])
+                    lines[i] = ""
+            s = "\n".join(l for l in lines if l)
+        return s
+
+    s = re.sub("fn .*?\n}", fn, s, flags=re.S)
+    s = re.sub(r"vec(\d)<([fui])32>", r"vec\1\2", s)
+    s = re.sub(r"\s+", r" ", s)
+    s = re.sub(r"\s*([(){}=;,:*+/<>@&|\[\]])\s*", r"\1", s)
+    return s
+
+
 def build_renderer(root: Path, work: Path) -> tuple[str, str]:
     sh = root / "shaders"
-    shaders = [
-        _adapt_vert((sh / "quad.vert").read_text(encoding="utf-8")),
-        _adapt_noise_frag((sh / "noise3d.comp").read_text(encoding="utf-8")),
-        _adapt_cloud_frag((sh / "clouds.frag").read_text(encoding="utf-8")),
-        _adapt_main_frag((sh / "thermocline.frag").read_text(encoding="utf-8")),
-        _adapt_post_frag((sh / "post.frag").read_text(encoding="utf-8")),
-    ]
-    blob = gzip.compress(
-        json.dumps(shaders, separators=(",", ":")).encode("utf-8"),
-        compresslevel=9,
-        mtime=0,
+    web = root / "web"
+    sea = (sh / "sea.comp").read_text()
+    spectrum = sea[sea.index("vec2 cis") : sea.index("vec2 drift")]
+    history = sea[sea.index("void history") : sea.index("void main")]
+    history = history.replace(
+        "imageStore(sea,ivec3(p,11),vec4(wake*.36));", "field=vec4(wake*.36);"
     )
-    packed = base64.b64encode(blob).decode("ascii")
-    js = (Path(__file__).resolve().parent / "render.js").read_text(encoding="utf-8")
-    js = re.sub(r"^[ \t]+", "", js, flags=re.M)
-    js = re.sub(r"^//.*\n", "", js, flags=re.M)
-    return js.replace("PACKED", packed), "loadDemo();"
+    glsl = [
+        _adapt_vert((sh / "quad.vert").read_text()),
+        _adapt_noise_frag((sh / "noise3d.comp").read_text()),
+        _adapt_cloud_frag((sh / "clouds.frag").read_text()),
+        _adapt_main_frag((sh / "thermocline.frag").read_text()),
+        _adapt_post_frag((sh / "post.frag").read_text()),
+        _minify_glsl(
+            (web / "fft.frag")
+            .read_text()
+            .replace("// SPECTRUM", spectrum)
+            .replace("// HISTORY", history)
+        ),
+    ]
+    wgsl = []
+    for name in ["noise3d.comp", "sea", "clouds.frag", "thermocline.frag", "post.frag"]:
+        src = ((web if name == "sea" else web / "wgsl") / (name + ".wgsl")).read_text()
+        if name != "sea" and not src.splitlines()[0].endswith(
+            hashlib.sha256((sh / name).read_bytes()).hexdigest()
+        ):
+            raise ValueError(
+                f"Stale WGSL for {name}. Run python3 Thermocline/tools/wgsl/generate.py"
+            )
+        wgsl.append(shrink(re.sub("//.*", "", src)))
+    js = "\n".join(
+        (web / name).read_text() for name in ("gpu.js", "fft.js", "render.js")
+    )
+    return (
+        js.replace("WGSL", json.dumps(wgsl)).replace("GLSL", json.dumps(glsl)),
+        "loadDemo();",
+    )
+
+
+DEFER_CONTEXT = True
+
+
+def pack_player(html):
+    # Both shader languages, controls and synth share a single gzip stream.
+    # Decode locally with the browser's built-in inflater, including on file://.
+    packed = base64.b64encode(
+        gzip.compress(html.encode(), compresslevel=9, mtime=0)
+    ).decode()
+    return (
+        """<!doctype html><meta charset=utf-8><title>Thermocline · 64kb</title>
+<body style="background:#090b10;color:white"><script>
+(async()=>{
+const data=Uint8Array.from(atob('"""
+        + packed
+        + """'),c=>c.charCodeAt(0));
+const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"));
+const source=await new Response(stream).text();
+document.open();document.write(source);document.close()
+})().catch(e=>document.body.textContent=e.message)
+</script>"""
+    )

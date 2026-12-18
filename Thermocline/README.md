@@ -1,6 +1,30 @@
-# THERMOCLINE
+# THERMOCLINE Remastered
 
 A 64 KiB Linux x86-64 procedural cinematic demo depicting an aerial ascent from a storm-tossed ocean through a towering volumetric supercell into the quiet stratosphere.
+
+The remaster runs in **62,928 bytes** on Linux. A 256 × 256 inverse FFT
+reconstructs a wind-driven sea from a wave spectrum. Eight earlier samples
+of the wave field leave foam behind the breaking crests even when seeking
+directly to a frame. Cloud cover attenuates the sun and its shafts during
+the climb. Branching flashes and rolling thunder mark the passage through
+the storm.
+
+## Browser edition
+
+[Play in the browser](https://64kb.msaraiva.org/Thermocline.html) or run
+`python3 site/build.py` from the repository root and open
+`site/dist/Thermocline.html`. The offline file fits both renderers and
+the WebAssembly synthesizer in **64,278 bytes** in the reference build.
+
+- WebGPU runs the sea transform in compute passes. WebGL 2 uses fragment
+  passes and a texture atlas, with simpler waves on limited hardware.
+- Append `?gl` to force WebGL 2 or `?eco` for lower-resolution clouds.
+  Combine them with `?gl&eco`.
+- The gallery build uses the checked-in WGSL. After editing the native
+  cloud, noise, scene or post shaders, run
+  `python3 Thermocline/tools/wgsl/generate.py` from the repository root
+  with Cargo installed. The sea compute kernel lives in `web/sea.wgsl`
+  and is maintained separately.
 
 ## Overview (72s · 4,320 frames @ 60 fps)
 - **Act I (`0–18s`) — Dark Ocean & Gathering Wall**: Fast low-altitude flight over choppy multi-scale storm waves toward a brooding slate-blue supercell wall cloud backlit by a low golden-coral sunset, with slanted rain curtains sweeping across the horizon.

@@ -1,0 +1,7 @@
+[package]
+name="wg"
+version="0.1.0"
+edition="2021"
+[dependencies]
+# Naga 30.0.1 gates the GLSL frontend interpolation helper on spv-in.
+naga={ version="=30.0.1", features=["glsl-in","wgsl-out","spv-in"] }

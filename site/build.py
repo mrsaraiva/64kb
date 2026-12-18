@@ -295,7 +295,8 @@ def build():
             )
 
         html = (
-            template.replace("RENDERER", renderer)
+            template.replace("DEFER_CONTEXT", json.dumps(getattr(plugin, "DEFER_CONTEXT", False)))
+            .replace("RENDERER", renderer)
             .replace(
                 "STARTUP",
                 startup
@@ -330,6 +331,8 @@ def build():
         if demo == "Sertao":
             html = re.sub(r"^[ \t]+", "", html, flags=re.M)
             html = re.sub(r"^//.*\n", "", html, flags=re.M)
+        if plugin and hasattr(plugin, "pack_player"):
+            html = plugin.pack_player(html)
         size = len(html.encode())
         if size > 65536:
             raise ValueError(f"{demo} exceeds limit at {size} bytes")

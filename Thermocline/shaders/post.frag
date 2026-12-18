@@ -116,7 +116,8 @@ void main() {
     col += (bloom / 6.411) * 0.45;
 
     /* Exposure + ACES filmic tone map + subtle cinematic vignette */
-    col *= 1.08;
+    // Smooth exposure pull into the storm, independent of playback history.
+    col *= 1.08 + .23*smoothstep(18.,27.,u_time)*(1.-smoothstep(29.,38.,u_time));
     vec3 mapped = acesTone(col);
     vec2 vq = uv * 2.0 - 1.0;
     float vig = 1.0 - 0.16 * dot(vq, vq);

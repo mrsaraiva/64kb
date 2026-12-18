@@ -1,5 +1,7 @@
 # Swell · Thermocline ocean experiment
 
+The official Thermocline now contains the Veil flight. The lab builder reads its original inputs from Git commit `7aa7d62` so the experiments remain reproducible. Use a checkout with that commit in its history.
+
 Run from the repository root on Linux x86-64 with Thermocline's native dependencies, Python 3 and GNU patch.
 
 ```sh

@@ -6,7 +6,7 @@ LIBS := -l:libSDL2-2.0.so.0 -l:libEGL.so.1 -l:libGL.so.1 -lc
 
 BIN := build/thermocline
 OBJ := build/thermocline.o
-SHADERS := shaders/noise3d.comp shaders/quad.vert shaders/clouds.frag shaders/thermocline.frag shaders/post.frag
+SHADERS := shaders/sea.comp shaders/noise3d.comp shaders/quad.vert shaders/clouds.frag shaders/thermocline.frag shaders/post.frag
 
 .PHONY: all run check test movie uhd package clean stills
 
@@ -18,7 +18,7 @@ build/shaders_gen.inc: $(SHADERS) tools/pack_shaders.py
 		SHADER_QUAD_VERT   shaders/quad.vert \
 		SHADER_CLOUDS_FRAG shaders/clouds.frag \
 		SHADER_MAIN_FRAG   shaders/thermocline.frag \
-		SHADER_POST_FRAG   shaders/post.frag
+		SHADER_POST_FRAG   shaders/post.frag SHADER_SEA shaders/sea.comp
 
 $(OBJ): src/main.asm src/gpu.asm src/score.asm build/shaders_gen.inc
 	@mkdir -p build

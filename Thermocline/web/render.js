@@ -2,7 +2,9 @@ const options = new URLSearchParams(location.search);
 const compact = options.has("eco");
 let pending, previous;
 function ready() {
-  return !previous || g.getSyncParameter(previous, g.SYNC_STATUS) === g.SIGNALED;
+  return (
+    !previous || g.getSyncParameter(previous, g.SYNC_STATUS) === g.SIGNALED
+  );
 }
 let renderFrame;
 async function loadDemo() {
@@ -10,6 +12,12 @@ async function loadDemo() {
   stats.textContent = "Preparing…";
   try {
     await prepare();
+    crt.onclick = () => {
+      tube = !tube;
+      crt.textContent = tube ? "Bloom off" : "Bloom on";
+      crt.setAttribute("aria-pressed", !tube);
+      draw(displayed);
+    };
     play.disabled = seek.disabled = crt.disabled = false;
     stats.textContent = "";
     showCover();
@@ -19,23 +27,36 @@ async function loadDemo() {
   }
 }
 async function prepare() {
-  const bytes = Uint8Array.from(atob("PACKED"), (c) => c.charCodeAt(0));
-  const raw = new Blob([bytes])
-    .stream()
-    .pipeThrough(new DecompressionStream("gzip"));
-  const [vSrc, noiseSrc, cloudsRaw, mainSrc, postSrc] = await new Response(raw).json();
+  if (navigator.gpu && !options.has("gl")) {
+    try {
+      await prepareGPU(WGSL);
+      return;
+    } catch (err) {
+      console.warn("WebGPU unavailable", err);
+    }
+  }
+  g = screenGl.getContext("webgl2", { antialias: false, alpha: false });
+  if (!g) throw Error("Enable WebGPU or WebGL 2");
+  const [vSrc, noiseSrc, cloudsRaw, mainSrc, postSrc, fftSrc] = GLSL;
   const hdr =
     g.getExtension("EXT_color_buffer_float") ||
     g.getExtension("EXT_color_buffer_half_float");
   const format = hdr ? g.RGBA16F : g.RGBA8;
   const ldr = hdr ? 0 : 1;
-  const cloudsSrc = compact
-    ? cloudsRaw.replace("MAX_STEPS=180", "MAX_STEPS=96")
-    : cloudsRaw;
+  const cloudsSrc = cloudsRaw;
 
+  const ocean = oceanGL(fftSrc, hdr, vSrc);
   const noiseProg = prog(noiseSrc, vSrc),
     cloudProg = prog(cloudsSrc, vSrc),
-    mainProg = prog(mainSrc, vSrc),
+    mainProg = prog(
+      ocean
+        ? mainSrc
+        : mainSrc.replace(
+            "return textureLod(sea",
+            "return vec3(.013*sin(17.*p.x+u_time)+.008*sin(29.*p.y+2.*u_time),0.,0.);return textureLod(sea",
+          ),
+      vSrc,
+    ),
     postProg = prog(postSrc, vSrc);
   const uniform = (shader, key) => g.getUniformLocation(shader, key);
   g.bindVertexArray(g.createVertexArray());
@@ -94,8 +115,8 @@ async function prepare() {
 
   let cw, ch, cloudTarget, sceneTarget, cloudTex, cloudDepthTex, sceneTex;
   function makeTargets() {
-    cw = Math.max(w >> 1, 1);
-    ch = Math.max(h >> 1, 1);
+    cw = Math.max(w >> (compact ? 2 : 1), 1);
+    ch = Math.max(h >> (compact ? 2 : 1), 1);
     cloudTarget = g.createFramebuffer();
     g.bindFramebuffer(fb, cloudTarget);
     cloudTex = makeTex(cw, ch, g.TEXTURE0);
@@ -131,6 +152,7 @@ async function prepare() {
     uLdrCloud = uniform(cloudProg, "u_ldr");
 
   g.useProgram(mainProg);
+  g.uniform1i(uniform(mainProg, "sea"), 4);
   g.uniform1i(uniform(mainProg, "u_cloud"), 0);
   g.uniform1i(uniform(mainProg, "u_cloudDepth"), 1);
   const uResMain = uniform(mainProg, "u_res"),
@@ -146,6 +168,7 @@ async function prepare() {
 
   renderFrame = (n) => {
     const t = n / 60;
+    ocean?.(t);
     g.bindFramebuffer(fb, cloudTarget);
     g.invalidateFramebuffer(fb, [g.COLOR_ATTACHMENT0, g.COLOR_ATTACHMENT1]);
     g.viewport(0, 0, cw, ch);
@@ -177,12 +200,5 @@ async function prepare() {
     previous = pending;
     pending = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
     g.flush();
-  };
-
-  crt.onclick = () => {
-    tube = !tube;
-    crt.textContent = tube ? "Bloom off" : "Bloom on";
-    crt.setAttribute("aria-pressed", !tube);
-    draw(current);
   };
 }

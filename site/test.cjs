@@ -227,7 +227,10 @@ async function verify() {
       const html = fs.readFileSync(__dirname + "/dist/" + d.dir + ".html");
       assert(html.length <= 65536);
       const wasm = fs.readFileSync(__dirname + "/build/" + d.dir + ".wasm");
-      assert(html.includes(wasm.toString("base64")));
+      const contents = d.dir === "Thermocline"
+        ? require("node:zlib").gunzipSync(Buffer.from(html.toString().match(/atob\('([^']+)'\)/)[1], "base64"))
+        : html;
+      assert(contents.includes(wasm.toString("base64")));
       const m = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
         env: { sin: Math.sin, cos: Math.cos },
       }).exports;
@@ -241,6 +244,23 @@ async function verify() {
         reference[d.dir],
       );
       await page.goto(target(d.dir));
+      if (d.dir === "Thermocline") {
+        await page.waitForSelector("#play:enabled");
+        const engine = await page.textContent("#backend");
+        assert.match(engine, /WebGPU|WebGL 2/);
+        if (engine.includes("WebGPU")) {
+          await page.click("#play");
+          await page.waitForFunction(() => current > 1);
+          await page.click("#play");
+          await page.selectOption("#quality", "540");
+          await page.evaluate(() => draw(450));
+          assert.deepEqual(await page.evaluate(() => [screenGl.width,screenGl.height,current]), [960,540,450]);
+          // Exercise the independent fallback and existing GL pixel checks too.
+          await page.goto(target(d.dir) + "?gl");
+          await page.waitForSelector("#play:enabled");
+          assert.match(await page.textContent("#backend"), /WebGL 2/);
+        }
+      }
       if (d.dir === "Sertao" || d.dir === "Perihelion") {
         await page.waitForFunction(
           () => !play.disabled || errorText.textContent,

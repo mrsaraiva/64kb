@@ -14,6 +14,8 @@ extern write
 %define GL_RGBA                             0x1908
 %define GL_PACK_ALIGNMENT                   0x0D05
 %define GL_TEXTURE_2D                       0x0DE1
+%define GL_TEXTURE_2D_ARRAY                 0x8C1A
+%define GL_READ_WRITE                       0x88BA
 %define GL_TEXTURE_WRAP_S                   0x2802
 %define GL_TEXTURE_WRAP_T                   0x2803
 %define GL_TEXTURE_MAG_FILTER               0x2800
@@ -71,6 +73,8 @@ extern write
 %define GL_PROC_COUNT               28
 
 section .bss
+r_sea: resd 1
+r_surface: resd 1
     g_gl:           resq GL_PROC_COUNT
     r_vao:          resd 1
     r_prog_cloud:   resd 1
@@ -488,6 +492,45 @@ init_renderer:
     call    [rel g_gl + GL_glMemoryBarrier]
 
     ; prog_cloud (half-res volumetric cloud pass)
+    ; Periodic, three-layer displacement field. Texture and image unit 2.
+    mov edi,GL_COMPUTE_SHADER
+    lea rsi,[rel SHADER_SEA]
+    call compile_shader
+    mov edi,eax
+    xor esi,esi
+    call link_program2
+    mov [rel r_sea],eax
+    mov edi,1
+    lea rsi,[rel r_surface]
+    call glGenTextures
+    mov edi,GL_TEXTURE0+2
+    call [rel g_gl + GL_glActiveTexture]
+    mov edi,GL_TEXTURE_2D_ARRAY
+    mov esi,[rel r_surface]
+    call glBindTexture
+    mov edi,GL_TEXTURE_2D_ARRAY
+    mov esi,1
+    mov edx,GL_RGBA16F
+    mov ecx,256
+    mov r8d,256
+    mov r9d,12
+    call [rel g_gl + GL_glTexStorage3D]
+    mov edi,GL_TEXTURE_2D_ARRAY
+    mov esi,GL_TEXTURE_MIN_FILTER
+    mov edx,GL_LINEAR
+    call glTexParameteri
+    mov edi,2
+    mov esi,[rel r_surface]
+    xor edx,edx
+    mov ecx,1
+    xor r8d,r8d
+    mov r9d,GL_READ_WRITE
+    sub rsp,16
+    mov dword [rsp],GL_RGBA16F
+    call [rel g_gl + GL_glBindImageTexture]
+    add rsp,16
+    mov edi,GL_TEXTURE0
+    call [rel g_gl + GL_glActiveTexture]
     mov     edi, GL_VERTEX_SHADER
     lea     rsi, [rel SHADER_QUAD_VERT]
     call    compile_shader
@@ -687,6 +730,32 @@ render_frame:
     mov     r12d, edi               ; save flip
 
     ; Pass 1: Half-res volumetric clouds & rain
+    ; Finish sampler reads before writing the next frame into the same array.
+    mov edi,GL_SHADER_IMAGE_ACCESS_BARRIER_BIT
+    call [rel g_gl + GL_glMemoryBarrier]
+    mov edi,[rel r_sea]
+    call [rel g_gl + GL_glUseProgram]
+    xor edi,edi
+    movss xmm0,[rsp]
+    call [rel g_gl + GL_glUniform1f]
+    xor ebx,ebx
+.sea_pass:
+    mov edi,1
+    mov esi,ebx
+    call [rel g_gl + GL_glUniform1i]
+    mov edi,256
+    mov esi,11
+    cmp ebx,2
+    jne .dispatch
+    mov esi,1
+.dispatch:
+    mov edx,1
+    call [rel g_gl + GL_glDispatchCompute]
+    mov edi,GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT
+    call [rel g_gl + GL_glMemoryBarrier]
+    inc ebx
+    cmp ebx,3
+    jl .sea_pass
     xor     edi, edi
     xor     esi, esi
     mov     edx, [rel r_cw]

@@ -303,13 +303,6 @@ float sampleCloudDensity(vec3 p, float time, float macro, float h, float isSea, 
     return smoothstep(0.02, 0.46, cloud) * scale;
 }
 
-float oceanHeight(vec2 xz, float time) {
-    float s1 = pow(0.5 + 0.5 * sin(dot(xz, vec2(0.31, 0.95)) * 11.0 + time * 2.6 + noise2(xz * 1.8) * 1.6), 2.3) * 0.012;
-    float s2 = pow(0.5 + 0.5 * sin(dot(xz, vec2(-0.48, 0.88)) * 17.5 + time * 3.3 + noise2(xz * 2.6) * 1.4), 2.3) * 0.007;
-    float c1 = (fbm2(xz * 4.8 + vec2(time * 0.9, time * 2.1)) - 0.5) * 0.015;
-    float c2 = (fbm2(xz * 16.0 + vec2(-time * 1.4, time * 3.0)) - 0.5) * 0.006;
-    return s1 + s2 + c1 + c2;
-}
 
 void main() {
     vec2 uv = v_uv;
@@ -319,6 +312,18 @@ void main() {
     vec3 camPos, camTarget;
     float camRoll, fovDeg;
     getCamera(t, camPos, camTarget, camRoll, fovDeg);
+    if(t<16.){
+        float u=smoothstep(5.,16.,t);
+        vec3 p=vec3(2.6-.09*t,.088+.009*sin(1.8*t),-18.+.26*t);
+        p.y-=dot(p.xz,p.xz)/1040.;
+        float yaw=1.18-.022*t;
+        vec3 v=normalize(mix(vec3(sin(yaw),-.16+.018*sin(t*.8),cos(yaw)),normalize(camTarget-camPos),u));
+        camPos=mix(p,camPos,u);
+        camTarget=camPos+v;
+        camRoll=mix(.019*sin(.82*t),camRoll,u);
+        fovDeg=mix(53.,fovDeg,u);
+    }
+
 
     vec3 worldUp = normalize(camPos - EARTH_C);
     vec3 fwd = normalize(camTarget - camPos);
@@ -349,16 +354,6 @@ void main() {
     float maxDist = hitsOcean ? hitE.x : 265.0;
 
     float camH = length(camPos - EARTH_C) - R_E;
-    if (hitsOcean && maxDist < 10.0 && camH < 3.0) {
-        float tRay = maxDist - 0.08;
-        for (int i = 0; i < 6; i++) {
-            vec3 pTry = camPos + rd * max(tRay, 0.04);
-            float hTry = length(pTry - EARTH_C) - R_E;
-            float wH = oceanHeight(pTry.xz, t);
-            tRay += (hTry - wH) * 0.65;
-        }
-        maxDist = max(tRay, 0.04);
-    }
 
     vec2 shellOuter = raySphere(camPos, rd, EARTH_C, R_E + 14.8);
     vec2 shellInner = raySphere(camPos, rd, EARTH_C, R_E + 0.72);
@@ -370,46 +365,59 @@ void main() {
     }
 
     vec3 cloudLight = vec3(0.0);
+    // Very bright sources remain visible through small transmittances.
+    float cutoff = mix(.015,.00008,smoothstep(.9994,.99987,dot(rd,sunDir)));
     float transmittance = 1.0;
     float cloudDistSum = 0.0;
-    float cloudOpSum = 0.0;
     float nearDistSum = 0.0;
     float nearOpSum = 0.0;
 
-    if (tEnd > tStart) {
+    if (tEnd > 0.) {
         float jitter = 0.5 + 0.08 * (hash12(gl_FragCoord.xy) - 0.5);
         float tCur = tStart;
         // Finer strata under the deck, where shallow rays skim thin cloud edges.
         float stride = mix(0.82, 1.0, smoothstep(1.5, 4.5, camH));
 
-        float rainDist = min(tEnd, 24.0);
-        if (camH < 4.0 && tStart < rainDist) {
-            float rdt = (rainDist - tStart) / 10.0;
-            for (int r = 0; r < 10; r++) {
-                float rt = tStart + (float(r) + jitter) * rdt;
-                vec3 rp = camPos + rd * rt;
-                float rh = length(rp - EARTH_C) - R_E;
-                if (rh < 2.0) {
-                    float rad = length(rp.xz - vec2(0.0, 0.2));
-                    float shaftMask = smoothstep(9.5, 2.2, rad) * (1.0 - smoothstep(1.1, 1.9, rh));
-                    float streak = fbm2(vec2((rp.x + rh * 0.24) * 2.8, rp.z * 0.7 - t * 0.25));
-                    float shaftDens = shaftMask * smoothstep(0.30, 0.75, streak) * 0.22;
-                    if (shaftDens > 0.001) {
-                        float stepT = exp(-shaftDens * rdt);
-                        vec3 rainCol = mix(vec3(0.015, 0.025, 0.052), vec3(0.35, 0.16, 0.09), pow(max(dot(rd, sunDir), 0.0), 4.0));
-                        float stepOp = transmittance * (1.0 - stepT);
-                        cloudLight += rainCol * stepOp;
-                        transmittance *= stepT;
-                    }
-                }
-            }
-        }
-
-        const int MAX_STEPS = 260;
+        // Merge a second, coarser set of rain samples into the cloud march.
+        // Clip to the storm and ocean, including air below the cloud shell.
+        vec2 bounds = raySphere(camPos,rd,vec3(0.,1.,.2),15.);
+        float lo = max(bounds.x,0.);
+        float dr = max(0.,min(bounds.y,tEnd)-lo)/64.;
+        int r = 0;
         bool prevEmpty = false;
-        float lastSkip = 0.20;
-        for (int i = 0; i < MAX_STEPS; i++) {
-            if (tCur >= tEnd || transmittance < 0.015) break;
+        float lastSkip = .20;
+        for (int i = 0; i < 324; i++) {
+            if (transmittance < cutoff) break;
+            float rt = lo+(float(r)+.5)*dr;
+            if(dr>0. && r<64 && rt<=tCur){
+                r++;
+                vec3 rp = camPos+rd*rt;
+                float rh = length(rp-EARTH_C)-R_E;
+                float rad = length(rp.xz-vec2(0.,.2));
+                if(rh>=2.5 || rad>=14.5) continue;
+                float veil = (1.-smoothstep(1.1,2.5,rh))*(1.-smoothstep(8.,14.5,rad));
+                float rain = fbm2(vec2((rp.x+rh*.24)*2.8,rp.z*.7-t*.25));
+                float extinction = veil*(.017+.26*(1.-smoothstep(4.,12.,rad))*smoothstep(.34,.69,rain));
+                float op = transmittance*(1.-exp(-extinction*dr));
+                // Direct light through breaks in the deck. Keep the sky fill in shadow.
+                float od = 0.;
+                for(int j=0;j<12;j++){
+                    vec3 q = rp+sunDir*(float(j)+.5)*1.15;
+                    float height,mask,sea;
+                    float cover = macroCloud(q,t,camPos,seaFade,act3Seal,height,mask,sea);
+                    od += sampleCloudDensity(q,t,cover,height,sea,rt,false)*1.127;
+                    if(od>7.) break;
+                }
+                float phase = hg(dot(rd,sunDir),.68);
+                vec3 lit = vec3(.018,.028,.048)+vec3(.72,.35,.17)*phase*exp(-od);
+                cloudLight += lit*op;
+                cloudDistSum += rt*op;
+                nearDistSum += rt*op*transmittance*transmittance;
+                nearOpSum += op*transmittance*transmittance;
+                transmittance -= op;
+                continue;
+            }
+            if (tCur >= tEnd) break;
 
             float dtBase = min(0.36, 0.045 + tCur * 0.0028) * stride;
             float dt = dtBase * mix(1.75, 1.0, smoothstep(0.04, 0.32, transmittance));
@@ -442,22 +450,23 @@ void main() {
             if (dens > 0.003) {
                 float sunOD = mix(interiorMask * 6.5, 24.0, smoothstep(0.75, 0.88, interiorMask));
                 if (interiorMask <= 0.85) {
-                    float lSteps[4] = float[](0.16, 0.48, 1.35, 3.80);
-                    for (int l = 0; l < 4; l++) {
+                    float lSteps[6] = float[](.08,.25,.61,1.35,2.65,4.9);
+                    for (int l = 0; l < 6; l++) {
                         if (sunOD > 15.0) break;
                         vec3 lp = p + sunDir * lSteps[l];
                         float lh, li, ls;
                         float lm = macroCloud(lp, t, camPos, seaFade, act3Seal, lh, li, ls);
                         if (lm > 0.005) {
                             float ld = sampleCloudDensity(lp, t, lm, lh, ls, tSample, false);
-                            float lWeight = (l == 0) ? 0.25 : (lSteps[l] - lSteps[l - 1]);
+                            float lWeight = (l == 0) ? .16 : 1.36*(lSteps[l] - lSteps[l - 1]);
                             sunOD += ld * lWeight;
                         }
                     }
                 }
 
                 float cosT = dot(rd, sunDir);
-                float phase = dualHG(cosT);
+                // Narrow forward lobe on sunlit, optically thin edges.
+                float phase = mix(dualHG(cosT),hg(cosT,.925),.12*exp(-sunOD));
                 float powder = 1.0 - 0.72 * exp(-dens * 2.2);
                 vec3 sunAtt = vec3(0.0);
                 float amp = 1.0, ext = 1.0, phMix = 1.0;
@@ -512,7 +521,6 @@ void main() {
                 float nearW = stepOp * transmittance * transmittance;
                 cloudLight += scatterCol * stepOp;
                 cloudDistSum += tSample * stepOp;
-                cloudOpSum += stepOp;
                 nearDistSum += tSample * nearW;
                 nearOpSum += nearW;
                 transmittance *= stepTrans;
@@ -521,11 +529,27 @@ void main() {
         }
     }
 
-    float transOut = transmittance * smoothstep(0.013, 0.040, transmittance);
+    // Trace the water-to-sun ray independently of the camera. Concentrate
+    // samples around the storm, skipping the air below its lowest shelf.
+    float tau = 0.;
+    if(hitsOcean && transmittance>.001){
+        vec3 water = camPos + rd*maxDist;
+        float centre = -dot(water.xz,sunDir.xz);
+        float start = max(0.,max(centre-16.,raySphere(water,sunDir,EARTH_C,R_E+.75).y));
+        float stepLen = (centre+16.-start)/32.;
+        if(stepLen>0.) for(int j=0;j<32;j++){
+            vec3 q = water+sunDir*(start+(float(j)+.5)*stepLen);
+            float h,m,sea;
+            float cover = macroCloud(q,t,camPos,seaFade,act3Seal,h,m,sea);
+            tau += sampleCloudDensity(q,t,cover,h,sea,0.,false)*stepLen*.98;
+            if(tau>8.) break;
+        }
+    }
+    float transOut = transmittance * smoothstep(cutoff, 2.5*cutoff, transmittance);
     fragCloud = vec4(max(cloudLight, vec3(0.0)), clamp(transOut, 0.0, 1.0));
     fragDepth = vec4(
         clamp(cloudDistSum / 265.0, 0.0, 1.0),
-        clamp(cloudOpSum, 0.0, 1.0),
+        exp(-tau),
         clamp(nearDistSum / 265.0, 0.0, 1.0),
         clamp(nearOpSum, 0.0, 1.0)
     );

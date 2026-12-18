@@ -4,7 +4,7 @@ A collection of real-time executable demos by [Marcos Saraiva](https://x.com/msa
 Each player has **65,536 bytes (64 KiB)** to generate all of its visuals and stereo sound from scratch — no external art, fonts, models, or audio samples.
 
 > **▶ [Watch the demos live in your browser at 64kb.msaraiva.org](https://64kb.msaraiva.org/)**
-> Every standalone HTML player (WebGL 2 + WebAssembly synth) also fits in **≤ 64 KiB** and runs completely offline.
+> Every standalone HTML player (WebGL 2 or WebGPU with a WebAssembly synth) also fits in **≤ 64 KiB** and runs completely offline.
 
 [Web gallery (`site/`)](site/) · [Rendering & music lab (`lab/`)](lab/) · [Design roadmap (`ROADMAP.md`)](ROADMAP.md)
 
@@ -12,7 +12,7 @@ Each player has **65,536 bytes (64 KiB)** to generate all of its visuals and ste
 
 ## Gallery
 
-Click any thumbnail to launch its standalone ≤ 64 KiB WebGL 2 + WASM player in your browser.
+Click any thumbnail to launch its standalone ≤ 64 KiB HTML player in your browser.
 
 <table>
   <tr>
@@ -205,7 +205,7 @@ Click any thumbnail to launch its standalone ≤ 64 KiB WebGL 2 + WASM player in
     <td align="center">
       <a href="https://64kb.msaraiva.org/Thermocline.html"><img src="Thermocline/docs/lightning.jpg" alt="Thermocline" width="280"/></a><br/>
       <strong>29 · <a href="https://64kb.msaraiva.org/Thermocline.html">Thermocline</a></strong><br/>
-      <sub>50,640 B native · 38,962 B web · 72s</sub><br/>
+      <sub>62,928 B native · 64,278 B web · 72s</sub><br/>
       <a href="https://64kb.msaraiva.org/Thermocline.html">▶ Play</a> · <a href="Thermocline/">Source</a>
     </td>
     <td align="center">
@@ -585,11 +585,11 @@ A hand-thrown black Raku *chawan* shatters in ultra-slow-motion into 28 ceramic 
 [Build and run](Kintsugi/) ·
 [Explore the source](Kintsugi/src/)
 
-## 29 · [THERMOCLINE](Thermocline/)
+## 29 · [THERMOCLINE Remastered](Thermocline/)
 
 [![Thermocline — Volumetric supercell storm cathedral illuminated by internal lightning](Thermocline/docs/lightning.jpg)](https://64kb.msaraiva.org/Thermocline.html)
 
-**50,640 bytes native** · **38,962 bytes web** · 72 seconds · x86-64 assembly & GLSL 450 (128³ Perlin-Worley Compute Clouds + Analytical Lightning) · Linux
+**62,928 bytes native** · **64,278 bytes web** · 72 seconds · x86-64 assembly & GLSL 450 (FFT ocean, volumetric clouds and branching lightning) · Linux
 
 Skim a dark storm-tossed ocean, climb into towering cumulus updrafts and an electric supercell anvil, and break through into the quiet starry stratosphere above Earth's curved Rayleigh limb.
 

@@ -325,27 +325,50 @@ vec3 evalSky(vec3 ro, vec3 rd, vec3 sunDir, float maxDist, out vec3 skyTrans) {
     vec2 hitEarth = raySphere(ro, rd, EARTH_C, R_E);
     if (hitEarth.x < 0.0 || hitEarth.x > maxDist) {
         float corona = exp(-(1.0 - max(mu, 0.0)) * 450.0) * 0.42;
-        sky += corona * skyTrans * vec3(1.5, 0.72, 0.36);
+        sky += corona*skyTrans * vec3(1.5, 0.72, 0.36);
     }
     return sky;
 }
 
 /* ---------------- Storm-Tossed Ocean Shader (Act I) ---------------- */
-float oceanHeight(vec2 xz, float time) {
-    float s1 = pow(0.5 + 0.5 * sin(dot(xz, vec2(0.31, 0.95)) * 11.0 + time * 2.6 + noise2(xz * 1.8) * 1.6), 2.3) * 0.012;
-    float s2 = pow(0.5 + 0.5 * sin(dot(xz, vec2(-0.48, 0.88)) * 17.5 + time * 3.3 + noise2(xz * 2.6) * 1.4), 2.3) * 0.007;
-    float c1 = (fbm2(xz * 4.8 + vec2(time * 0.9, time * 2.1)) - 0.5) * 0.015;
-    float c2 = (fbm2(xz * 16.0 + vec2(-time * 1.4, time * 3.0)) - 0.5) * 0.006;
-    return s1 + s2 + c1 + c2;
+layout(binding=2) uniform sampler2DArray sea;
+// Parametric surface: vertical displacement followed by horizontal drift.
+vec3 band(vec2 p,float layer){
+    return textureLod(sea,vec3(p*(layer==0.?.25:layer==1.?2.:16.),layer),0.).xzw;
 }
-
-vec3 oceanNormal(vec2 xz, float time, float dist) {
-    float eps = max(0.006, dist * 0.0014);
-    float hL = oceanHeight(xz - vec2(eps, 0.0), time);
-    float hR = oceanHeight(xz + vec2(eps, 0.0), time);
-    float hD = oceanHeight(xz - vec2(0.0, eps), time);
-    float hU = oceanHeight(xz + vec2(0.0, eps), time);
-    return normalize(vec3(hL - hR, 2.0 * eps, hD - hU));
+vec3 wave(vec2 p,float d){
+    vec3 a=band(p,0.);
+    a+=band(p+a.yz*.55,1.)*(1.-smoothstep(.45,3.8,d));
+    return a*vec3(1.,1.05,1.05);
+}
+// Signed water clearance along the direction to the sun. The local
+// tangent accounts for Earth's curvature at the camera's position.
+float clearance(vec2 p,vec2 dir,float y,float dz,float s){
+    vec2 q=p+s*dir;
+    return y+dz*s-band(q-band(q,0.).yz,0.).x;
+}
+float gap(vec3 c,vec3 r,float d){
+    vec3 p=c+r*d;
+    vec2 q=p.xz;
+    vec2 u=q-wave(q,d).yz;
+    u=q-wave(u,d).yz;
+    return p.y+dot(p.xz,p.xz)/1040.-wave(u,d).x*(1.-smoothstep(3.,9.,d));
+}
+vec3 slope(vec2 p,float d,out float fold,out float level,out vec2 material){
+    vec2 u=p-wave(p,d).yz;
+    u=p-wave(u,d).yz;
+    u=p-wave(u,d).yz;
+    material=u;
+    level=wave(u,d).x;
+    vec2 e=vec2(max(.002,d*.0013),0.);
+    vec3 a=(wave(u+e,d)-wave(u-e,d))/(2.*e.x);
+    vec3 b=(wave(u+e.yx,d)-wave(u-e.yx,d))/(2.*e.x);
+    vec3 n=cross(b.yxz+vec3(0,0,1),a.yxz+vec3(1,0,0));
+    fold=1.-n.y;
+    vec2 c=u+.45*wave(u,d).yz, f=vec2(.00048+.0009*d,0);
+    vec2 cap=vec2(band(c+f,2.).x-band(c-f,2.).x,band(c+f.yx,2.).x-band(c-f.yx,2.).x);
+    n.xz-=cap*(1.-smoothstep(.18,1.15,d))*.46/f.x;
+    return normalize(vec3(n.x,max(n.y,.15),n.z));
 }
 
 /* ---------------- Main Full-Res Composite ---------------- */
@@ -357,6 +380,18 @@ void main() {
     vec3 camPos, camTarget;
     float camRoll, fovDeg;
     getCamera(t, camPos, camTarget, camRoll, fovDeg);
+    if(t<16.){
+        float u=smoothstep(5.,16.,t);
+        vec3 p=vec3(2.6-.09*t,.088+.009*sin(1.8*t),-18.+.26*t);
+        p.y-=dot(p.xz,p.xz)/1040.;
+        float yaw=1.18-.022*t;
+        vec3 v=normalize(mix(vec3(sin(yaw),-.16+.018*sin(t*.8),cos(yaw)),normalize(camTarget-camPos),u));
+        camPos=mix(p,camPos,u);
+        camTarget=camPos+v;
+        camRoll=mix(.019*sin(.82*t),camRoll,u);
+        fovDeg=mix(53.,fovDeg,u);
+    }
+
 
     vec3 worldUp = normalize(camPos - EARTH_C);
     vec3 fwd = normalize(camTarget - camPos);
@@ -377,26 +412,33 @@ void main() {
     bool hitsOcean = (hitE.x > 0.0);
     float maxDist = hitsOcean ? hitE.x : 265.0;
 
-    vec3 oceanPos = camPos + rd * maxDist;
-    float camH = length(camPos - EARTH_C) - R_E;
-    if (hitsOcean && maxDist < 10.0 && camH < 3.0) {
-        float tRay = maxDist - 0.08;
-        for (int i = 0; i < 6; i++) {
-            vec3 pTry = camPos + rd * max(tRay, 0.04);
-            float hTry = length(pTry - EARTH_C) - R_E;
-            float wH = oceanHeight(pTry.xz, t);
-            tRay += (hTry - wH) * 0.65;
+    float camH=length(camPos-EARTH_C)-R_E;
+    if(camH<2. && dot(rd,worldUp)<.32){
+        float v=dot(rd,worldUp);
+        float d=max(.006,(camH-.095)/max(-v,.00001)),lo=d;
+        for(int i=0;i<68 && d<10.;i++){
+            float g=gap(camPos,rd,d);
+            if(g<0.){
+                for(int j=0;j<6;j++){
+                    float m=.5*(lo+d);
+                    if(gap(camPos,rd,m)>0.)lo=m;else d=m;
+                }
+                hitsOcean=true;
+                maxDist=d;
+                break;
+            }
+            lo=d;
+            d+=max(.00065+d*.0025,g/(.78-v));
         }
-        maxDist = max(tRay, 0.04);
-        oceanPos = camPos + rd * maxDist;
     }
+    vec3 oceanPos=camPos+rd*maxDist;
 
     vec4 cSamp = texture(u_cloud, uv);
     vec4 dSamp = texture(u_cloudDepth, uv);
     vec3 cloudLight = cSamp.rgb;
     float transmittance = clamp(cSamp.a, 0.0, 1.0);
-    float cloudOp = max(1.0 - transmittance, dSamp.g);
-    float cloudDist = (dSamp.g > 0.015) ? clamp((dSamp.r / dSamp.g) * 265.0, 0.0, maxDist) : maxDist;
+    float cloudOp = 1.0 - transmittance;
+    float cloudDist = (cloudOp > 0.015) ? clamp((dSamp.r / cloudOp) * 265.0, 0.0, maxDist) : maxDist;
     float cloudNear = (dSamp.a > 0.004) ? clamp((dSamp.b / dSamp.a) * 265.0, 0.0, cloudDist) : cloudDist;
 
     Strike strikes[4];
@@ -432,50 +474,106 @@ void main() {
     }
 
     vec3 bgCol = vec3(0.0);
-    if (transmittance > 0.001) {
+    if (transmittance > 0.00005) {
         if (hitsOcean) {
             vec3 skyTrans;
             vec3 airCol = evalSky(camPos, rd, sunDir, maxDist, skyTrans);
             vec3 surfN = normalize(oceanPos - EARTH_C);
-            vec3 n = oceanNormal(oceanPos.xz, t, maxDist);
+            float fold,h; vec2 material; vec3 n=slope(oceanPos.xz,maxDist,fold,h,material);
+            // Project a pixel onto the tangent plane. Its longest axis is
+            // along the view ray. Use two off-centre slope samples on it.
+            float foot=maxDist*2.*tanHalfFov/(u_res.y*max(.11,abs(dot(n,rd))));
+            vec3 lost=smoothstep(vec3(.024,.0035,.00044),vec3(.145,.023,.0028),vec3(foot));
+            float variance=0.;
+            if(foot>.0004 && maxDist<18.){
+                vec2 e=rd.xz*min(foot*.32,.045);
+                float f0,h0;
+                vec2 p0;
+                vec3 a0=slope(oceanPos.xz+e,maxDist,f0,h0,p0);
+                vec3 b0=slope(oceanPos.xz-e,maxDist,f0,h0,p0);
+                vec3 mean=mix(n,.5*(a0+b0),.52*smoothstep(.0004,.003,foot));
+                variance=min(.045,max(0.,1.-dot(mean,mean)));
+                n=normalize(mean);
+            }
+            variance+=dot(lost,vec3(.008,.003,.0008));
             n = normalize(mix(n, surfN, smoothstep(4.5, 38.0, maxDist)));
             vec3 V = -rd;
             float NdotV = max(dot(n, V), 0.001);
             float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
 
+            float glancing=smoothstep(.004,.045,foot);
+            fresnel=mix(fresnel,.32+.32*pow(1.-NdotV,2.),.17*glancing);
             vec3 reflDir = reflect(rd, n);
             reflDir.y = max(reflDir.y, 0.02);
             vec3 rSkyT;
             vec3 reflCol = evalSky(oceanPos, reflDir, sunDir, 220.0, rSkyT);
             float wallRefl = smoothstep(0.32, 0.88, dot(normalize(reflDir.xz + vec2(1e-4)), normalize(vec2(0.0, 1.0))))
-                           * smoothstep(0.65, 0.01, reflDir.y);
+                           * (1.-smoothstep(.01,.65,reflDir.y));
             reflCol = mix(reflCol, vec3(0.008, 0.014, 0.030), wallRefl * 0.88);
             reflCol += strikes[0].col * strikes[0].env * wallRefl * 0.35;
 
             vec3 H = normalize(sunDir + V);
             float NdotH = max(dot(n, H), 0.0);
-            float spec = (NdotH > 0.001) ? (pow(NdotH, 260.0) * 4.5 + pow(NdotH, 36.0) * 0.22) : 0.0;
-            vec3 sunRefl = sunCol * spec * skyTrans;
-
-            float crest = oceanHeight(oceanPos.xz, t) * 58.0;
-            float sss = pow(max(dot(rd, sunDir) * 0.5 + 0.5, 0.0), 3.0) * smoothstep(0.18, 0.98, crest);
-            vec3 waterCol = vec3(0.002, 0.008, 0.019) + vec3(0.010, 0.038, 0.048) * sss;
-
-            float foamDist = 1.0 - smoothstep(3.0, 11.0, maxDist);
-            float foamMask = 0.0;
-            if (foamDist > 0.001) {
-                float streak = fbm2(oceanPos.xz * vec2(16.0, 5.0) + vec2(0.0, t * 2.6));
-                foamMask = smoothstep(0.78, 1.05, crest * 0.60 + streak * 0.45) * foamDist;
+            // Smith masking and GGX distribution, with unresolved distant waves.
+            float a=mix(.085,.27,smoothstep(.3,8.,maxDist));
+            a=sqrt(a*a+.34*variance);
+            float a2=a*a,L=max(.001,dot(n,sunDir));
+            float k=NdotH*NdotH*(a2-1.)+1.;
+            float D=a2/(PI*k*k);
+            float G=.5/(L*sqrt(a2+(1.-a2)*NdotV*NdotV)+NdotV*sqrt(a2+(1.-a2)*L*L));
+            float F=.02+.98*pow(1.-clamp(dot(H,V),0.,1.),5.);
+            sunCol *= dSamp.g;
+            vec3 sunRefl=sunCol*min(15.,D*G*F*L*1.24)*skyTrans;
+            sunRefl*=smoothstep(-.035,.035,dot(n,sunDir));
+            float dz=dot(surfN,sunDir),visibility=1.;
+            // Approximate the horizon angle over a growing footprint.
+            float occ=0.;
+            if(maxDist<8.){
+                float s=.028;
+                for(int i=0;i<11;i++){
+                    occ=max(occ,(-clearance(oceanPos.xz,sunDir.xz,h,dz,s)-.0012)/s);
+                    s*=1.48;
+                }
             }
-            vec3 foamCol = vec3(0.20, 0.26, 0.34) + sunCol * 0.08;
+            visibility=1.-.91*smoothstep(.002,.09,occ)*(1.-smoothstep(3.,8.,maxDist));
+            sunRefl*=visibility;
+            float rim=pow(clamp(dot(rd,sunDir)*.5+.5,0.,1.),4.);
+            float crest=smoothstep(.002,.038,h+.018*fold);
+            vec3 waterCol=vec3(.003,.013,.028)+vec3(.012,.077,.089)*crest*(.22+rim);
+            // Sample in the inverse displacement coordinates used for the normal.
+            float trail=textureLod(sea,vec3(material*.25,11.),0.).x;
+            vec2 q=material*vec2(76.,113.)+vec2(1.32,2.45)*t;
+            float detail=1.-smoothstep(.0008,.005,maxDist/u_res.y);
+            float lace=.5+detail*(fbm2(q)-.5+.32*(noise2(q*4.7)-.5));
+            float foam=smoothstep(.37,.79,max(trail*1.52,fold+.18*crest)+.68*(lace-.5));
+            vec2 cell=q*5.;
+            vec2 r=fract(cell)-.5+.28*(hash22(floor(cell))-.5);
+            float bubble=1.-smoothstep(.1,.3,length(r));
+            foam*=1.-.28*bubble*(1.-smoothstep(.00025,.0015,maxDist/u_res.y));
+            foam*=1.-smoothstep(2.,8.,maxDist);
+            // Optical path through the crest: a short chord transmits more light.
+            float path=0.;
+            for(int j=0;j<6;j++){
+                float s=.018+.036*float(j);
+                path+=.036*(1.-smoothstep(-.004,.004,clearance(oceanPos.xz,sunDir.xz,h-.003,dz,s)));
+            }
+            float back=clamp(dot(rd,sunDir),0.,1.);
+            vec3 scatter=exp(-vec3(26.,11.,8.)*path);
+            float through=crest*back*back*(1.-smoothstep(1.5,6.,maxDist));
+            waterCol+=vec3(.026,.168,.17)*through*(scatter-.16);
+            vec3 foamCol=(vec3(.26,.35,.42)+sunCol*L*.4*visibility)*(.6+lace);
+            vec3 oceanShaded=mix(waterCol,reflCol,fresnel)+sunRefl;
+            oceanShaded=mix(oceanShaded,foamCol,foam);
 
-            vec3 oceanShaded = mix(waterCol, reflCol, fresnel) + sunRefl;
-            oceanShaded = mix(oceanShaded, foamCol, foamMask * 0.50);
-            bgCol = oceanShaded * skyTrans + airCol;
+            bgCol = mix(oceanShaded * skyTrans + airCol,vec3(.44,.57,.66)+sunCol*rim*.38,.34*smoothstep(2.,15.,maxDist)*(1.-smoothstep(1.,5.,camH)));
         } else {
             vec3 skyTrans;
             vec3 sky = evalSky(camPos, rd, sunDir, 280.0, skyTrans);
-            bgCol = sky;
+            // Only a ray escaping to space can see the photosphere.
+            float radius = length(rd-sunDir);
+            float pixel = 2.*tanHalfFov/u_res.y;
+            float disk = 1.-smoothstep(.00465-pixel*.55,.00465+pixel*.55,radius);
+            bgCol = sky + 95.*disk*skyTrans*vec3(1.5,.72,.36);
             if (camH > 10.0) {
                 float skyBright = dot(sky, vec3(0.3, 0.5, 0.2));
                 float starVis = smoothstep(10.0, 17.5, camH) * exp(-skyBright * 2.0);

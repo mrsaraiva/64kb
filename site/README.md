@@ -39,8 +39,10 @@ the gallery includes the files required to rebuild this site.
 The build rejects any standalone HTML player larger than 65,536 bytes
 before HTTP compression. The gallery, native screenshots and source ZIP are
 separate. Each player works offline and contains its own controls, a
-WebGL 2 renderer, base64 WebAssembly synth and score. WebGPU is outside
-this prototype.
+WebGL 2 renderer, WebAssembly synth and score. [Thermocline](../Thermocline/)
+also includes a WebGPU renderer in the same file. Its inline loader unpacks
+the player with DecompressionStream. Use `Thermocline.html?gl` to test
+WebGL 2 explicitly and `?eco` to reduce the cloud resolution.
 
 The build adapts the native GLSL to GLSL ES 3.00, assembles each
 song table with NASM and reads instrument parameters from the native score.
