@@ -12,7 +12,7 @@ The build copies Thermocline sources into an ignored experiment directory and ap
 
 ## Reproduce a shot
 
-Choose `--water original` or `--water spectral` and `--shot original`, `--shot fixed` or `--shot flight`. Outputs go to `tmp/swell/<water>-<shot>/build/thermocline`. Flight starts just above the water, turns toward the cloud wall and rejoins the original camera at 16 seconds. Fixed keeps the same backlit camera for both surfaces. Use the first 12 seconds for that comparison.
+Choose `--water original`, `--water spectral` or `--water swell2` and `--shot original`, `--shot fixed` or `--shot flight`. Outputs go to `tmp/swell/<water>-<shot>/build/thermocline`. Flight starts just above the water, turns toward the cloud wall and rejoins the original camera at 16 seconds. Fixed keeps the same backlit camera for both surfaces. Use the first 12 seconds for that comparison.
 
 ```sh
 for water in original spectral; do
@@ -32,3 +32,17 @@ The measurement runs both fixed shots in both orders. Each run skips the first 1
 - The ray search may encounter a crest before the mean sea surface or above the geometric horizon. It uses approximate steps and six bisections. Very narrow crests can be missed. The geometry fades out between 3 and 9 scene units.
 - The fixed shot compares the complete water and lighting treatments. These include Smith-GGX glints, crest transmission, a solar disk, atmospheric haze and foam driven by local compression. Foam has no temporal history. Watch for distant shimmer and foam that vanishes too quickly.
 - The cloud pass uses the mean ocean intersection. Reflections use the atmospheric sky and an approximation of the storm wall. No web implementation is included.
+
+## Swell II · water only
+
+Compare `spectral` (the Swell checkpoint at e0fe7f9) with `swell2`. The build inserts a different amplitude function into the same FFT shader. Both use identical initial phases, dispersion, horizontal displacement rules, foam model, sky, sun, shading, post-processing and camera. Foam coverage and reflected highlights can change because the surface itself changes.
+
+The new spectrum concentrates the dominant swell around a lower frequency with a JONSWAP-style peak. The two finer bands use a broader wind lobe without a second swell peak. This is an artistic approximation in scene units. The fixed view isolates the change best at frames 120, 270 and 420.
+
+```sh
+for water in spectral swell2; do
+    python3 lab/swell/build.py --water "$water" --shot fixed
+    python3 lab/swell/build.py --water "$water" --shot flight
+done
+tmp/swell/swell2-flight/build/thermocline
+```

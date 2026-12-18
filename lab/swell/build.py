@@ -17,10 +17,15 @@ def build(water, shot):
     for folder in ("src", "shaders", "tools"):
         shutil.copytree(SOURCE / folder, out / folder, dirs_exist_ok=True)
     shutil.copy2(SOURCE / "Makefile", out)
-    if water == "spectral":
+    if water in ("spectral", "swell2"):
         subprocess.run(["patch", "-s", "--fuzz=0", "-p1", "-i", LAB / "swell.patch"],
                        cwd=out, check=True)
-        shutil.copy2(LAB / "sea.comp", out / "shaders")
+        compute = (LAB / "sea.comp").read_text()
+        include = '#include "spectrum.glsl"\n'
+        if compute.count(include) != 1:
+            raise ValueError("Expected one spectrum include in sea.comp")
+        compute = compute.replace(include, (LAB / f"{water}.glsl").read_text())
+        (out / "shaders" / "sea.comp").write_text(compute)
     if shot != "original":
         path = FIXED if shot == "fixed" else (LAB / "camera.glsl").read_text()
         for shader in ("clouds.frag", "thermocline.frag"):
@@ -38,7 +43,7 @@ def build(water, shot):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--water", choices=["original", "spectral"], default="spectral")
+    parser.add_argument("--water", choices=["original", "spectral", "swell2"], default="spectral")
     parser.add_argument("--shot", choices=["original", "fixed", "flight"], default="flight")
     args = parser.parse_args()
     build(args.water, args.shot)
