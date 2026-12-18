@@ -47,6 +47,7 @@ jobs:
         run: |
           cd site
           python3 build.py
+          node check-thermocline.cjs
 
       - name: Deploy Worker + static assets to Cloudflare
         if: steps.secret.outputs.enabled == 'true'

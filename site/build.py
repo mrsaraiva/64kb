@@ -239,6 +239,9 @@ def build():
             files = []
             renderer, startup = plugin.build_renderer(root, WORK)
             flags = ("-fno-builtin",) if demo in ("Solaris", "NightShift") else ()
+            if demo == "Thermocline":
+                # Lower buffer clears to memory.fill even with Clang 18.
+                flags = ("-mbulk-memory",)
             music = compile_music(src, plugin.prepare_music(src, WORK), flags)
         elif demo == "Perihelion":
             files = []
