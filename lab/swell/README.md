@@ -46,3 +46,27 @@ for water in spectral swell2; do
 done
 tmp/swell/swell2-flight/build/thermocline
 ```
+
+## Swell III · four independent water studies
+
+The baseline is Swell II at `7c5f804`. Pick a single effect or combine the four with `--water swell3`. All five reuse Swell II's spectrum, camera paths, sky, sun color, exposure and score. The output remains a native OpenGL experiment.
+
+```sh
+python3 lab/swell/build.py --water swell3 --shot flight
+tmp/swell/swell3-flight/build/thermocline
+make -C tmp/swell/swell3-flight test
+python3 lab/swell/check.py
+python3 lab/swell/measure.py --compare swell2 swell3
+```
+
+| Variant | What to inspect | Approximation |
+| --- | --- | --- |
+| `foam` | Whitewater left behind a crest at 4.5 s in flight | Reconstruct the long-wave field at eight previous times, 180 ms apart. Estimate compression from the horizontal displacement Jacobian, backtrace a small wind drift and decay the contributions. Reproject through the current displacement and break up the foam with a procedural bubble mask. |
+| `shadow` | Gaps in the sun glitter at 2 s in the fixed view | Trace eleven increasingly long steps toward the sun through the dominant wave layer. A soft visibility term attenuates direct specular and foam lighting. |
+| `filter` | Glints toward the horizon as the camera rises | Approximate the projected pixel footprint, combine three slope samples along its longest axis and add unresolved variance from each band to the GGX roughness. |
+| `transmission` | Thin backlit crests near the camera at 2 s | Estimate a local underwater chord with six clearance samples and apply wavelength-dependent attenuation to the crest contribution. |
+| `swell3` | All four together | The fixed camera is best for A/B comparisons. Use the flight to check the transition into the storm. |
+
+The history field uses a finite 1.44 s window. Every frame uses the absolute animation time, including negative times before the opening. No previous framebuffer is needed. The three current FFT layers, eight earlier layers and one accumulation layer occupy 6 MiB in RGBA16F. The fixed-camera test compares the upper quarter of the image, checks for changes in the lower half and verifies exact byte equality between sequential and random-access frames 120 and 270.
+
+The shadow and transmission estimates use local wave geometry. Small ripples do not cast separate shadows, and crest transmission is a single-path estimate. The footprint filter targets shading aliasing. It cannot remove all geometric shimmer at the horizon.

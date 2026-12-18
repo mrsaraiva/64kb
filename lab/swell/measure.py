@@ -1,8 +1,9 @@
 """Compare EGL export throughput at the same timestamps, camera and resolution."""
+import argparse
 import subprocess
 from time import perf_counter
 
-from build import ROOT, build
+from build import ROOT, WATER, build
 
 
 def export(water):
@@ -22,7 +23,11 @@ def export(water):
 
 
 if __name__ == "__main__":
-    for name in ("original", "spectral"):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compare", nargs=2, default=("original", "spectral"),
+                        choices=WATER)
+    a, b = parser.parse_args().compare
+    for name in (a, b):
         build(name, "fixed")
-    for name in ("original", "spectral", "spectral", "original"):
+    for name in (a, b, b, a):
         export(name)

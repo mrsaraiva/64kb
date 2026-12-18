@@ -4,6 +4,9 @@ from pathlib import Path
 import shutil
 import subprocess
 
+from effects import EFFECTS, apply
+
+WATER = ("original", "spectral", "swell2", *EFFECTS, "swell3")
 LAB = Path(__file__).resolve().parent
 ROOT = LAB.parents[1]
 SOURCE = ROOT / "Thermocline"
@@ -17,14 +20,17 @@ def build(water, shot):
     for folder in ("src", "shaders", "tools"):
         shutil.copytree(SOURCE / folder, out / folder, dirs_exist_ok=True)
     shutil.copy2(SOURCE / "Makefile", out)
-    if water in ("spectral", "swell2"):
+    if water != "original":
         subprocess.run(["patch", "-s", "--fuzz=0", "-p1", "-i", LAB / "swell.patch"],
                        cwd=out, check=True)
         compute = (LAB / "sea.comp").read_text()
         include = '#include "spectrum.glsl"\n'
         if compute.count(include) != 1:
             raise ValueError("Expected one spectrum include in sea.comp")
-        compute = compute.replace(include, (LAB / f"{water}.glsl").read_text())
+        spectrum = "spectral" if water == "spectral" else "swell2"
+        compute = compute.replace(include, (LAB / f"{spectrum}.glsl").read_text())
+        if water in (*EFFECTS, "swell3"):
+            compute = apply(out, compute, water)
         (out / "shaders" / "sea.comp").write_text(compute)
     if shot != "original":
         path = FIXED if shot == "fixed" else (LAB / "camera.glsl").read_text()
@@ -39,11 +45,12 @@ def build(water, shot):
     if binary.stat().st_size > 65536:
         raise ValueError(f"{binary} exceeds 64 KiB")
     print(binary)
+    return binary
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--water", choices=["original", "spectral", "swell2"], default="spectral")
+    parser.add_argument("--water", choices=WATER, default="spectral")
     parser.add_argument("--shot", choices=["original", "fixed", "flight"], default="flight")
     args = parser.parse_args()
     build(args.water, args.shot)
