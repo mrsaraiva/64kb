@@ -59,6 +59,8 @@ const reference = {
     "94c2096a888fd456e678b49005f10d6bd87c58398e8640eafa6b09a128646ea5",
   Thermocline:
     "148ebda2f56213b83d4f9164368a47b40fe13cdbd13d15f7c66c5fd908b4571b",
+  NightShift:
+    "cf935144b16735ed888c5a14679d7cc01bb5ba9cb64a68f527dcbc90790453b7",
   InfinitePress:
     "9bed30cf6aca21ea4adc9e2fe1cafa4be2bf3c4e3f6cdf9f06bd9f5039d6a6ad",
 };
