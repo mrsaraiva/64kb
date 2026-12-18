@@ -594,6 +594,7 @@ A hand-thrown black Raku *chawan* shatters in ultra-slow-motion into 28 ceramic 
 Skim a dark storm-tossed ocean, climb into towering cumulus updrafts and an electric supercell anvil, and break through into the quiet starry stratosphere above Earth's curved Rayleigh limb.
 
 [▶ Play in browser](https://64kb.msaraiva.org/Thermocline.html) ·
+[Watch in 4K60](https://youtu.be/OwdHVULWvAo) ·
 [Build and run](Thermocline/) ·
 [Explore the source](Thermocline/src/)
 
