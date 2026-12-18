@@ -111,17 +111,8 @@ section .rodata
     c_037:       dd 0.37
     c_4p5:       dd 4.5
     c_n22p0:     dd -22.0
-    c_1p4:       dd 1.4
-    c_75p0:      dd 75.0
-    c_n5p0:      dd -5.0
-    c_27p0:      dd 27.0
     c_n2p6:      dd -2.6
-    c_0015:      dd 0.015
     c_n0p95:     dd -0.95
-    c_002:       dd 0.02
-    c_018:       dd 0.18
-    c_0025:      dd 0.025
-    c_1p65:      dd 1.65
     c_036:       dd 0.36
     c_048:       dd 0.48
     c_046:       dd 0.46
@@ -150,14 +141,20 @@ section .rodata
     arp_notes:
         dd 74.0, 78.0, 81.0, 85.0, 88.0, 93.0
 
+    th_air: dd 0.14
+    th_low: dd 0.012
+    th_dc: dd 0.003
+    th_body: dd 6.0
+    th_roll: dd 16.0
+    ; Arrival times include propagation from the visible discharge.
     thunders:
-        dd 12.6, 0.35, -0.25, 0.25
-        dd 28.8, 0.55,  0.30, 0.45
-        dd 37.6, 0.85, -0.35, 0.85
-        dd 41.8, 0.90,  0.20, 0.95
-        dd 44.0, 1.25,  0.05, 1.00
-        dd 48.9, 0.95, -0.15, 0.90
-        dd 56.8, 0.40,  0.10, 0.18
+        dd 13.27, 0.35, -0.25, 0.25
+        dd 29.31, 0.55,  0.30, 0.45
+        dd 37.91, 0.85, -0.35, 0.85
+        dd 42.05, 0.90,  0.20, 0.95
+        dd 44.17, 1.25,  0.05, 1.00
+        dd 49.21, 0.95, -0.15, 0.90
+        dd 57.54, 0.40,  0.10, 0.18
 
 section .text
 
@@ -279,7 +276,18 @@ fmod_ss:
 %define S_WBP1      156
 %define S_WLP2      160
 %define S_WBP2      164
-%define S_THLP      168
+%define S_AIR       168
+%define S_MID       332
+%define S_LOW       336
+%define S_DEEP      340
+%define S_DC        344
+%macro thunder_pole 3
+    movss   xmm0, [rbp - %1]
+    subss   xmm0, [rbp - %2]
+    mulss   xmm0, [rel %3]
+    addss   xmm0, [rbp - %2]
+    movss   [rbp - %2], xmm0
+%endmacro
 %define S_RD0       172
 %define S_RD1       176
 %define S_RD2       180
@@ -324,16 +332,16 @@ render_audio_buffer:
     push    r14
     push    r15
     mov     rbp, rsp
-    sub     rsp, 328                ; 8 (ret) + 48 (6 regs) + 328 = 384 (16-byte aligned)
+    sub     rsp, 360                ; 8 (ret) + 48 (6 regs) + 360 = 416 (16-byte aligned)
 
     mov     [rbp - S_OUT], rdi
     mov     [rbp - S_FRAMES], rsi
     mov     [rbp - S_SFX], edx
 
-    ; Zero local state block [rbp - 304 .. rbp - 29]
-    lea     rdi, [rbp - 304]
+    ; Zero local state block [rbp - 360 .. rbp - 29]
+    lea     rdi, [rbp - 360]
     xor     eax, eax
-    mov     ecx, (304 - 28) / 4
+    mov     ecx, (360 - 28) / 4
     rep     stosd
 
     ; Zero reverb buffers rb0..rb3
@@ -577,6 +585,15 @@ render_audio_buffer:
     movss   xmm0, [rbp - S_T]
     movss   xmm1, [rel c_1p5]
     call    fmod_ss
+    ; A free-running oscillator needs an attack at each retrigger.
+    movss   [rbp - 312], xmm0
+    movaps  xmm2, xmm0
+    xorps   xmm0, xmm0
+    movss   xmm1, [rel c_001]
+    call    smoothstep_ss
+    mulss   xmm0, [rbp - 308]
+    movss   [rbp - 308], xmm0
+    movss   xmm0, [rbp - 312]
     mulss   xmm0, [rel c_n5p2]
     call    exp_ss
     mulss   xmm0, [rbp - 308]
@@ -934,7 +951,13 @@ render_audio_buffer:
     mulss   xmm4, xmm2
     movss   [rbp - S_SFXR], xmm4
 
-    ; 7 thunder events
+    ; Continuous noise bands. Overlapping tails never advance the filters twice.
+    thunder_pole S_W, S_AIR, th_air
+    thunder_pole S_AIR, S_MID, c_0035
+    thunder_pole S_MID, S_LOW, th_low
+    thunder_pole S_LOW, S_DEEP, th_low
+    thunder_pole S_DEEP, S_DC, th_dc
+
     xor     r13d, r13d
 .th_loop:
     mov     eax, r13d
@@ -949,77 +972,60 @@ render_audio_buffer:
     jae     .th_next
     movss   [rbp - 304], xmm0       ; td
 
-    ; crack
+    ; Pressure front, followed by slower low-mid reflections.
     mulss   xmm0, [rel c_n22p0]
     call    exp_ss
     mov     eax, r13d
     shl     eax, 4
     lea     rbx, [rel thunders]
-    mulss   xmm0, [rbx + rax + 12]  ; bright
-    movss   xmm1, [rbp - S_W]
-    movaps  xmm2, xmm1
-    andps   xmm2, [rel c_abs_mask]
-    comiss  xmm2, [rel c_065]
-    jbe     .crack_lo
-    mulss   xmm1, [rel c_1p4]
-    jmp     .crack_done
-.crack_lo:
-    mulss   xmm1, [rel c_035]
-.crack_done:
+    mulss   xmm0, [rbx + rax + 12]
+    movss   xmm1, [rbp - S_AIR]
+    subss   xmm1, [rbp - S_MID]
     mulss   xmm0, xmm1
-    mulss   xmm0, [rel c_038]
-    movss   [rbp - 308], xmm0       ; crack * 0.38
-
-    ; boom
-    movss   xmm0, [rbp - 304]
-    mulss   xmm0, [rel c_n5p0]
-    call    exp_ss
-    mulss   xmm0, [rel c_75p0]
-    addss   xmm0, [rel c_27p0]
-    mulss   xmm0, [rel c_tau]
-    mulss   xmm0, [rbp - 304]
-    call    sin_ss
-    movss   [rbp - 312], xmm0
+    movss   [rbp - 308], xmm0
     movss   xmm0, [rbp - 304]
     mulss   xmm0, [rel c_n2p6]
     call    exp_ss
-    mulss   xmm0, [rbp - 312]
-    movss   [rbp - 312], xmm0
-    xorps   xmm0, xmm0
-    movss   xmm1, [rel c_0015]
-    movss   xmm2, [rbp - 304]
-    call    smoothstep_ss
-    mulss   xmm0, [rbp - 312]
-    mulss   xmm0, [rel c_055]
+    movss   xmm1, [rbp - S_MID]
+    subss   xmm1, [rbp - S_DEEP]
+    mulss   xmm0, xmm1
+    mulss   xmm0, [rel th_body]
     addss   xmm0, [rbp - 308]
-    movss   [rbp - 308], xmm0       ; + boom * 0.55
+    movss   [rbp - 308], xmm0
 
-    ; rumble
-    movss   xmm0, [rbp - 304]
-    mulss   xmm0, [rel c_n0p95]
-    call    exp_ss
-    movss   [rbp - 312], xmm0
-    movss   xmm0, [rel c_002]
-    movss   xmm1, [rel c_018]
-    movss   xmm2, [rbp - 304]
-    call    smoothstep_ss
-    mulss   xmm0, [rbp - 312]
-    movss   [rbp - 312], xmm0
+    ; Rolling bass with a different swell phase for each strike.
     movss   xmm0, [rbp - 304]
     mulss   xmm0, [rel c_nine]
     cvtsi2ss xmm1, r13d
     addss   xmm0, xmm1
     call    sin_ss
-    mulss   xmm0, [rel c_045]
-    addss   xmm0, [rel c_055]
-    mulss   xmm0, [rbp - 312]       ; rumble
-    mulss   xmm0, [rbp - S_PINK]
-    subss   xmm0, [rbp - S_THLP]
-    mulss   xmm0, [rel c_0025]
-    addss   xmm0, [rbp - S_THLP]
-    movss   [rbp - S_THLP], xmm0
-    mulss   xmm0, [rel c_1p65]
+    mulss   xmm0, [rel c_035]
+    addss   xmm0, [rel c_one]
+    movss   [rbp - 312], xmm0
+    movss   xmm0, [rbp - 304]
+    mulss   xmm0, [rel c_n0p95]
+    call    exp_ss
+    mulss   xmm0, [rbp - 312]
+    movss   xmm1, [rbp - S_DEEP]
+    subss   xmm1, [rbp - S_DC]
+    mulss   xmm0, xmm1
+    mulss   xmm0, [rel th_roll]
     addss   xmm0, [rbp - 308]
+    movss   [rbp - 308], xmm0
+    xorps   xmm0, xmm0
+    movss   xmm1, [rel c_0005]
+    movss   xmm2, [rbp - 304]
+    call    smoothstep_ss
+    mulss   xmm0, [rbp - 308]
+    movss   [rbp - 308], xmm0
+    movss   xmm0, [rel c_4p0]
+    movss   xmm1, [rel c_4p5]
+    movss   xmm2, [rbp - 304]
+    call    smoothstep_ss
+    movss   xmm1, [rel c_one]
+    subss   xmm1, xmm0
+    mulss   xmm1, [rbp - 308]
+    movaps  xmm0, xmm1
 
     mov     eax, r13d
     shl     eax, 4
@@ -1246,7 +1252,7 @@ render_audio_buffer:
     jmp     .sample_loop
 
 .done:
-    add     rsp, 328
+    add     rsp, 360
     pop     r15
     pop     r14
     pop     r13

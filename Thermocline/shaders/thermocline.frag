@@ -96,12 +96,11 @@ vec2 raySegDist(vec3 ro, vec3 rd, vec3 a, vec3 b) {
 float strikeEnvelope(float t, float t0, float dur) {
     float dt = t - t0;
     if (dt < 0.0 || dt > dur) return 0.0;
-    float x = dt / dur;
-    float p1 = exp(-pow((x - 0.06) * 28.0, 2.0)) * 0.70;
-    float p2 = exp(-pow((x - 0.16) * 22.0, 2.0)) * 1.15;
-    float p3 = exp(-pow((x - 0.30) * 15.0, 2.0)) * 0.55;
-    float tail = exp(-x * 4.8) * smoothstep(0.0, 0.07, x) * 0.35;
-    return clamp(p1 + p2 + p3 + tail, 0.0, 1.25);
+    // Leader, return stroke and a softer delayed re-illumination.
+    float delay = 0.15 + 0.13 * fract(t0 * 1.73);
+    float front = smoothstep(0.0, 0.045, dt) * exp(-13.0 * max(dt - 0.05, 0.0));
+    float echo = smoothstep(delay, delay + 0.026, dt) * exp(-8.0 * max(dt - delay - 0.03, 0.0));
+    return front + echo * (dur - 1.0) * 0.72 + 0.12 * smoothstep(0.0, 0.15, dt) * exp(-3.8 * dt / dur);
 }
 
 struct Strike {
@@ -124,10 +123,10 @@ void getStrikes(float t, out Strike s[4]) {
     s[1] = Strike(a1, b1, e1 * 1.10, vec3(0.40, 0.68, 1.60), 23.7);
 
     float e2 = strikeEnvelope(t, 41.8, 1.5) + strikeEnvelope(t, 44.0, 2.2) * 1.20;
-    s[2] = Strike(vec3(0.7, 11.8, 2.2), vec3(1.3, 7.8, 1.9), e2 * 1.15, vec3(0.55, 0.38, 1.65), 37.1);
+    s[2] = Strike(vec3(0.7, 11.8, 2.2), vec3(1.3, 7.8, 1.9), e2 * 1.15, vec3(0.55, 0.38, 1.65), t < 44.0 ? 37.1 : 81.4);
 
     float e3 = strikeEnvelope(t, 44.1, 2.0) * 0.85 + strikeEnvelope(t, 48.9, 1.8) * 1.15;
-    s[3] = Strike(vec3(-1.4, 11.7, 2.4), vec3(-2.1, 8.0, 2.7), e3 * 0.95, vec3(0.32, 0.78, 1.65), 53.9);
+    s[3] = Strike(vec3(-1.4, 11.7, 2.4), vec3(-2.1, 8.0, 2.7), e3 * 0.95, vec3(0.32, 0.78, 1.65), t < 48.9 ? 53.9 : 102.6);
 }
 
 vec2 noise12(float x, float seed) {
@@ -138,117 +137,41 @@ vec2 noise12(float x, float seed) {
 }
 
 vec3 boltVert(vec3 a, vec3 b, vec3 t1, vec3 t2, float u, float seed) {
-    float env = sin(u * PI);
-    vec2 n = noise12(u * 8.5, seed) * vec2(0.72, 0.66)
-           + noise12(u * 32.0 + 3.7, seed + 5.1) * vec2(0.28, 0.25)
-           + noise12(u * 96.0 + 11.3, seed + 19.4) * vec2(0.11, 0.10);
-    return mix(a, b, u) + (t1 * n.x + t2 * n.y) * env;
+    vec2 n = noise12(u * 5.0, seed) * 0.84
+           + noise12(u * 17.0, seed + 5.1) * 0.32
+           + noise12(u * 64.0, seed + 19.4) * 0.115;
+    float edge = smoothstep(0.0, 0.09, min(u, 1.0-u));
+    u += edge * noise12(u * 64.0, seed + 31.0).x * 0.029;
+    return mix(a, b, u) + (t1 * n.x + t2 * n.y) * edge;
 }
 
 void evalBoltRay(vec3 ro, vec3 rd, vec3 a, vec3 b, float seed, float trunkCapDist, out vec4 trunkOut, out vec4 forkOut) {
-    vec3 ab = b - a;
-    vec3 dir = normalize(ab);
-    vec3 up = abs(dir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-    vec3 t1 = normalize(cross(dir, up));
-    vec3 t2 = cross(dir, t1);
-
-    float minD = 1e6, hitT = 1e6, hitU = 0.0;
-    float fMinD = 1e6, fHitT = 1e6, fHitU = 1.0;
-
-    if (trunkCapDist <= 1.25) {
-        vec3 cPrev = a;
-        for (int c = 0; c < 6; c++) {
-            float u1 = float(c + 1) / 6.0;
-            vec3 cCur = (c == 5) ? b : boltVert(a, b, t1, t2, u1, seed);
-            if (raySegDist(ro, rd, cPrev, cCur).x < 0.95) {
-                float u0 = float(c) / 6.0;
-                vec3 prev = cPrev;
-                for (int j = 1; j <= 6; j++) {
-                    float u = u0 + float(j) / 36.0;
-                    vec3 cur = (j == 6) ? cCur : boltVert(a, b, t1, t2, u, seed);
-                    vec2 rs = raySegDist(ro, rd, prev, cur);
-                    if (rs.x < minD) { minD = rs.x; hitT = rs.y; hitU = u; }
-                    prev = cur;
-                }
-            }
-            cPrev = cCur;
+    vec3 dir = normalize(b-a);
+    vec3 side = normalize(cross(dir, vec3(0,0,1)));
+    vec3 depth = cross(dir, side);
+    trunkOut = forkOut = vec4(1e6);
+    // Branch roots coincide with actual trunk vertices. Freeze the tree across restrikes.
+    for (int k = 0; k <= 8; ++k) {
+        float key = seed + float(k)*7.3;
+        vec2 h = hash22(vec2(key, seed));
+        float root = floor(6.0 + float(k)*5.0 + h.x*5.0)/64.0;
+        vec3 start = k == 0 ? a : boltVert(a,b,side,depth,root,seed);
+        float span = 0.32 + 1.04*h.y;
+        vec3 endPt = k == 0 ? b : start + span * (dir*(0.32+h.x) + side*(k%2==0 ? 0.71 : -0.71) + depth*(h.y-0.5));
+        float scale = k == 0 ? 1.0 : span*0.23;
+        if ((k == 0 ? trunkCapDist : raySegDist(ro,rd,start,endPt).x) > 0.42 + scale) continue;
+        int steps = k == 0 ? 64 : 24;
+        vec3 prev = start;
+        for (int j = 1; j <= steps; ++j) {
+            float u = float(j)/float(steps);
+            vec3 cur = boltVert(start,endPt,side*scale,depth*scale,u,key);
+            vec2 hit = raySegDist(ro,rd,prev,cur);
+            if (k == 0) {
+                if (hit.x < trunkOut.x) trunkOut = vec4(hit,u,0.0);
+            } else if (hit.x < forkOut.x) forkOut = vec4(hit,u,root);
+            prev = cur;
         }
     }
-
-    vec3 fA = boltVert(a, b, t1, t2, 0.26, seed);
-    vec3 fB = mix(a, b, 0.86) + t1 * (1.40 * (hash12(vec2(seed, 1.0)) - 0.5)) + t2 * 1.15;
-    if (raySegDist(ro, rd, fA, fB).x < 1.05) {
-        vec3 cPrev = fA;
-        for (int c = 0; c < 4; c++) {
-            float u1 = float(c + 1) * 0.25;
-            vec3 cCur = (c == 3) ? fB : boltVert(fA, fB, t1, t2, u1, seed + 29.0);
-            if (raySegDist(ro, rd, cPrev, cCur).x < 0.85) {
-                float u0 = float(c) * 0.25;
-                vec3 prev = cPrev;
-                for (int j = 1; j <= 4; j++) {
-                    float u = u0 + float(j) / 16.0;
-                    vec3 cur = (j == 4) ? cCur : boltVert(fA, fB, t1, t2, u, seed + 29.0);
-                    vec2 rs = raySegDist(ro, rd, prev, cur);
-                    float wScale = mix(1.45, 3.8, smoothstep(0.55, 1.0, u));
-                    float wd = rs.x * wScale;
-                    if (wd < fMinD) { fMinD = wd; fHitT = rs.y; fHitU = u; }
-                    prev = cur;
-                }
-            }
-            cPrev = cCur;
-        }
-    }
-
-    vec3 f2A = boltVert(a, b, t1, t2, 0.54, seed);
-    vec3 f2B = b - t1 * 1.15 - t2 * 0.85 + vec3(0.0, -0.35, 0.0);
-    if (raySegDist(ro, rd, f2A, f2B).x < 1.05) {
-        vec3 cPrev = f2A;
-        for (int c = 0; c < 3; c++) {
-            float u1 = float(c + 1) / 3.0;
-            vec3 cCur = (c == 2) ? f2B : boltVert(f2A, f2B, t1, t2, u1, seed + 67.0);
-            if (raySegDist(ro, rd, cPrev, cCur).x < 0.85) {
-                float u0 = float(c) / 3.0;
-                vec3 prev = cPrev;
-                for (int j = 1; j <= 4; j++) {
-                    float u = u0 + float(j) / 12.0;
-                    vec3 cur = (j == 4) ? cCur : boltVert(f2A, f2B, t1, t2, u, seed + 67.0);
-                    vec2 rs = raySegDist(ro, rd, prev, cur);
-                    float wScale = mix(1.65, 4.2, smoothstep(0.55, 1.0, u));
-                    float wd = rs.x * wScale;
-                    if (wd < fMinD) { fMinD = wd; fHitT = rs.y; fHitU = u; }
-                    prev = cur;
-                }
-            }
-            cPrev = cCur;
-        }
-    }
-
-    vec3 f3A = boltVert(a, b, t1, t2, 0.40, seed);
-    vec3 f3B = mix(a, b, 0.72) - t1 * 1.25 + t2 * 0.72;
-    if (raySegDist(ro, rd, f3A, f3B).x < 1.05) {
-        vec3 cPrev = f3A;
-        for (int c = 0; c < 2; c++) {
-            float u1 = float(c + 1) * 0.5;
-            vec3 cCur = (c == 1) ? f3B : boltVert(f3A, f3B, t1, t2, u1, seed + 93.0);
-            if (raySegDist(ro, rd, cPrev, cCur).x < 0.85) {
-                float u0 = float(c) * 0.5;
-                vec3 prev = cPrev;
-                for (int j = 1; j <= 5; j++) {
-                    float u = u0 + float(j) / 10.0;
-                    vec3 cur = (j == 5) ? cCur : boltVert(f3A, f3B, t1, t2, u, seed + 93.0);
-                    vec2 rs = raySegDist(ro, rd, prev, cur);
-                    float wScale = mix(1.85, 4.5, smoothstep(0.50, 1.0, u));
-                    float wd = rs.x * wScale;
-                    if (wd < fMinD) { fMinD = wd; fHitT = rs.y; fHitU = u; }
-                    prev = cur;
-                }
-            }
-            cPrev = cCur;
-        }
-    }
-
-    trunkOut = vec4(minD, hitT, hitU, 0.0);
-    forkOut  = vec4(fMinD, fHitT, fHitU, 0.0);
 }
 
 /* ---------------- Camera Path Across All 4 Acts ---------------- */
@@ -489,18 +412,18 @@ void main() {
                 if (trunkHit.x < 0.42 && trunkHit.y < maxDist) {
                     float bd = trunkHit.x;
                     float uT = trunkHit.z;
-                    float tipT = smoothstep(1.0, 0.84, uT);
-                    float arcCore = exp(-bd * 230.0) * 9.5;
-                    float arcGlow = exp(-bd * 18.0) * 1.15;
+                    float tipT = 1.0 - smoothstep(0.73, 1.0, uT);
+                    float arcCore = exp(-bd * 280.0) * 14.0;
+                    float arcGlow = exp(-bd * 29.0) * 1.4 + exp(-bd * 10.0) * 0.18;
                     float occ = mix(1.0, transmittance, smoothstep(cloudNear - 0.6, cloudDist + 0.6, trunkHit.y));
                     cloudLight += occ * (vec3(1.10, 1.20, 1.55) * arcCore + strikes[k].col * arcGlow) * strikes[k].env * (0.35 + 0.65 * tipT);
                 }
                 if (forkHit.x < 0.35 && forkHit.y < maxDist) {
                     float fd = forkHit.x;
                     float uF = forkHit.z;
-                    float tipF = smoothstep(1.0, 0.58, uF);
-                    float fCore = exp(-fd * 250.0) * 6.0;
-                    float fGlow = exp(-fd * 22.0) * 0.70;
+                    float tipF = (1.0 - smoothstep(0.05, 1.0, uF)) * (1.0 - forkHit.w * 0.6);
+                    float fCore = exp(-fd * 390.0) * 4.5;
+                    float fGlow = exp(-fd * 40.0) * 0.43;
                     float occ = mix(1.0, transmittance, smoothstep(cloudNear - 0.6, cloudDist + 0.6, forkHit.y));
                     cloudLight += occ * (vec3(1.05, 1.15, 1.50) * fCore + strikes[k].col * fGlow) * strikes[k].env * tipF;
                 }

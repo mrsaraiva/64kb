@@ -70,3 +70,17 @@ python3 lab/swell/measure.py --compare swell2 swell3
 The history field uses a finite 1.44 s window. Every frame uses the absolute animation time, including negative times before the opening. No previous framebuffer is needed. The three current FFT layers, eight earlier layers and one accumulation layer occupy 6 MiB in RGBA16F. The fixed-camera test compares the upper quarter of the image, checks for changes in the lower half and verifies exact byte equality between sequential and random-access frames 120 and 270.
 
 The shadow and transmission estimates use local wave geometry. Small ripples do not cast separate shadows, and crest transmission is a single-path estimate. The footprint filter targets shading aliasing. It cannot remove all geometric shimmer at the horizon.
+
+## Solar occultation
+
+All Swell variants share the lighting changes in `solar.patch`. The original renderer is left as a control. The solar disk has a 0.00465 radian angular radius and is evaluated only for escaping sky rays. Cloud transmittance attenuates it before bloom. The cloud march uses a lower termination threshold near the disk and six lighting samples to capture the illuminated edges. A time-based exposure adjustment follows the climb, so seeking remains deterministic.
+
+The cloud pass stores the sunlight reaching the mean ocean surface in the green channel of the depth target. It integrates up to 32 samples around the storm along the direction toward the sun. This estimate excludes individual wave displacements and distant cloud banks. A low sun can illuminate the water underneath a cloud that blocks the camera's view of the disk.
+
+Run `python3 lab/swell/check.py` to compare the flight against a temporary build with the disk disabled. The image must change at frame 1065 and match exactly at frames 1200, 1380 and 1500.
+
+## Rain and crepuscular rays
+
+The cloud pass interleaves up to 64 rain and haze samples with the cloud march. A sphere bounds the storm, and the sea clips the view ray. Each sample estimates sunlight through the procedural cloud field with up to 12 probes. The phase function favors forward scattering. Cloud opacity also attenuates the rain behind it. The precipitation pattern is procedural, and the lighting uses single scattering for this layer.
+
+The flight test compares successive frames in a 960 × 240 crop under the cloud deck. At frame 1432 the camera crossed the former altitude cutoff. The mean absolute RGB change there must stay below twice the larger neighboring change.

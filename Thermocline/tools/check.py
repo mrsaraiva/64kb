@@ -46,3 +46,10 @@ for name, buf in [("audio", aud), ("music", mus)]:
     assert abs(dc) < 0.005, f"{name} DC offset too high: {dc}"
     assert tail < 0.01, f"{name} tail not clean: {tail}"
     print(f"[PASS] {name}: range=[{mn:.4f}, {mx:.4f}], dc={dc:.2e}, tail={tail:.2e}")
+
+# At each 1.5 s retrigger, compare successive samples of the same channel.
+samples = memoryview(mus).cast("f")
+jump = max(abs(samples[i+c] - samples[i+c-2])
+           for i in range(72000*2, len(samples), 72000*2) for c in (0, 1))
+assert jump < 0.04, f"Sub-bass retrigger click: {jump:.5f}"
+print(f"[PASS] peak music step at retriggers = {jump:.5f}")

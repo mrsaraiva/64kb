@@ -59,12 +59,11 @@ float dualHG(float cosT) {
 float strikeEnvelope(float t, float t0, float dur) {
     float dt = t - t0;
     if (dt < 0.0 || dt > dur) return 0.0;
-    float x = dt / dur;
-    float p1 = exp(-pow((x - 0.06) * 28.0, 2.0)) * 0.70;
-    float p2 = exp(-pow((x - 0.16) * 22.0, 2.0)) * 1.15;
-    float p3 = exp(-pow((x - 0.30) * 15.0, 2.0)) * 0.55;
-    float tail = exp(-x * 4.8) * smoothstep(0.0, 0.07, x) * 0.35;
-    return clamp(p1 + p2 + p3 + tail, 0.0, 1.25);
+    // Leader, return stroke and a softer delayed re-illumination.
+    float delay = 0.15 + 0.13 * fract(t0 * 1.73);
+    float front = smoothstep(0.0, 0.045, dt) * exp(-13.0 * max(dt - 0.05, 0.0));
+    float echo = smoothstep(delay, delay + 0.026, dt) * exp(-8.0 * max(dt - delay - 0.03, 0.0));
+    return front + echo * (dur - 1.0) * 0.72 + 0.12 * smoothstep(0.0, 0.15, dt) * exp(-3.8 * dt / dur);
 }
 
 struct Strike {
@@ -286,6 +285,7 @@ float sampleCloudDensity(vec3 p, float time, float macro, float h, float isSea, 
     if (cloud <= 0.001) return 0.0;
 
     float scale = mix(3.0, 4.0, smoothstep(2.0, 9.0, h)) * mix(1.0, 0.90, smoothstep(12.0, 14.2, h));
+    scale *= smoothstep(0.0, 0.16, macro);
     if (cloud > 0.66) return scale;
 
     if (highDetail) {
@@ -338,10 +338,9 @@ void main() {
     getStrikes(t, strikes);
     float seaFade = smoothstep(28.0, 41.0, t);
     float act3Seal = smoothstep(32.0, 39.0, t) * (1.0 - smoothstep(52.0, 57.0, t));
-    vec3 lMids[4];
+
     bool anyStrike = false;
     for (int k = 0; k < 4; k++) {
-        lMids[k] = mix(strikes[k].a, strikes[k].b, 0.45);
         if (strikes[k].env > 0.01) anyStrike = true;
     }
 
@@ -378,9 +377,10 @@ void main() {
     float nearOpSum = 0.0;
 
     if (tEnd > tStart) {
-        float jitter = hash12(gl_FragCoord.xy);
-        float dtInit = min(0.36, 0.045 + tStart * 0.0028);
-        float tCur = tStart + jitter * dtInit;
+        float jitter = 0.5 + 0.08 * (hash12(gl_FragCoord.xy) - 0.5);
+        float tCur = tStart;
+        // Finer strata under the deck, where shallow rays skim thin cloud edges.
+        float stride = mix(0.82, 1.0, smoothstep(1.5, 4.5, camH));
 
         float rainDist = min(tEnd, 24.0);
         if (camH < 4.0 && tStart < rainDist) {
@@ -405,16 +405,15 @@ void main() {
             }
         }
 
-        const int MAX_STEPS = 180;
+        const int MAX_STEPS = 260;
         bool prevEmpty = false;
         float lastSkip = 0.20;
         for (int i = 0; i < MAX_STEPS; i++) {
             if (tCur >= tEnd || transmittance < 0.015) break;
 
-            float dtBase = min(0.36, 0.045 + tCur * 0.0028);
+            float dtBase = min(0.36, 0.045 + tCur * 0.0028) * stride;
             float dt = dtBase * mix(1.75, 1.0, smoothstep(0.04, 0.32, transmittance));
-            float jitStep = fract(jitter + float(i) * 0.61803398875);
-            float tSample = tCur + (jitStep - 0.5) * dt * 0.85;
+            float tSample = tCur + jitter * dt;
             tSample = clamp(tSample, tStart, tEnd);
             vec3 p = camPos + rd * tSample;
 
@@ -422,16 +421,16 @@ void main() {
             float macro = macroCloud(p, t, camPos, seaFade, act3Seal, h, interiorMask, isSea);
 
             if (macro <= 0.0015) {
-                lastSkip = max(dtBase * 2.5, tCur * 0.020);
+                lastSkip = max(dtBase * 1.8, tCur * 0.012);
                 tCur += lastSkip;
                 prevEmpty = true;
                 continue;
             }
             if (prevEmpty) {
                 tCur = max(tCur - lastSkip * 0.85, tStart);
-                dtBase = min(0.36, 0.045 + tCur * 0.0028);
+                dtBase = min(0.36, 0.045 + tCur * 0.0028) * stride;
                 dt = dtBase * mix(1.75, 1.0, smoothstep(0.04, 0.32, transmittance));
-                tSample = clamp(tCur + (jitStep - 0.5) * dt * 0.85, tStart, tEnd);
+                tSample = clamp(tCur + jitter * dt, tStart, tEnd);
                 p = camPos + rd * tSample;
                 macro = macroCloud(p, t, camPos, seaFade, act3Seal, h, interiorMask, isSea);
                 prevEmpty = false;
@@ -481,10 +480,13 @@ void main() {
                 if (anyStrike) {
                     for (int k = 0; k < 4; k++) {
                         if (strikes[k].env > 0.01) {
-                            vec3 toL = lMids[k] - p;
+                            vec3 axis = strikes[k].b - strikes[k].a;
+                            float along = clamp(dot(p - strikes[k].a, axis) / dot(axis, axis), 0.0, 1.0);
+                            vec3 toL = strikes[k].a + axis * along - p;
                             float d2 = dot(toL, toL);
-                            float invSq = 1.0 / (0.85 + d2 * 0.55);
-                            if (d2 < 85.0 && strikes[k].env * invSq >= 0.018) {
+                            float invSq = 1.0 / (0.52 + d2 * 0.76);
+                            invSq *= smoothstep(0.006, 0.028, strikes[k].env * invSq);
+                            if (invSq > 0.0) {
                                 float ld = sqrt(d2);
                                 vec3 lDir = toL / max(ld, 1e-4);
                                 vec3 sp = p + lDir * (ld * 0.42);

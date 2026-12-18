@@ -21,8 +21,9 @@ def build(water, shot):
         shutil.copytree(SOURCE / folder, out / folder, dirs_exist_ok=True)
     shutil.copy2(SOURCE / "Makefile", out)
     if water != "original":
-        subprocess.run(["patch", "-s", "--fuzz=0", "-p1", "-i", LAB / "swell.patch"],
-                       cwd=out, check=True)
+        for patch in ("swell.patch", "solar.patch"):
+            subprocess.run(["patch", "-s", "--fuzz=0", "-p1", "-i", LAB / patch],
+                           cwd=out, check=True)
         compute = (LAB / "sea.comp").read_text()
         include = '#include "spectrum.glsl"\n'
         if compute.count(include) != 1:

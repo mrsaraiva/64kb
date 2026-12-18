@@ -85,13 +85,13 @@ typedef struct {
 } ThunderEvt;
 
 static const ThunderEvt THUNDERS[] = {
-    {12.6f, 0.35f, -0.25f, 0.25f},
-    {28.8f, 0.55f,  0.30f, 0.45f},
-    {37.6f, 0.85f, -0.35f, 0.85f},
-    {41.8f, 0.90f,  0.20f, 0.95f},
-    {44.0f, 1.25f,  0.05f, 1.00f},
-    {48.9f, 0.95f, -0.15f, 0.90f},
-    {56.8f, 0.40f,  0.10f, 0.18f},
+    {13.27f, 0.35f, -0.25f, 0.25f},
+    {29.31f, 0.55f,  0.30f, 0.45f},
+    {37.91f, 0.85f, -0.35f, 0.85f},
+    {42.05f, 0.90f,  0.20f, 0.95f},
+    {44.17f, 1.25f,  0.05f, 1.00f},
+    {49.21f, 0.95f, -0.15f, 0.90f},
+    {57.54f, 0.40f,  0.10f, 0.18f},
 };
 
 float *render(void) {
@@ -123,7 +123,7 @@ float *render(void) {
     float pink_b0 = 0.0f, pink_b1 = 0.0f, pink_b2 = 0.0f;
     float wind_bp1 = 0.0f, wind_lp1 = 0.0f;
     float wind_bp2 = 0.0f, wind_lp2 = 0.0f;
-    float th_lp = 0.0f;
+    float air=0, mid=0, low=0, deep=0, dc=0;
 
     enum { D0 = 1429, D1 = 1877, D2 = 2447, D3 = 3163 };
     for (int i = 0; i < D0; i++) rb0[i] = 0.0f;
@@ -181,7 +181,7 @@ float *render(void) {
         if (t > 2.0f && t < 54.0f) {
             float beat_t = w_fmodf(t, 1.5f);
             float beat_amp = smoothstepf(2.0f, 16.0f, t) * (1.0f - smoothstepf(49.0f, 54.5f, t));
-            pulse_env = w_expf(-beat_t * 5.2f) * beat_amp * 0.28f;
+            pulse_env = smoothstepf(0.0f, 0.01f, beat_t) * w_expf(-beat_t * 5.2f) * beat_amp * 0.28f;
         }
         float sub_hz = midi_hz(chords[bar][0]);
         pulse_ph += sub_hz * dt;
@@ -239,16 +239,20 @@ float *render(void) {
         float sfx_l = wind_sig * (0.55f - 0.3f * w_pan);
         float sfx_r = wind_sig * (0.55f + 0.3f * w_pan);
 
+        air += 0.14f * (w - air);
+        mid += 0.035f * (air - mid);
+        low += 0.012f * (mid - low);
+        deep += 0.012f * (low - deep);
+        dc += 0.003f * (deep - dc);
         float th_sum_l = 0.0f, th_sum_r = 0.0f;
         for (uint32_t k = 0; k < sizeof(THUNDERS) / sizeof(THUNDERS[0]); k++) {
             float td = t - THUNDERS[k].t0;
             if (td >= 0.0f && td < 4.5f) {
-                float crack = w_expf(-td * 22.0f) * THUNDERS[k].bright * (w_fabsf(w) > 0.65f ? w * 1.4f : w * 0.35f);
-                float boom_hz = 75.0f * w_expf(-td * 5.0f) + 27.0f;
-                float boom = w_sinf(TAU * boom_hz * td) * w_expf(-td * 2.6f) * smoothstepf(0.0f, 0.015f, td);
-                float rumble = w_expf(-td * 0.95f) * smoothstepf(0.02f, 0.18f, td) * (0.55f + 0.45f * w_sinf(td * 9.0f + (float)k));
-                th_lp += 0.025f * (pink * rumble - th_lp);
-                float ts = (crack * 0.38f + boom * 0.55f + th_lp * 1.65f) * THUNDERS[k].gain;
+                float crack = w_expf(-td * 22.0f) * THUNDERS[k].bright * (air - mid);
+                float body = w_expf(-td * 2.6f) * (mid - deep) * 6.0f;
+                float roll = w_expf(-td * 0.95f) * (1.0f + 0.35f * w_sinf(td * 9.0f + (float)k)) * (deep - dc) * 16.0f;
+                float ts = (crack + body + roll) * smoothstepf(0, 0.005f, td)
+                         * (1 - smoothstepf(4, 4.5f, td)) * THUNDERS[k].gain;
                 float p = THUNDERS[k].pan;
                 th_sum_l += ts * (0.5f - 0.35f * p);
                 th_sum_r += ts * (0.5f + 0.35f * p);
