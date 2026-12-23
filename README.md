@@ -649,6 +649,7 @@ root, run `make -C Perihelion`.
 | `make clean` | Remove compiled players and objects. Keep exported media and archives. |
 | `cd site && python3 build.py` | Build the static web gallery and all standalone ≤ 64 KiB HTML players into `site/dist/`. |
 | `python3 site/judge.py --demo <Demo>` | Run the automated 64 KiB submission judge locally before opening a PR. |
+| `python3 site/judge.py --all --verify-zip` | Judge every demo and rebuild all players from the source archive. |
 
 The root Makefile discovers immediate subdirectories with a Makefile. Each
 entry controls its own toolchain and implements the four native targets above.

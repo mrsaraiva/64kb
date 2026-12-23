@@ -146,6 +146,8 @@ With Node.js 22, Playwright Core and Chromium installed, run
 `CHROME=/path/to/chromium node test.cjs`. The test defaults to offline
 software WebGL. Set `GPU=1` for Chromium on a Vulkan-capable Linux host. It exercises the gallery and
 standalone files, checks pixel data, playback controls and byte counts,
-and hashes all fifteen WASM soundtracks against native reference output.
+and hashes the WASM soundtracks against native reference output.
+Set `DEMOS=Sertao,Kintsugi` to test only those players. Without a GPU, the
+heaviest ones take about six minutes each.
 Set `SITE_URL=https://64kb.msaraiva.org/` to run the browser checks
 against the deployed gallery using the local build for reference.

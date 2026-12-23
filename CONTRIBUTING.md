@@ -29,7 +29,7 @@ Pick the track that fits your demo and declare it in `site/catalog.json` (`"trac
    - Web players must build via `cd site && python3 build.py` and pass `site/judge.py`.
 4. **Clean PR scope:**
    - A demo submission PR should only add `<Demo>/` and append your entry to `site/catalog.json`.
-   - Do **not** modify other demos or repository infrastructure (`.github/`, `site/build.py`, `site/judge.py`, `site/gallery/`, `site/engines/`, `site/kit/`).
+   - Do **not** modify other demos or repository infrastructure (`.github/`, the root `Makefile`, `site/build.py`, `site/judge.py`, `site/test.cjs`, `site/gallery/`, `site/engines/`, `site/kit/`, `site/worker/`).
 5. **Originality, License & Safety:**
    - Your submission must be your original work (or properly attributed) and compatible with the repository's **MIT license**.
    - If your demo contains rapid strobing or lightning flashes, include `"warning": "Lightning flashes"` (or similar) in `site/catalog.json`.
@@ -111,6 +111,17 @@ cd site && python3 build.py
 
 # 3. Run the automated submission judge locally
 python3 site/judge.py --demo MyDemo
+
+# 4. Optional: play the demo offline in Chromium, as CI does (needs playwright-core)
+CHROME=/path/to/chromium NODE_PATH=/path/to/node_modules \
+  python3 site/judge.py --demo MyDemo --verify-web
 ```
+
+The judge also checks these rules:
+
+- **Player:** it reads the binary's path from the `all:` target of your `Makefile`.
+- **Libraries:** `pure-asm` links only SDL2, EGL, GL and libc. An exception needs a maintainer to add your demo to `EXTRA_LIBS` in `site/judge.py`.
+- **Self-contained HTML:** no absolute URLs, loaded files or network APIs such as `fetch()`, including inside compressed parts. Links in whole-line `//` comments are allowed.
+- **Kit:** `tools/kit/` must match its `SHA256SUMS`. Update it with `python3 site/kit/sync.py MyDemo`.
 
 Once all checks pass, open a Pull Request using the **Demo Submission** template. GitHub Actions will automatically run the judge and post a live scorecard comment on your PR!

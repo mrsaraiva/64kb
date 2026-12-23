@@ -308,7 +308,7 @@
         pause();
         return;
       }
-      if (busy) return;
+      if (busy) return ctx?.resume();
       busy = true;
       try {
         if (!ctx) {

@@ -36,7 +36,7 @@ jobs:
       - name: Install web build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3 nasm clang lld webp
+          sudo apt-get install -y make nasm binutils clang lld webp libc6-dev libgomp1 libsdl2-2.0-0 libegl1 libgl1 python3
       - name: Build static web gallery and verify 64 KiB players
         run: |
           cd site
@@ -46,3 +46,7 @@ jobs:
             echo "$player: $size bytes"
             test "$size" -le 65536
           done
+      - name: Judge every demo and rebuild the source archive
+        run: |
+          make -j2 all
+          python3 site/judge.py --all --verify-zip

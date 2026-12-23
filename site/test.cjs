@@ -5,6 +5,11 @@ const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const { createHash } = require("node:crypto");
 const demos = require("./catalog.json");
+// DEMOS=Sertao,Kintsugi tests those players and the gallery page, but skips
+// launching the featured demo from the gallery.
+const only = process.env.DEMOS?.split(",");
+for (const name of only ?? [])
+  assert(demos.some((d) => d.dir === name), "Unknown demo: " + name);
 const url = (name) => pathToFileURL(__dirname + "/dist/" + name + ".html").href;
 
 // SHA-256 of each native player's "audio" output, stereo float32 at 48 kHz.
@@ -183,7 +188,8 @@ async function verify() {
       )
         errors.push(r.url());
     });
-    page.setDefaultTimeout(process.env.GPU ? 20000 : 120000);
+    // A cold shader cache can block a page for more than 20 seconds.
+    page.setDefaultTimeout(process.env.GPU ? 60000 : 120000);
     await page.goto(target("index"));
     await page.waitForFunction(() =>
       [...document.images].every((img) => img.naturalWidth > 0),
@@ -202,18 +208,20 @@ async function verify() {
     );
     await page.click("#info");
     await page.keyboard.press("Escape");
-    await page.click("#launch");
-    const frame = page.frameLocator("iframe");
-    await frame.locator("#play:enabled").waitFor();
-    if ((await frame.locator("#play").textContent()).includes("Play"))
-      await frame.locator("#play").click();
-    await frame.locator("#stats:not(:empty)").waitFor();
-    if (process.env.GPU) {
-      await page.setViewportSize({ width: 1920, height: 1080 });
-      await checkFullscreen(page.frames()[1], 16 / 9);
+    if (!only) {
+      await page.click("#launch");
+      const frame = page.frameLocator("iframe");
+      await frame.locator("#play:enabled").waitFor();
+      if ((await frame.locator("#play").textContent()).includes("Play"))
+        await frame.locator("#play").click();
+      await frame.locator("#stats:not(:empty)").waitFor();
+      if (process.env.GPU) {
+        await page.setViewportSize({ width: 1920, height: 1080 });
+        await checkFullscreen(page.frames()[1], 16 / 9);
+      }
+      await page.click("#theater button");
+      await page.waitForSelector("iframe", { state: "detached" });
     }
-    await page.click("#theater button");
-    await page.waitForSelector("iframe", { state: "detached" });
     await page.setViewportSize({ width: 390, height: 844 });
     for (const d of demos) {
       assert.equal(await page.textContent("h1"), d.title);
@@ -224,14 +232,10 @@ async function verify() {
       );
       await page.click("#next");
     }
-    for (const d of demos) {
+    for (const d of demos.filter((d) => !only || only.includes(d.dir))) {
       const html = fs.readFileSync(__dirname + "/dist/" + d.dir + ".html");
       assert(html.length <= 65536);
       const wasm = fs.readFileSync(__dirname + "/build/" + d.dir + ".wasm");
-      const contents = d.dir === "Thermocline"
-        ? require("node:zlib").gunzipSync(Buffer.from(html.toString().match(/atob\('([^']+)'\)/)[1], "base64"))
-        : html;
-      assert(contents.includes(wasm.toString("base64")));
       const m = new WebAssembly.Instance(new WebAssembly.Module(wasm), {
         env: { sin: Math.sin, cos: Math.cos },
       }).exports;
@@ -240,11 +244,14 @@ async function verify() {
         m.render(),
         48000 * 8 * d.seconds,
       );
-      assert.equal(
-        createHash("sha256").update(pcm).digest("hex"),
-        reference[d.dir],
-      );
+      const hash = createHash("sha256").update(pcm).digest("hex");
+      // A submission cannot edit this file, so its hash is added on merge.
+      if (reference[d.dir]) assert.equal(hash, reference[d.dir]);
+      else console.log(d.title, "has no reference audio yet, SHA-256", hash);
       await page.goto(target(d.dir));
+      // Packed players unpack themselves first, so inspect the live page.
+      await page.waitForSelector("#play");
+      assert((await page.content()).includes(wasm.toString("base64")));
       if (d.webgpu) {
         const edition = fs.readFileSync(__dirname + "/dist/" + d.dir + ".webgpu.html");
         assert(edition.length <= 65536);
