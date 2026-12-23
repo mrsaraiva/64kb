@@ -1,11 +1,21 @@
-"""Web build plugin for Demo 29 · Thermocline (WebGPU / WebGL 2 + WASM)."""
+"""Web build plugin for Demo 29 · Thermocline (WebGL 2 and WebGPU editions)."""
 
-import base64
-import gzip
 import hashlib
+import importlib.util
 import json
 import re
 from pathlib import Path
+
+# Load this demo's own copy. Another demo may carry a different kit version.
+_spec = importlib.util.spec_from_file_location(
+    "thermocline_kit", Path(__file__).resolve().parents[1] / "tools/kit/pack.py"
+)
+kit = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(kit)
+
+# Optimize the synth for size. Bulk memory lowers buffer clears to memory.fill
+# even with Clang 18.
+WASM_FLAGS = ("-Oz", "-mbulk-memory")
 
 
 def _minify_glsl(src: str) -> str:
@@ -188,7 +198,12 @@ def shrink(s):
     return s
 
 
+def _script(web: Path, *names: str) -> str:
+    return "\n".join((web / name).read_text() for name in names)
+
+
 def build_renderer(root: Path, work: Path) -> tuple[str, str]:
+    """WebGL 2 edition: Thermocline.html."""
     sh = root / "shaders"
     web = root / "web"
     sea = (sh / "sea.comp").read_text()
@@ -210,6 +225,14 @@ def build_renderer(root: Path, work: Path) -> tuple[str, str]:
             .replace("// HISTORY", history)
         ),
     ]
+    js = _script(web, "demo.js", "fft.js", "render.js")
+    return js.replace("GLSL", json.dumps(glsl)), "loadDemo();"
+
+
+def build_renderer_webgpu(root: Path, work: Path) -> tuple[str, str]:
+    """WebGPU edition: Thermocline.webgpu.html."""
+    sh = root / "shaders"
+    web = root / "web"
     wgsl = []
     for name in ["noise3d.comp", "sea", "clouds.frag", "thermocline.frag", "post.frag"]:
         src = ((web if name == "sea" else web / "wgsl") / (name + ".wgsl")).read_text()
@@ -220,34 +243,9 @@ def build_renderer(root: Path, work: Path) -> tuple[str, str]:
                 f"Stale WGSL for {name}. Run python3 Thermocline/tools/wgsl/generate.py"
             )
         wgsl.append(shrink(re.sub("//.*", "", src)))
-    js = "\n".join(
-        (web / name).read_text() for name in ("gpu.js", "fft.js", "render.js")
-    )
-    return (
-        js.replace("WGSL", json.dumps(wgsl)).replace("GLSL", json.dumps(glsl)),
-        "loadDemo();",
-    )
+    js = _script(web, "demo.js", "gpu.js")
+    return js.replace("WGSL", json.dumps(wgsl)), "loadDemo();"
 
 
-DEFER_CONTEXT = True
-
-
-def pack_player(html):
-    # Both shader languages, controls and synth share a single gzip stream.
-    # Decode locally with the browser's built-in inflater, including on file://.
-    packed = base64.b64encode(
-        gzip.compress(html.encode(), compresslevel=9, mtime=0)
-    ).decode()
-    return (
-        """<!doctype html><meta charset=utf-8><title>Thermocline · 64kb</title>
-<body style="background:#090b10;color:white"><script>
-(async()=>{
-const data=Uint8Array.from(atob('"""
-        + packed
-        + """'),c=>c.charCodeAt(0));
-const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"));
-const source=await new Response(stream).text();
-document.open();document.write(source);document.close()
-})().catch(e=>document.body.textContent=e.message)
-</script>"""
-    )
+def pack_player(html: str) -> str:
+    return kit.gzip_page(html, "Thermocline")

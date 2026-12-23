@@ -1,42 +1,10 @@
-const options = new URLSearchParams(location.search);
-const compact = options.has("eco");
 let pending, previous;
 function ready() {
   return (
     !previous || g.getSyncParameter(previous, g.SYNC_STATUS) === g.SIGNALED
   );
 }
-let renderFrame;
-async function loadDemo() {
-  play.disabled = seek.disabled = crt.disabled = true;
-  stats.textContent = "Preparing…";
-  try {
-    await prepare();
-    crt.onclick = () => {
-      tube = !tube;
-      crt.textContent = tube ? "Bloom off" : "Bloom on";
-      crt.setAttribute("aria-pressed", !tube);
-      draw(displayed);
-    };
-    play.disabled = seek.disabled = crt.disabled = false;
-    stats.textContent = "";
-    showCover();
-  } catch (err) {
-    stats.textContent = "";
-    errorText.textContent = err.message;
-  }
-}
 async function prepare() {
-  if (navigator.gpu && !options.has("gl")) {
-    try {
-      await prepareGPU(WGSL);
-      return;
-    } catch (err) {
-      console.warn("WebGPU unavailable", err);
-    }
-  }
-  g = screenGl.getContext("webgl2", { antialias: false, alpha: false });
-  if (!g) throw Error("Enable WebGPU or WebGL 2");
   const [vSrc, noiseSrc, cloudsRaw, mainSrc, postSrc, fftSrc] = GLSL;
   const hdr =
     g.getExtension("EXT_color_buffer_float") ||

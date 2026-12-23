@@ -207,16 +207,31 @@ function feature(index) {
     pad(active + 1) + " <span>/ " + pad(demos.length) + "</span>";
 }
 
+// Ask for an adapter once, when the page opens. Software adapters are slower
+// than WebGL 2 on the same machine, and a stalled driver must not block Play.
+const hasWebGPU = Promise.race([
+  (async () => {
+    if (!navigator.gpu || !demos.some((d) => d.webgpu)) return false;
+    const adapter = await navigator.gpu.requestAdapter({
+      powerPreference: "high-performance",
+    });
+    if (!adapter) return false;
+    return !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter);
+  })().catch(() => false),
+  new Promise((resolve) => setTimeout(resolve, 2000, false)),
+]);
+
 const theater = $("theater");
-function play(d) {
+async function play(d) {
   recordPlay(d);
   const frame = document.createElement("iframe");
   frame.title = d.title;
   frame.allow = "autoplay";
   frame.allowFullscreen = true;
-  frame.src = d.dir + ".html#play";
   theater.append(frame);
   theater.showModal();
+  const edition = d.webgpu && (await hasWebGPU) ? ".webgpu.html" : ".html";
+  frame.src = d.dir + edition + "#play";
 }
 function closePlayer() {
   theater.querySelector("iframe")?.remove();

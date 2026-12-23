@@ -4,7 +4,7 @@
 
 A 64 KiB Linux x86-64 procedural cinematic demo depicting an aerial ascent from a storm-tossed ocean through a towering volumetric supercell into the quiet stratosphere.
 
-The remaster runs in **62,928 bytes** on Linux. A 256 × 256 inverse FFT
+The remaster runs in **27,728 bytes** on Linux. A 256 × 256 inverse FFT
 reconstructs a wind-driven sea from a wave spectrum. Eight earlier samples
 of the wave field leave foam behind the breaking crests even when seeking
 directly to a frame. Cloud cover attenuates the sun and its shafts during
@@ -15,13 +15,18 @@ the storm.
 
 [Play in the browser](https://64kb.msaraiva.org/Thermocline.html) or run
 `python3 site/build.py` from the repository root and open
-`site/dist/Thermocline.html`. The offline file fits both renderers and
-the WebAssembly synthesizer in **64,278 bytes** in the reference build.
+`site/dist/Thermocline.html`. Each edition is one offline file with its own
+renderer and the WebAssembly synthesizer. The gallery opens the WebGPU
+edition when the browser has a hardware adapter.
+
+| File | Renderer | Reference build |
+| --- | --- | ---: |
+| `Thermocline.html` | WebGL 2 | 32,614 bytes |
+| `Thermocline.webgpu.html` | WebGPU | 41,858 bytes |
 
 - WebGPU runs the sea transform in compute passes. WebGL 2 uses fragment
   passes and a texture atlas, with simpler waves on limited hardware.
-- Append `?gl` to force WebGL 2 or `?eco` for lower-resolution clouds.
-  Combine them with `?gl&eco`.
+- Append `?eco` to either file for lower-resolution clouds.
 - The gallery build uses the checked-in WGSL. After editing the native
   cloud, noise, scene or post shaders, run
   `python3 Thermocline/tools/wgsl/generate.py` from the repository root
@@ -59,5 +64,5 @@ make package    # Bundle dist/thermocline-linux-x86_64.zip
 ## Architecture
 - **Host (`src/main.asm`)**: Pure x86-64 NASM entry point (`_start`), CLI argument parser, headless EGL surfaceless/pbuffer offscreen driver, Linux `sys_write` stdout streaming, and SDL2 + OpenGL 4.5 real-time audio/video loop — linked directly with `ld` against `libSDL2-2.0.so.0`, `libEGL.so.1`, `libGL.so.1`, and `libc.so.6` (zero C, zero `gcc`, zero `libm.so.6`).
 - **GPU Pipeline (`src/gpu.asm`)**: Pure x86-64 assembly dynamic OpenGL 4.5 core extension loader (`eglGetProcAddress` / `SDL_GL_GetProcAddress`), compute/render shader compiler, floating-point FBO + mipmapped progressive bloom pipeline, and 3D volume texture generator.
-- **Shaders (`shaders/`)**: Startup GLSL compute shader (`noise3d.comp`) generating tileable `128^3` Perlin-Worley and `64^3` detail Worley 3D textures; half-resolution volumetric cloud + rain raymarcher (`clouds.frag`) outputting RGBA16F HDR light, transmittance, and premultiplied depth; full-resolution atmospheric sky, ocean, stars, capsule-culled lightning bolts, and cloud composite (`thermocline.frag`); ACES + progressive bloom + SDF title post-pass (`post.frag`). Minified via `tools/pack_shaders.py` into `incbin` blobs (`build/shaders_gen.inc`).
+- **Shaders (`shaders/`)**: Startup GLSL compute shader (`noise3d.comp`) generating tileable `128^3` Perlin-Worley and `64^3` detail Worley 3D textures; half-resolution volumetric cloud + rain raymarcher (`clouds.frag`) outputting RGBA16F HDR light, transmittance, and premultiplied depth; full-resolution atmospheric sky, ocean, stars, capsule-culled lightning bolts, and cloud composite (`thermocline.frag`); ACES + progressive bloom + SDF title post-pass (`post.frag`). Minified and compressed by [`tools/kit/`](../site/kit/README.md). A 900-byte context-mixing decoder in NASM unpacks them at startup.
 - **Audio (`src/score.asm`)**: Pure x86-64 NASM procedural 48 kHz stereo synthesizer using x87 (`fsin`, `fldl2e`/`f2xm1`/`fscale`) and SSE2 math — detuned analog-warm orchestral chords (`Dm9 -> Bbmaj7 -> Gm9 -> A7sus4 -> Dmaj9`), FM starlight chimes, stereo FDN reverb, surf/wind/thunder SFX locked to lightning timestamps, DC blocker, and soft limiter.

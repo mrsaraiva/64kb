@@ -779,7 +779,8 @@
     ],
     "author": "Marcos Saraiva",
     "year": 2026,
-    "nativeBytes": 62928,
+    "nativeBytes": 27728,
+    "webgpu": true,
     "youtube": "https://youtu.be/OwdHVULWvAo"
   },
   {

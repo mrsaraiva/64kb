@@ -1,7 +1,7 @@
 ASM := nasm
-ASMFLAGS := -felf64 -Isrc/ -Ibuild/
+ASMFLAGS := -felf64 -Isrc/ -Ibuild/ -Itools/kit/
 LD := ld
-LDFLAGS := -s -z noexecstack --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2
+LDFLAGS := -s -z noexecstack -z noseparate-code -z norelro -z nosectionheader --hash-style=gnu -dynamic-linker /lib64/ld-linux-x86-64.so.2
 LIBS := -l:libSDL2-2.0.so.0 -l:libEGL.so.1 -l:libGL.so.1 -lc
 
 BIN := build/thermocline
@@ -12,15 +12,15 @@ SHADERS := shaders/sea.comp shaders/noise3d.comp shaders/quad.vert shaders/cloud
 
 all: $(BIN)
 
-build/shaders_gen.inc: $(SHADERS) tools/pack_shaders.py
-	python3 tools/pack_shaders.py $@ \
+build/shaders_gen.inc: $(SHADERS) tools/kit/pack.py
+	python3 tools/kit/pack.py --shorten $@ \
 		SHADER_NOISE_COMP  shaders/noise3d.comp \
 		SHADER_QUAD_VERT   shaders/quad.vert \
 		SHADER_CLOUDS_FRAG shaders/clouds.frag \
 		SHADER_MAIN_FRAG   shaders/thermocline.frag \
 		SHADER_POST_FRAG   shaders/post.frag SHADER_SEA shaders/sea.comp
 
-$(OBJ): src/main.asm src/gpu.asm src/score.asm build/shaders_gen.inc
+$(OBJ): src/main.asm src/gpu.asm src/score.asm build/shaders_gen.inc tools/kit/cm.asm
 	@mkdir -p build
 	$(ASM) $(ASMFLAGS) src/main.asm -o $@
 

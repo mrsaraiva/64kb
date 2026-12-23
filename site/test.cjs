@@ -244,22 +244,36 @@ async function verify() {
         reference[d.dir],
       );
       await page.goto(target(d.dir));
-      if (d.dir === "Thermocline") {
-        await page.waitForSelector("#play:enabled");
+      if (d.webgpu) {
+        const edition = fs.readFileSync(__dirname + "/dist/" + d.dir + ".webgpu.html");
+        assert(edition.length <= 65536);
+        await page.goto(target(d.dir + ".webgpu"));
+        // Offline without an adapter, the page links to the WebGL 2 edition.
+        // Served over HTTP, it opens that edition by itself.
+        await page.waitForSelector("#play:enabled, main > a");
         const engine = await page.textContent("#backend");
-        assert.match(engine, /WebGPU|WebGL 2/);
-        if (engine.includes("WebGPU")) {
+        if (await page.locator("main > a").count()) {
+          assert.equal(
+            await page.locator("main > a").getAttribute("href"),
+            d.dir + ".html",
+          );
+        } else if (engine.includes("WebGPU")) {
           await page.click("#play");
           await page.waitForFunction(() => current > 1);
           await page.click("#play");
           await page.selectOption("#quality", "540");
           await page.evaluate(() => draw(450));
-          assert.deepEqual(await page.evaluate(() => [screenGl.width,screenGl.height,current]), [960,540,450]);
-          // Exercise the independent fallback and existing GL pixel checks too.
-          await page.goto(target(d.dir) + "?gl");
-          await page.waitForSelector("#play:enabled");
-          assert.match(await page.textContent("#backend"), /WebGL 2/);
+          assert.deepEqual(
+            await page.evaluate(() => [screenGl.width, screenGl.height, current]),
+            [960, 540, 450],
+          );
+        } else {
+          assert(base);
+          assert.match(engine, /WebGL 2/);
         }
+        await page.goto(target(d.dir));
+        await page.waitForSelector("#play:enabled");
+        assert.match(await page.textContent("#backend"), /WebGL 2/);
       }
       if (d.dir === "Sertao" || d.dir === "Perihelion") {
         await page.waitForFunction(

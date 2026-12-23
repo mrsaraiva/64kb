@@ -212,6 +212,23 @@ def sertao(src, shaders):
     )
 
 
+# A WebGPU page that cannot start, or loses its device, opens the WebGL 2 one.
+# Offline the other file may be absent, so offer a link instead.
+FALLBACK = """function useWebGL2(reason) {
+  console.warn("WebGPU unavailable", reason);
+  const page = "PAGE" + location.search + location.hash;
+  if (location.protocol.startsWith("http")) location.replace(page);
+  else {
+    const link = document.createElement("a");
+    link.href = page;
+    link.style.color = "inherit";
+    link.textContent = "WebGPU is unavailable. Open the WebGL 2 edition.";
+    document.querySelector("main").append(link);
+  }
+}
+"""
+
+
 def load_web_plugin(root):
     path = root / "web" / "web.py"
     if not path.exists():
@@ -239,9 +256,7 @@ def build():
             files = []
             renderer, startup = plugin.build_renderer(root, WORK)
             flags = ("-fno-builtin",) if demo in ("Solaris", "NightShift") else ()
-            if demo == "Thermocline":
-                # Lower buffer clears to memory.fill even with Clang 18.
-                flags = ("-mbulk-memory",)
+            flags = getattr(plugin, "WASM_FLAGS", flags)
             music = compile_music(src, plugin.prepare_music(src, WORK), flags)
         elif demo == "Perihelion":
             files = []
@@ -297,51 +312,69 @@ def build():
                 "<small>" + item["warning"] + '</small><output id="errorText">',
             )
 
-        html = (
-            template.replace("DEFER_CONTEXT", json.dumps(getattr(plugin, "DEFER_CONTEXT", False)))
-            .replace("RENDERER", renderer)
-            .replace(
-                "STARTUP",
-                startup
-                if startup
-                else "loadOrbit();"
-                if demo == "Perihelion"
-                else "loadTerrain();"
-                if demo == "Sertao"
-                else "showCover();",
+        def write_player(filename, renderer, startup, lazy):
+            html = (
+                template.replace("DEFER_CONTEXT", json.dumps(lazy))
+                .replace("RENDERER", renderer)
+                .replace(
+                    "STARTUP",
+                    startup
+                    if startup
+                    else "loadOrbit();"
+                    if demo == "Perihelion"
+                    else "loadTerrain();"
+                    if demo == "Sertao"
+                    else "showCover();",
+                )
+                .replace("ASPECT", str(item["grid"][0] / item["grid"][1]))
+                .replace("SAMPLING", "auto" if cinematic else "pixelated")
+                .replace("PRESSED", json.dumps(cinematic))
+                .replace(
+                    "EFFECT",
+                    "Paper on"
+                    if demo == "Palimpsest"
+                    else "Bloom on"
+                    if cinematic
+                    else "CRT off",
+                )
+                .replace("SCALE", "1" if cinematic else "3")
+                .replace("SHADERS", json.dumps(shaders))
+                .replace("AUDIO64", music)
+                .replace(
+                    "CONFIG", json.dumps([*item["grid"], item["seconds"], item["cover"]])
+                )
+                .replace("TITLE", item["title"])
             )
-            .replace("ASPECT", str(item["grid"][0] / item["grid"][1]))
-            .replace("SAMPLING", "auto" if cinematic else "pixelated")
-            .replace("PRESSED", json.dumps(cinematic))
-            .replace(
-                "EFFECT",
-                "Paper on"
-                if demo == "Palimpsest"
-                else "Bloom on"
-                if cinematic
-                else "CRT off",
-            )
-            .replace("SCALE", "1" if cinematic else "3")
-            .replace("SHADERS", json.dumps(shaders))
-            .replace("AUDIO64", music)
-            .replace(
-                "CONFIG", json.dumps([*item["grid"], item["seconds"], item["cover"]])
-            )
-            .replace("TITLE", item["title"])
+            # Leave embedded shader strings untouched. The terrain player needs
+            # the space otherwise occupied by indentation and JS comment lines.
+            if demo == "Sertao":
+                html = re.sub(r"^[ \t]+", "", html, flags=re.M)
+                html = re.sub(r"^//.*\n", "", html, flags=re.M)
+            if plugin and hasattr(plugin, "pack_player"):
+                html = plugin.pack_player(html)
+            size = len(html.encode())
+            if size > 65536:
+                raise ValueError(f"{filename} exceeds limit at {size} bytes")
+            print(filename, size)
+            (OUT / filename).write_text(html)
+            return size
+
+        item["bytes"] = write_player(
+            demo + ".html", renderer, startup, getattr(plugin, "DEFER_CONTEXT", False)
         )
-        # Leave embedded shader strings untouched. The terrain player needs
-        # the space otherwise occupied by indentation and JS comment lines.
-        if demo == "Sertao":
-            html = re.sub(r"^[ \t]+", "", html, flags=re.M)
-            html = re.sub(r"^//.*\n", "", html, flags=re.M)
-        if plugin and hasattr(plugin, "pack_player"):
-            html = plugin.pack_player(html)
-        size = len(html.encode())
-        if size > 65536:
-            raise ValueError(f"{demo} exceeds limit at {size} bytes")
-        print(demo, size)
-        item["bytes"] = size
-        (OUT / (demo + ".html")).write_text(html)
+        webgpu = getattr(plugin, "build_renderer_webgpu", None)
+        if bool(webgpu) != item.get("webgpu", False):
+            raise ValueError(
+                f'{demo}: "webgpu" in catalog.json must match build_renderer_webgpu()'
+            )
+        if webgpu:
+            renderer, startup = webgpu(root, WORK)
+            item["webgpuBytes"] = write_player(
+                demo + ".webgpu.html",
+                FALLBACK.replace("PAGE", demo + ".html") + renderer,
+                startup,
+                True,
+            )
         item["ext"] = ".webp" if cinematic else ".png"
         for key in ["hero", "thumb"]:
             image = root / "docs" / (item[key] + (".jpg" if cinematic else ".png"))
@@ -380,71 +413,39 @@ def build():
     )
     for file in ["style.css", "gallery.js"]:
         shutil.copy(GALLERY / file, OUT / file)
+    write_source(entries)
+
+
+def write_source(entries):
+    """Archive everything needed to rebuild each native player and this site."""
+    skip = {"build", "dist", "target", "node_modules", "__pycache__"}
+
+    def files(folder):
+        return [
+            path
+            for path in sorted(folder.rglob("*"))
+            if path.is_file()
+            and not skip.intersection(path.relative_to(ROOT).parts)
+            and path.suffix != ".pyc"
+        ]
+
+    paths = [ROOT / name for name in ("LICENSE", "Makefile", "CONTRIBUTING.md")]
+    paths += [HERE / name for name in ("README.md", "build.py", "judge.py")]
+    paths += [HERE / name for name in ("catalog.json", "test.cjs", "check-thermocline.cjs")]
+    for folder in (HERE / "gallery", HERE / "engines", HERE / "kit"):
+        paths += files(folder)
+    for item in entries:
+        root = ROOT / item["dir"]
+        paths += [root / "Makefile", root / "README.md"]
+        for folder in ("src", "shaders", "web", "tools", "scripts", "tests"):
+            paths += files(root / folder)
+        ext = ".jpg" if item.get("film") else ".png"
+        paths += [root / "docs" / (item[key] + ext) for key in ("hero", "thumb")]
     with zipfile.ZipFile(OUT / "64kb-source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.write(ROOT / "LICENSE", "LICENSE")
-        for name in [
-            "README.md",
-            "build.py",
-            "catalog.json",
-            "test.cjs",
-            "gallery/index.html",
-            "gallery/player.html",
-            "gallery/style.css",
-            "gallery/gallery.js",
-            "engines/audio.c",
-            "engines/film.c",
-            "engines/film.py",
-            "engines/pixel.js",
-            "engines/film.js",
-        ]:
-            archive.write(HERE / name, "site/" + name)
-        for item in entries:
-            root = ROOT / item["dir"]
-            web_dir = root / "web"
-            if web_dir.exists():
-                for path in sorted(web_dir.rglob("*")):
-                    if path.is_file() and "__pycache__" not in path.parts:
-                        archive.write(path, path.relative_to(ROOT))
-            if (root / "web" / "render.js").exists():
-                for sub in ("src", "shaders"):
-                    sub_dir = root / sub
-                    if sub_dir.exists():
-                        for path in sorted(sub_dir.rglob("*")):
-                            if path.is_file() and "__pycache__" not in path.parts:
-                                archive.write(path, path.relative_to(ROOT))
-                for k in ["hero", "thumb"]:
-                    p = root / "docs" / (item[k] + (".jpg" if item.get("film") else ".png"))
-                    archive.write(p, p.relative_to(ROOT))
-                continue
-            if item["dir"] == "Perihelion":
-                for path in [
-                    *sorted((root / "src").glob("*.asm")),
-                    root / "docs/cover.jpg",
-                ]:
-                    archive.write(path, path.relative_to(ROOT))
-                continue
-            extra = (
-                ["part.inc", "foley.inc"] if item["dir"] == "Aquarela" else ["song.inc"]
-            )
-            if item.get("film"):
-                extra = ["geometry.vert", "common.glsl", "surfaces.inc"]
-                extra += {
-                    "Sertao": ["lettering.glsl", "matter.frag"],
-                    "Carillon": ["camera.glsl"],
-                    "Palimpsest": ["paper.glsl", "lettering.glsl"],
-                }.get(item["dir"], ["part.inc", "foley.inc"])
-            for name in [
-                *["src/" + f for f in extra],
-                *(["src/score.asm"] if item["dir"] != "Sertao" else []),
-                "src/shade.frag",
-                "src/finish.frag",
-                "src/screen.vert",
-                *[
-                    "docs/" + item[k] + (".jpg" if item.get("film") else ".png")
-                    for k in ["hero", "thumb"]
-                ],
-            ]:
-                archive.write(root / name, item["dir"] + "/" + name)
+        # The rendering lab builds from a partial tree.
+        for path in dict.fromkeys(paths):
+            if path.is_file():
+                archive.write(path, path.relative_to(ROOT))
 
 
 if __name__ == "__main__":

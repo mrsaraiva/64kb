@@ -1,7 +1,17 @@
-// Resources are independent of WebGL. Request the canvas only after shader
-// validation so a failed device or pipeline can fall back on the same page.
+// WebGPU edition. build.py supplies useWebGL2() for pages that cannot start.
+let ready;
+async function prepare() {
+  backendName = "WebGPU";
+  label();
+  try {
+    await prepareGPU(WGSL);
+  } catch (err) {
+    useWebGL2(err);
+    throw err;
+  }
+}
 async function prepareGPU([noise, sea, cloud, scene, post]) {
-  const adapter = await navigator.gpu.requestAdapter({
+  const adapter = await navigator.gpu?.requestAdapter({
     powerPreference: "high-performance",
   });
   if (!adapter) throw Error("No WebGPU adapter");
@@ -132,15 +142,7 @@ async function prepareGPU([noise, sea, cloud, scene, post]) {
   const canvas = screenGl.getContext("webgpu");
   canvas.configure({ device: d, format, alphaMode: "opaque" });
   resizeTargets = resize;
-  backendName = "WebGPU";
-  label();
-  d.lost.then(() => {
-    if (!options.has("gl")) {
-      const u = new URL(location);
-      u.searchParams.set("gl", "");
-      location.replace(u);
-    }
-  });
+  d.lost.then((info) => useWebGL2(info));
   let queued = 0;
   ready = () => queued < 2;
   renderFrame = (n) => {

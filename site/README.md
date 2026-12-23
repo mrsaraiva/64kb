@@ -11,6 +11,7 @@ Shared web infrastructure lives under `site/`:
 
 - `site/gallery/` — gallery shell (`index.html`, `player.html`, `style.css`, `gallery.js`)
 - `site/engines/` — shared WebGL 2 / WASM engines (`pixel.js`, `audio.c`, `film.js`, `film.c`, `film.py`)
+- `site/kit/` — [shader compression and packaging tools](kit/README.md) that demos copy into `tools/kit/`
 - `site/build.py` & `site/catalog.json` — static site and player builder
 
 Twelve demos compile straight from their native `<Demo>/src/` using the shared engines.
@@ -32,7 +33,7 @@ python3 -m http.server 6478 --bind 127.0.0.1 --directory dist
 
 Open [the gallery](http://127.0.0.1:6478/) or open `dist/index.html`
 directly. Only the contents of `dist/` need serving. The source ZIP in
-the gallery includes the files required to rebuild this site.
+the gallery includes the files required to rebuild this site and every native player.
 
 ## Budget and playback
 
@@ -40,9 +41,10 @@ The build rejects any standalone HTML player larger than 65,536 bytes
 before HTTP compression. The gallery, native screenshots and source ZIP are
 separate. Each player works offline and contains its own controls, a
 WebGL 2 renderer, WebAssembly synth and score. [Thermocline](../Thermocline/)
-also includes a WebGPU renderer in the same file. Its inline loader unpacks
-the player with DecompressionStream. Use `Thermocline.html?gl` to test
-WebGL 2 explicitly and `?eco` to reduce the cloud resolution.
+also has a WebGPU edition in `Thermocline.webgpu.html`, with its own limit.
+The gallery opens it when the browser has a hardware WebGPU adapter and
+otherwise opens `Thermocline.html`. An inline loader unpacks both files with
+DecompressionStream. Append `?eco` to reduce the cloud resolution.
 
 The build adapts the native GLSL to GLSL ES 3.00, assembles each
 song table with NASM and reads instrument parameters from the native score.

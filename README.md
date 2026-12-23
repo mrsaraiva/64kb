@@ -205,7 +205,7 @@ Click any thumbnail to launch its standalone ≤ 64 KiB HTML player in your brow
     <td align="center">
       <a href="https://64kb.msaraiva.org/Thermocline.html"><img src="Thermocline/docs/lightning.jpg" alt="Thermocline" width="280"/></a><br/>
       <strong>29 · <a href="https://64kb.msaraiva.org/Thermocline.html">Thermocline</a></strong><br/>
-      <sub>62,928 B native · 64,278 B web · 72s</sub><br/>
+      <sub>27,728 B native · 32,614 B web · 72s</sub><br/>
       <a href="https://64kb.msaraiva.org/Thermocline.html">▶ Play</a> · <a href="Thermocline/">Source</a>
     </td>
     <td align="center">
@@ -589,7 +589,7 @@ A hand-thrown black Raku *chawan* shatters in ultra-slow-motion into 28 ceramic 
 
 [![Thermocline — Volumetric supercell storm cathedral illuminated by internal lightning](Thermocline/docs/lightning.jpg)](https://64kb.msaraiva.org/Thermocline.html)
 
-**62,928 bytes native** · **64,278 bytes web** · 72 seconds · x86-64 assembly & GLSL 450 (FFT ocean, volumetric clouds and branching lightning) · Linux
+**27,728 bytes native** · **32,614 bytes web** (WebGL 2) · **41,858 bytes** (WebGPU) · 72 seconds · x86-64 assembly & GLSL 450 (FFT ocean, volumetric clouds and branching lightning) · Linux
 
 Skim a dark storm-tossed ocean, climb into towering cumulus updrafts and an electric supercell anvil, and break through into the quiet starry stratosphere above Earth's curved Rayleigh limb.
 

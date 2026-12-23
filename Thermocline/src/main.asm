@@ -239,6 +239,7 @@ run_headless:
     mov     [rbp - 12], esi         ; frame_count
     mov     [rbp - 16], edx         ; w
     mov     [rbp - 20], ecx         ; h
+    call    cm_unpack               ; Shaders, before any driver code runs.
 
     mov     edi, EGL_PLATFORM_SURFACELESS_MESA
     xor     esi, esi
@@ -434,6 +435,8 @@ run_live:
     mov     rbp, rsp
     sub     rsp, 136                ; 8 + 48 + 136 = 192 (16-byte aligned)
     ; Locals: [rbp-40..rbp-9] = SDL_AudioSpec (32B), [rbp-104..rbp-41] = SDL_Event (64B)
+
+    call    cm_unpack               ; Shaders, before any driver code runs.
 
     mov     edi, SDL_INIT_VIDEO | SDL_INIT_AUDIO
     call    SDL_Init

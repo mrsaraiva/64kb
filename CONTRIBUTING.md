@@ -29,7 +29,7 @@ Pick the track that fits your demo and declare it in `site/catalog.json` (`"trac
    - Web players must build via `cd site && python3 build.py` and pass `site/judge.py`.
 4. **Clean PR scope:**
    - A demo submission PR should only add `<Demo>/` and append your entry to `site/catalog.json`.
-   - Do **not** modify other demos or repository infrastructure (`.github/`, `site/build.py`, `site/judge.py`, `site/gallery/`, `site/engines/`).
+   - Do **not** modify other demos or repository infrastructure (`.github/`, `site/build.py`, `site/judge.py`, `site/gallery/`, `site/engines/`, `site/kit/`).
 5. **Originality, License & Safety:**
    - Your submission must be your original work (or properly attributed) and compatible with the repository's **MIT license**.
    - If your demo contains rapid strobing or lightning flashes, include `"warning": "Lightning flashes"` (or similar) in `site/catalog.json`.
@@ -56,7 +56,7 @@ Choose one `category` in `site/catalog.json`:
 ├── src/                # Native source code (pure NASM .asm/.inc for pure-asm track)
 ├── shaders/            # Optional GLSL shaders (if separate from src/)
 ├── web/
-│   ├── web.py          # Plugin hooks for site/build.py (build_renderer / prepare_music / adapt_shader)
+│   ├── web.py          # Plugin hooks for site/build.py (build_renderer / build_renderer_webgpu / prepare_music / adapt_shader)
 │   ├── render.js       # WebGL 2 renderer (if custom pipeline)
 │   └── synth.c         # Audio synth compiled to WASM by site/build.py
 └── docs/
@@ -93,6 +93,8 @@ Append a JSON object to `site/catalog.json`:
 }
 ```
 *(The `"youtube"` field is optional — when set, the gallery automatically displays a **Watch in 4K** button on both the hero banner and the demo card.)*
+
+A demo may add a WebGPU edition with `"webgpu": true`. See the [kit guide](site/kit/README.md#two-editions). `<Demo>.html` must still play on WebGL 2, and each file must stay within 65,536 bytes.
 
 ---
 

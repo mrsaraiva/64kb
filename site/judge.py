@@ -24,6 +24,7 @@ FORBIDDEN_INFRA_PREFIXES = (
     "site/judge.py",
     "site/gallery/",
     "site/engines/",
+    "site/kit/",
     "site/test.cjs",
 )
 ALLOWED_PURE_ASM_LIBS = {
@@ -104,6 +105,9 @@ def validate_catalog(entries):
             )
         if not isinstance(item.get("tags"), list) or not item["tags"]:
             errors.append(f"{d}: 'tags' must be a non-empty list")
+
+        if not isinstance(item.get("webgpu", False), bool):
+            errors.append(f"{d}: 'webgpu' must be true or false")
 
         if "youtube" in item:
             yt = item["youtube"]
@@ -204,18 +208,22 @@ def check_demo(item, build_native=False):
                     ", ".join(needed) if not disallowed else f"Disallowed: {disallowed}",
                 )
 
-    # 3. Standalone Web HTML check
-    html_path = DIST_DIR / f"{d}.html"
-    if not html_path.is_file():
-        record(
-            "Web HTML <= 64 KiB",
-            False,
-            f"Missing {html_path.relative_to(ROOT)} (run cd site && python3 build.py)",
-        )
-    else:
+    # 3. Standalone Web HTML check. Each edition has its own 64 KiB budget.
+    editions = [("Web HTML", f"{d}.html")]
+    if item.get("webgpu"):
+        editions.append(("WebGPU HTML", f"{d}.webgpu.html"))
+    for label, filename in editions:
+        html_path = DIST_DIR / filename
+        if not html_path.is_file():
+            record(
+                f"{label} <= 64 KiB",
+                False,
+                f"Missing {html_path.relative_to(ROOT)} (run cd site && python3 build.py)",
+            )
+            continue
         hsz = html_path.stat().st_size
         record(
-            "Web HTML <= 64 KiB",
+            f"{label} <= 64 KiB",
             hsz <= LIMIT_BYTES,
             f"{hsz:,} / {LIMIT_BYTES:,} bytes ({LIMIT_BYTES - hsz:+,} B)",
         )
