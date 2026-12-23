@@ -175,6 +175,7 @@ async function verify() {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("request", (r) => {
+      if (r.url().startsWith("blob:")) return;
       if (
         base
           ? new URL(r.url()).origin !== new URL(base).origin
@@ -259,7 +260,7 @@ async function verify() {
           );
         } else if (engine.includes("WebGPU")) {
           await page.click("#play");
-          await page.waitForFunction(() => current > 1);
+          await page.waitForFunction(() => running && current > 1);
           await page.click("#play");
           await page.selectOption("#quality", "540");
           await page.evaluate(() => draw(450));
@@ -313,7 +314,7 @@ async function verify() {
       if (process.env.GPU && d.dir === "Aquarela")
         await checkFullscreen(page, d.grid[0] / d.grid[1]);
       await page.click("#play");
-      await page.waitForFunction(() => current > 1);
+      await page.waitForFunction(() => running && current > 1);
       if (process.env.GPU) {
         const sizes = await page.evaluate((film) => {
           const audio = source;

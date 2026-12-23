@@ -14,9 +14,10 @@ async function prepare() {
   const cloudsSrc = cloudsRaw;
 
   const ocean = oceanGL(fftSrc, hdr, vSrc);
-  const noiseProg = prog(noiseSrc, vSrc),
-    cloudProg = prog(cloudsSrc, vSrc),
-    mainProg = prog(
+  const [noiseProg, cloudProg, mainProg, postProg] = await waitProgs([
+    prog(noiseSrc, vSrc, 1),
+    prog(cloudsSrc, vSrc, 1),
+    prog(
       ocean
         ? mainSrc
         : mainSrc.replace(
@@ -24,8 +25,10 @@ async function prepare() {
             "return vec3(.013*sin(17.*p.x+u_time)+.008*sin(29.*p.y+2.*u_time),0.,0.);return textureLod(sea",
           ),
       vSrc,
+      1,
     ),
-    postProg = prog(postSrc, vSrc);
+    prog(postSrc, vSrc, 1),
+  ]);
   const uniform = (shader, key) => g.getUniformLocation(shader, key);
   g.bindVertexArray(g.createVertexArray());
 

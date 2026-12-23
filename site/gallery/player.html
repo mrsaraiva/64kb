@@ -150,7 +150,16 @@
       play.disabled = true;
       throw Error("Enable WebGL 2 to play this demo.");
     }
-    function prog(s, vertex = v) {
+    const khr = g && g.getExtension("KHR_parallel_shader_compile");
+    function checkProg(a) {
+      for (const h of g.getAttachedShaders(a))
+        if (!g.getShaderParameter(h, g.COMPILE_STATUS))
+          throw Error(g.getShaderInfoLog(h));
+      if (!g.getProgramParameter(a, g.LINK_STATUS))
+        throw Error(g.getProgramInfoLog(a));
+      return a;
+    }
+    function prog(s, vertex = v, defer = 0) {
       let a = g.createProgram();
       for (let [typ, src] of [
         [g.VERTEX_SHADER, vertex],
@@ -159,14 +168,16 @@
         let h = g.createShader(typ);
         g.shaderSource(h, src);
         g.compileShader(h);
-        if (!g.getShaderParameter(h, g.COMPILE_STATUS))
-          throw Error(g.getShaderInfoLog(h));
         g.attachShader(a, h);
       }
       g.linkProgram(a);
-      if (!g.getProgramParameter(a, g.LINK_STATUS))
-        throw Error(g.getProgramInfoLog(a));
-      return a;
+      return defer ? a : checkProg(a);
+    }
+    async function waitProgs(list) {
+      if (khr)
+        while (list.some((p) => !g.getProgramParameter(p, khr.COMPLETION_STATUS_KHR)))
+          await new Promise(requestAnimationFrame);
+      return list.map(checkProg);
     }
     let tube = false,
       current = 0,
@@ -201,22 +212,36 @@
         duration;
       renderFrame(n);
     }
-    function synth() {
+    function renderPcm(b64, sec) {
       let m = new WebAssembly.Instance(
-        new WebAssembly.Module(
-          Uint8Array.from(atob("AUDIO64"), (c) => c.charCodeAt(0)),
-        ),
+        new WebAssembly.Module(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))),
         { env: { sin: Math.sin, cos: Math.cos } },
       ).exports;
-      let pcm = new Float32Array(
-        m.memory.buffer,
-        m.render(),
-        48000 * seconds * 2,
-      );
+      return new Float32Array(m.memory.buffer, m.render(), 48000 * sec * 2);
+    }
+    function setTrack(pcm) {
       track = ctx.createBuffer(2, 48000 * seconds, 48000);
       for (let k = 0; k < 2; k++) {
         let b = track.getChannelData(k);
         for (let j = 0; j < b.length; j++) b[j] = pcm[j * 2 + k];
+      }
+    }
+    async function synth() {
+      let b64 = "AUDIO64";
+      try {
+        let code =
+          renderPcm +
+          "onmessage=e=>{let p=renderPcm(e.data[0],e.data[1]).slice();postMessage(p,[p.buffer])}";
+        let u = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+        let wk = new Worker(u);
+        let pcm = await new Promise((res, rej) => {
+          wk.onmessage = (e) => { wk.terminate(); URL.revokeObjectURL(u); res(e.data); };
+          wk.onerror = (e) => { wk.terminate(); URL.revokeObjectURL(u); rej(e); };
+          wk.postMessage([b64, seconds]);
+        });
+        setTrack(pcm);
+      } catch {
+        setTrack(renderPcm(b64, seconds));
       }
     }
     // Web Audio advances in blocks. Sampling it with floor() on every
@@ -266,6 +291,7 @@
     }
 
     let muted = false,
+      busy = false,
       raf,
       frames = 0,
       last = 0;
@@ -282,6 +308,8 @@
         pause();
         return;
       }
+      if (busy) return;
+      busy = true;
       try {
         if (!ctx) {
           ctx = new AudioContext();
@@ -290,7 +318,10 @@
           gain.gain.value = muted ? 0 : 1;
         }
         await ctx.resume();
-        if (!track) synth();
+        if (!track) {
+          play.textContent = "Preparing…";
+          await synth();
+        }
         if (running || ctx.state !== "running") return;
         running = true;
         reveal();
@@ -301,6 +332,8 @@
         play.textContent = "Ⅱ Pause";
       } catch (err) {
         errorText.textContent = err.message;
+      } finally {
+        busy = false;
       }
     };
     screenGl.onclick = () => play.click();
