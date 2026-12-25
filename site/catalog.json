@@ -841,5 +841,33 @@
     "year": 2026,
     "nativeBytes": 50616,
     "youtube": "https://youtu.be/RKD6Fdj6hPw"
+  },
+  {
+    "dir": "TEFRA",
+    "title": "Tefra",
+    "id": "38",
+    "hero": "ceiling",
+    "thumb": "ceiling",
+    "seconds": 68,
+    "grid": [
+      1280,
+      720
+    ],
+    "cover": 2640,
+    "genre": "Fissure eruption",
+    "description": "A fissure opens in a snowbound plain. Fountains of lava light their own ash from below until dawn, when the last channels set into basalt.",
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "volcano",
+      "lava",
+      "global-illumination",
+      "volumetric",
+      "4k"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 33488
   }
 ]
