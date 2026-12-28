@@ -8,7 +8,7 @@ permissions:
 jobs:
   linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -20,7 +20,7 @@ jobs:
       - name: Check scripts and players
         run: |
           shellcheck ./*/scripts/*.sh
-          make -j2 check
+          ls -d ./*/Makefile | xargs -n1 dirname | xargs -P"$(nproc)" -I{} bash -e -c 'echo "::group::check {}" && make -C "{}" check && echo "::endgroup::"'
       - name: Verify release archive
         run: |
           make package
