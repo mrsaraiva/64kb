@@ -873,5 +873,63 @@
     "author": "Marcos Saraiva",
     "year": 2026,
     "nativeBytes": 33488
+  },
+  {
+    "dir": "FIRN",
+    "title": "Firn",
+    "id": "39",
+    "hero": "aurora",
+    "thumb": "cave",
+    "seconds": 70,
+    "grid": [
+      1280,
+      720
+    ],
+    "cover": 3600,
+    "genre": "Glacial descent",
+    "description": "Meltwater carves a shaft into Arctic blue ice. Twenty metres below the wind, refracted fractures and folded volcanic dust open onto polar night beneath the aurora.",
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "glacier",
+      "ice",
+      "aurora",
+      "refraction",
+      "caustics",
+      "4k"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 36304
+  },
+  {
+    "dir": "DOSSEL",
+    "title": "Dossel",
+    "id": "40",
+    "hero": "morpho",
+    "thumb": "canopy",
+    "seconds": 68,
+    "grid": [
+      1280,
+      720
+    ],
+    "cover": 2640,
+    "genre": "Atlantic Forest",
+    "description": "After rain in the Serra do Mar, coiled ferns and leaf litter rise through a mossy figueira into connected tropical foliage where an iridescent blue Morpho climbs toward the coast.",
+    "film": true,
+    "category": "cinematic",
+    "track": "pure-asm",
+    "tags": [
+      "brazil",
+      "rainforest",
+      "foliage",
+      "butterfly",
+      "bragg",
+      "4k"
+    ],
+    "author": "Marcos Saraiva",
+    "year": 2026,
+    "nativeBytes": 43728
   }
 ]
